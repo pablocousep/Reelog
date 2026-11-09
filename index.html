@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Cinevault</title>
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
   :root{
     --bg:#000;--bg-elev:#121214;--bg-elev2:#1c1c1f;--line:#262629;
@@ -329,7 +336,7 @@
     <div class="status idle" id="status"></div>
     <hr>
     <h5>Tus datos</h5>
-    <div class="row"><button class="btn ghost" id="btnData">Exportar / importar</button></div>
+    <div class="row"><button class="btn ghost" id="btnData">Exportar / importar</button><button class="btn" id="btnInstall" style="display:none">Instalar app</button></div>
     <div class="fine">La clave y tus listas se guardan solo en este navegador. Este producto utiliza la API de TMDB pero no está avalado ni certificado por TMDB.</div>
   </div>
 
@@ -1073,6 +1080,13 @@ document.addEventListener("click",e=>{
  if(n=t.closest("[data-list]")){renderList(n.dataset.list);animateIn($("view-library"));window.scrollTo(0,0);return;}
  if(n=t.closest("[data-back-lib]")){libList=null;renderLibrary();animateIn($("view-library"));return;}
 });
+
+/* ---- Instalación como app (PWA) ---- */
+let installEvt=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;$("btnInstall").style.display="";});
+window.addEventListener("appinstalled",()=>{installEvt=null;$("btnInstall").style.display="none";toast("App instalada");});
+$("btnInstall").onclick=async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice;}catch(e){}installEvt=null;$("btnInstall").style.display="none";};
+if(!FRAMED&&location.protocol==="https:"&&"serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js").catch(()=>{});}catch(e){}}
 
 /* ---- Arranque ---- */
 (async function boot(){
