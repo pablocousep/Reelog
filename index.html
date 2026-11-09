@@ -323,7 +323,7 @@
       <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a> y pégala aquí (vale la «API Key» o el «Token de acceso»). La app ya trae una clave por defecto; solo necesitas la tuya si esa deja de funcionar.</p>
     <input id="keyInput" type="text" placeholder="API key de TMDB" autocomplete="off" autocapitalize="off" spellcheck="false">
     <div class="row">
-      <button class="btn ghost" id="btnDemo">Modo demo</button>
+      <button class="btn ghost" id="btnDemo">Ver demo</button>
       <button class="btn" id="btnConnect">Conectar</button>
     </div>
     <div class="status idle" id="status"></div>
@@ -445,7 +445,8 @@ function inDays(s){const n=Math.round((new Date(s+"T12:00:00")-new Date(TODAY+"T
 /* ---- Datos ---- */
 const CACHE={};DEMO.forEach(m=>CACHE[m.key]=m);
 Object.values(S.items).forEach(m=>{if(m&&m.key&&!CACHE[m.key])CACHE[m.key]=m;});
-let MODE="demo";
+let MODE="off",LASTERR=null;   // "live" | "off" (sin conexión) | "demo" (solo si se elige a mano)
+function goOff(e){LASTERR=e||null;MODE="off";DATA={trending:[],movies:[],series:[],upcoming:[]};}
 let DATA={trending:[],movies:[],series:[],upcoming:[]};
 const GEN={movie:{},tv:{},mlist:[],tlist:[]};
 const SEAS={};
@@ -619,6 +620,15 @@ function wlRail(){
  const wl=S.watchlist.map(item).filter(Boolean).reverse();
  return wl.length?`<h2 data-pend>Pendiente de ver ${I.chev}</h2><div class="rail">${cards(wl)}</div>`:"";
 }
+function offHTML(){
+ return `<div class="empty"><div class="ico">${I.info}</div><p><b style="color:#fff;font-size:16px">Sin conexión con TMDB</b><br><br>${esc(explain(LASTERR))}</p>
+  <div style="display:flex;gap:9px;margin-top:20px"><button class="btn ghost" data-settings>Ajustes</button><button class="btn" data-retry>Reintentar</button></div></div>`;
+}
+async function reconnect(){
+ if(cur==="home")renderHome(true);
+ try{await loadRemote();toast("Conectado a TMDB");}catch(e){goOff(e);}
+ show(cur,true);
+}
 function renderHome(loading){
  const h=DATA.trending[0];
  $("view-home").innerHTML=`
@@ -634,9 +644,9 @@ function renderHome(loading){
    <div class="hm">${I.star}<span>${rate(h)}</span><span>·</span><span>${esc(h.year)}</span><span>·</span><span>${esc((h.genres||[]).slice(0,2).join(" / ")||cap(h.type))}</span></div></div></div>`:""}
  <div class="section" id="homeCont">${contHTML()}</div>
  <div class="section" id="homeWl">${wlRail()}</div>
- <div class="section"><h2 data-goto="explore">Tendencias ${I.chev}</h2><div class="rail">${cards(DATA.trending.slice(1))}</div></div>
+ ${MODE==="off"?offHTML():`<div class="section"><h2 data-goto="explore">Tendencias ${I.chev}</h2><div class="rail">${cards(DATA.trending.slice(1))}</div></div>
  <div class="section"><h2 data-goto="explore">Películas populares ${I.chev}</h2><div class="rail">${cards(DATA.movies)}</div></div>
- <div class="section"><h2 data-goto="explore">Series que arrasan ${I.chev}</h2><div class="rail">${cards(DATA.series)}</div></div>`}`;
+ <div class="section"><h2 data-goto="explore">Series que arrasan ${I.chev}</h2><div class="rail">${cards(DATA.series)}</div></div>`}`}`;
 }
 
 /* ---- PROGRESO: mis series + calendario ---- */
@@ -760,13 +770,13 @@ function exLabel(){
 async function loadExplore(reset){
  const body=$("exBody"),more=$("exMore");if(!body)return;
  if(reset){EX.token++;EX.page=0;EX.total=1;EX.seen=new Set();EX.count=0;EX.empties=0;EX.loading=false;
-  body.innerHTML=`<div class="grid" id="exGrid">${MODE==="live"?skel(9):""}</div>`;$("exHead").innerHTML=`<span>${esc(exLabel())}</span>`;}
+  body.innerHTML=`<div class="grid" id="exGrid">${MODE!=="demo"?skel(9):""}</div>`;$("exHead").innerHTML=`<span>${esc(exLabel())}</span>`;}
  if(EX.loading||EX.page>=EX.total)return;
  const tk=EX.token;EX.loading=true;if(EX.page>0)more.innerHTML=`<div class="spin"></div>`;
  let res;
  try{res=await fetchPage(EX.page+1);}
  catch(e){if(tk!==EX.token)return;EX.loading=false;more.innerHTML="";
-  if(EX.page===0)body.innerHTML=empty(I.info,"No se pudo cargar.<br>Revisa tu conexión e inténtalo de nuevo.");return;}
+  if(EX.page===0)body.innerHTML=empty(I.info,"Sin conexión con TMDB.<br>"+esc(explain(e)));return;}
  if(tk!==EX.token)return;
  EX.page++;EX.total=Math.min(res.total,500);EX.loading=false;more.innerHTML="";
  const fresh=res.items.filter(m=>!EX.seen.has(m.key));fresh.forEach(m=>EX.seen.add(m.key));
@@ -974,21 +984,21 @@ function openSh(id){closeSheets();$("shade").classList.add("open");$(id).classLi
 function closeSheets(){$("shade").classList.remove("open");document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("open"));}
 $("shade").onclick=closeSheets;
 function setStatus(id,cls,t){const s=$(id);s.className="status "+cls;s.textContent=t;}
-function openSettings(){$("keyInput").value=S.apiKey;setStatus("status",MODE==="live"?"ok":"idle",MODE==="live"?"Conectado a TMDB: datos en vivo.":"Ahora mismo estás en modo demo (títulos de ejemplo).");openSh("sheet");}
+function openSettings(){$("keyInput").value=S.apiKey;setStatus("status",MODE==="live"?"ok":MODE==="off"?"err":"idle",MODE==="live"?"Conectado a TMDB: datos en vivo.":MODE==="off"?"Sin conexión con TMDB ahora mismo.":"Estás en modo demo (títulos de ejemplo).");openSh("sheet");}
 function explain(e){
  if(e&&e.status===401)return "Clave no válida. Revisa que la has copiado entera.";
  if(e&&e.status)return "TMDB respondió con un error ("+e.status+"). Inténtalo más tarde.";
- return "No se pudo conectar. Si estás viendo esto dentro de Claude, la vista previa bloquea las conexiones externas: abre el archivo index.html en tu navegador y funcionará.";
+ return "No se pudo conectar. Si estás viendo esto dentro de Claude, la vista previa bloquea las conexiones externas: abre la app en tu navegador y cargará el catálogo real.";
 }
 function resetExplore(){genre=null;q="";F={...F0};}
 $("btnConnect").onclick=async()=>{
  const k=$("keyInput").value.trim();if(!k){setStatus("status","err","Pega primero tu clave.");return;}
  const prev=S.apiKey;S.apiKey=k;$("btnConnect").disabled=true;setStatus("status","idle","Conectando…");
  try{await loadRemote();S.demo=false;save();setStatus("status","ok","Conectado a TMDB.");toast("Datos reales activados");resetExplore();setTimeout(()=>{closeSheets();show(cur,true);},500);}
- catch(e){S.apiKey=prev;if(MODE!=="live")useDemo();setStatus("status","err",explain(e));}
+ catch(e){S.apiKey=prev;setStatus("status","err",explain(e));}
  $("btnConnect").disabled=false;
 };
-$("btnDemo").onclick=()=>{S.apiKey="";S.demo=true;save();useDemo();resetExplore();closeSheets();toast("Modo demo");show(cur,true);};
+$("btnDemo").onclick=()=>{S.apiKey="";S.demo=true;save();useDemo();DEMO.filter(m=>m.type==="serie").forEach(ensureFull);resetExplore();closeSheets();toast("Modo demo");show(cur,true);};
 $("btnFDone").onclick=closeSheets;
 $("btnFReset").onclick=()=>{F={...F0};renderFilters();renderChips();loadExplore(true);};
 
@@ -1049,6 +1059,7 @@ document.addEventListener("click",e=>{
  if(n=t.closest("[data-ep]")){tapEpisode(n);return;}
  if(n=t.closest("[data-season-all]")){tapSeasonAll();return;}
  if(n=t.closest("[data-season]")){curSeason=+n.dataset.season;document.querySelectorAll("[data-season]").forEach(c=>c.classList.toggle("active",c===n));$("epList").innerHTML=`<div class="spin"></div>`;renderEpisodes(item(openKey));return;}
+ if(n=t.closest("[data-retry]")){reconnect();return;}
  if(n=t.closest("[data-settings]")){openSettings();return;}
  if(n=t.closest("[data-filters]")){renderFilters();openSh("fsheet");return;}
  if(n=t.closest("[data-f]")){setFilter(n.dataset.f,n.dataset.v);return;}
@@ -1066,9 +1077,8 @@ document.addEventListener("click",e=>{
 /* ---- Arranque ---- */
 (async function boot(){
  syncNav();
- if(S.apiKey){renderHome(true);try{await loadRemote();}catch(e){useDemo();}}
- else useDemo();
- await Promise.all(DEMO.filter(m=>m.type==="serie").map(ensureFull));
+ if(S.demo||!S.apiKey){useDemo();await Promise.all(DEMO.filter(m=>m.type==="serie").map(ensureFull));}
+ else{renderHome(true);try{await loadRemote();}catch(e){goOff(e);}}
  renderHome();animateIn($("view-home"));
 })();
 
