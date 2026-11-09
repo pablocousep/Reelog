@@ -1,0 +1,45 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'io.github.pablocousep.cinevault'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'io.github.pablocousep.cinevault'
+        minSdk 24
+        targetSdk 34
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as Integer)
+        versionName '1.0.' + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
+    }
+
+    // Clave de firma compartida en el repositorio: mantiene la misma firma entre compilaciones,
+    // así el APK nuevo se instala encima del anterior sin perder los datos. Proyecto personal.
+    signingConfigs {
+        shared {
+            storeFile file('cinevault.keystore')
+            storePassword 'cinevault'
+            keyAlias 'cinevault'
+            keyPassword 'cinevault'
+        }
+    }
+
+    buildTypes {
+        debug { signingConfig signingConfigs.shared }
+        release {
+            signingConfig signingConfigs.shared
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}

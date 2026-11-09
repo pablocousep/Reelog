@@ -1009,7 +1009,8 @@ $("btnDemo").onclick=()=>{S.apiKey="";S.demo=true;save();useDemo();DEMO.filter(m
 $("btnFDone").onclick=closeSheets;
 $("btnFReset").onclick=()=>{F={...F0};renderFilters();renderChips();loadExplore(true);};
 
-const FRAMED=(()=>{try{return window.self!==window.top;}catch(e){return true;}})();
+const INAPP=/; wv\)/.test(navigator.userAgent);   // dentro del APK (WebView de Android)
+const FRAMED=INAPP||(()=>{try{return window.self!==window.top;}catch(e){return true;}})();
 function exportText(){const d={};["watchlist","watched","favorites","ratings","activity","items","eps"].forEach(f=>d[f]=S[f]);
  return JSON.stringify({app:"cinevault",version:3,exported:new Date().toISOString(),data:d});}
 function openData(){$("impText").value="";setStatus("dstatus","idle","");$("btnDownload").style.display=FRAMED?"none":"";openSh("dsheet");}
@@ -1087,6 +1088,15 @@ window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=
 window.addEventListener("appinstalled",()=>{installEvt=null;$("btnInstall").style.display="none";toast("App instalada");});
 $("btnInstall").onclick=async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice;}catch(e){}installEvt=null;$("btnInstall").style.display="none";};
 if(!FRAMED&&location.protocol==="https:"&&"serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js").catch(()=>{});}catch(e){}}
+
+/* Botón «atrás» de Android (lo llama el APK) */
+window.__back=function(){
+ if(document.querySelector(".sheet.open")){closeSheets();return true;}
+ if(openKey){closeDetail();return true;}
+ if(cur==="library"&&libList){libList=null;renderLibrary();return true;}
+ if(cur!=="home"){show("home");return true;}
+ return false;
+};
 
 /* ---- Arranque ---- */
 (async function boot(){
