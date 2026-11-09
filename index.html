@@ -320,8 +320,8 @@
     <div class="grab"></div>
     <h3>Conectar datos reales</h3>
     <p>Cinevault usa la API gratuita de <b style="color:#fff">TMDB</b> para el catálogo, las carátulas y la búsqueda. Crea tu clave en
-      <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a> y pégala aquí (vale la «API Key» o el «Token de acceso»).</p>
-    <input id="keyInput" type="text" placeholder="Pega tu API key de TMDB" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a> y pégala aquí (vale la «API Key» o el «Token de acceso»). La app ya trae una clave por defecto; solo necesitas la tuya si esa deja de funcionar.</p>
+    <input id="keyInput" type="text" placeholder="API key de TMDB" autocomplete="off" autocapitalize="off" spellcheck="false">
     <div class="row">
       <button class="btn ghost" id="btnDemo">Modo demo</button>
       <button class="btn" id="btnConnect">Conectar</button>
@@ -422,6 +422,8 @@ I.play='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></
 I.cal='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
 
 /* ---- Estado persistente ---- */
+/* Clave de TMDB incluida por defecto (proyecto no comercial). Cada persona puede poner la suya en Ajustes. */
+const DEFAULT_KEY="0661f2726abec723e64f2433c5da3c22";
 const SKEY="cinevault_v3";let S;
 try{S=JSON.parse(localStorage.getItem(SKEY))||{};}catch(e){S={};}
 function normalize(){
@@ -429,6 +431,7 @@ function normalize(){
  S.ratings=S.ratings||{};S.activity=S.activity||[];S.items=S.items||{};S.eps=S.eps||{};S.apiKey=S.apiKey||"";
 }
 normalize();
+if(!S.apiKey&&!S.demo)S.apiKey=DEFAULT_KEY;
 function save(){try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}}
 
 /* ---- Fechas ---- */
@@ -981,11 +984,11 @@ function resetExplore(){genre=null;q="";F={...F0};}
 $("btnConnect").onclick=async()=>{
  const k=$("keyInput").value.trim();if(!k){setStatus("status","err","Pega primero tu clave.");return;}
  const prev=S.apiKey;S.apiKey=k;$("btnConnect").disabled=true;setStatus("status","idle","Conectando…");
- try{await loadRemote();save();setStatus("status","ok","Conectado a TMDB.");toast("Datos reales activados");resetExplore();setTimeout(()=>{closeSheets();show(cur,true);},500);}
+ try{await loadRemote();S.demo=false;save();setStatus("status","ok","Conectado a TMDB.");toast("Datos reales activados");resetExplore();setTimeout(()=>{closeSheets();show(cur,true);},500);}
  catch(e){S.apiKey=prev;if(MODE!=="live")useDemo();setStatus("status","err",explain(e));}
  $("btnConnect").disabled=false;
 };
-$("btnDemo").onclick=()=>{S.apiKey="";save();useDemo();resetExplore();closeSheets();toast("Modo demo");show(cur,true);};
+$("btnDemo").onclick=()=>{S.apiKey="";S.demo=true;save();useDemo();resetExplore();closeSheets();toast("Modo demo");show(cur,true);};
 $("btnFDone").onclick=closeSheets;
 $("btnFReset").onclick=()=>{F={...F0};renderFilters();renderChips();loadExplore(true);};
 
