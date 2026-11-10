@@ -36,6 +36,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        installCrashLog();
 
         // Barra de estado transparente, sin velo, con la app dibujada debajo (pantalla completa por arriba)
         Window w = getWindow();
@@ -104,7 +105,33 @@ public class MainActivity extends Activity {
             web.restoreState(savedInstanceState);
         }
         handleIntent(getIntent());
-        Notifier.schedule(this);
+        try {
+            Notifier.schedule(this);
+        } catch (Throwable e) {
+            Notifier.error(this, e);
+        }
+    }
+
+    /** Si la app se cierra por un fallo, guarda el motivo para enseñarlo en Ajustes al volver a abrirla. */
+    private void installCrashLog() {
+        final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+            @Override
+            public void uncaughtException(Thread t, Throwable e) {
+                try {
+                    StringBuilder sb = new StringBuilder(e.toString());
+                    StackTraceElement[] st = e.getStackTrace();
+                    for (int i = 0; i < st.length && i < 6; i++) {
+                        sb.append("\n  at ").append(st[i]);
+                    }
+                    Notifier.prefs(getApplicationContext()).edit().putString("crash", sb.toString()).commit();
+                } catch (Throwable ignored) {
+                }
+                if (prev != null) {
+                    prev.uncaughtException(t, e);
+                }
+            }
+        });
     }
 
     @Override
@@ -152,7 +179,11 @@ public class MainActivity extends Activity {
         new Thread(new Runnable() {
             @Override
             public void run() {
-                Notifier.check(getApplicationContext());   // la primera vez solo guarda cómo está cada título
+                try {
+                    Notifier.check(getApplicationContext());   // la primera vez solo guarda cómo está cada título
+                } catch (Throwable e) {
+                    Notifier.error(getApplicationContext(), e);
+                }
             }
         }, "cinevault-check-now").start();
     }
@@ -181,6 +212,8 @@ public class MainActivity extends Activity {
                 o.put("enabled", Notifier.enabled(MainActivity.this));
                 o.put("permitted", Notifier.permitted(MainActivity.this));
                 o.put("last", Notifier.prefs(MainActivity.this).getLong("last", 0));
+                o.put("err", Notifier.prefs(MainActivity.this).getString("err", ""));
+                o.put("crash", Notifier.prefs(MainActivity.this).getString("crash", ""));
                 return o.toString();
             } catch (Exception e) {
                 return "{}";
@@ -188,18 +221,27 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void clearErrors() {
+            Notifier.prefs(MainActivity.this).edit().remove("err").remove("crash").apply();
+        }
+
+        @JavascriptInterface
         public void setEnabled(final boolean on) {
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    Notifier.prefs(MainActivity.this).edit().putBoolean("enabled", on).apply();
-                    Notifier.channel(MainActivity.this);
-                    Notifier.schedule(MainActivity.this);
-                    if (on) {
-                        if (needsPermission()) {
-                            requestPermissions(new String[]{Notifier.PERM}, REQ_NOTIF);
+                    try {
+                        Notifier.prefs(MainActivity.this).edit().putBoolean("enabled", on).remove("err").apply();
+                        if (on && needsPermission()) {
+                            requestPermissions(new String[]{Notifier.PERM}, REQ_NOTIF);   // primero el permiso
                         }
-                        checkNowInBackground();
+                        Notifier.channel(MainActivity.this);
+                        Notifier.schedule(MainActivity.this);
+                        if (on) {
+                            checkNowInBackground();
+                        }
+                    } catch (Throwable e) {
+                        Notifier.error(MainActivity.this, e);
                     }
                     pushState();
                 }
@@ -211,8 +253,13 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    if (needsPermission()) {
-                        requestPermissions(new String[]{Notifier.PERM}, REQ_NOTIF);
+                    try {
+                        if (needsPermission()) {
+                            requestPermissions(new String[]{Notifier.PERM}, REQ_NOTIF);
+                            return;
+                        }
+                    } catch (Throwable e) {
+                        Notifier.error(MainActivity.this, e);
                         return;
                     }
                     new Thread(new Runnable() {

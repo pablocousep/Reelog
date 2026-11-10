@@ -15,7 +15,10 @@ public class CheckService extends JobService {
                     Notifier.check(getApplicationContext());
                 } catch (Throwable ignored) {
                 }
-                jobFinished(params, false);
+                try {
+                    jobFinished(params, false);
+                } catch (Throwable ignored) {
+                }
             }
         }, "cinevault-check").start();
         return true;   // el trabajo sigue en el hilo

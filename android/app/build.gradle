@@ -12,7 +12,7 @@ android {
         targetSdk 34
         // +100: siempre por encima de las versiones ya instaladas (1.0.x, versionCode 2)
         versionCode(((System.getenv('GITHUB_RUN_NUMBER') ?: '0') as Integer) + 100)
-        versionName '1.1.' + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
+        versionName '2.1.' + (System.getenv('GITHUB_RUN_NUMBER') ?: 'dev')
     }
 
     // Clave de firma compartida en el repositorio: mantiene la misma firma entre compilaciones,
@@ -44,3 +44,15 @@ android {
         abortOnError false
     }
 }
+
+// La app web (index.html de la raíz del repositorio, con su manifiesto e icono) se mete en el APK
+// en cada compilación, también desde Android Studio. Así basta con editar index.html y darle a Run.
+def webAssets = layout.buildDirectory.dir('generated/webapp').get().asFile
+def copyWebApp = tasks.register('copyWebApp', Copy) {
+    from(rootProject.file('..')) {
+        include 'index.html', 'manifest.webmanifest', 'icon-192.png'
+    }
+    into webAssets
+}
+android.sourceSets.main.assets.srcDir(webAssets)
+tasks.named('preBuild').configure { dependsOn copyWebApp }

@@ -2043,13 +2043,18 @@ function paintNotif(){
  note.textContent=!on?"Desactivadas. Actívalas para que el móvil te avise de lo que sigues aunque no abras la app."
   :ok?"Te avisaremos de episodios nuevos, temporadas anunciadas y estrenos de lo que sigues. Se comprueba cada pocas horas, aunque la app esté cerrada."
   :"Android tiene bloqueadas las notificaciones de Cinevault. Toca aquí para permitirlas.";
+ const err=s.crash||s.err||"";note.dataset.err=err;
+ if(err){note.classList.add("warn");note.textContent=(s.crash?"La app se cerró por un fallo":"Algo falló con las notificaciones")+". Toca para copiar el detalle: "+err.split("\n")[0];}
 }
+function copyText(t){const a=document.createElement("textarea");a.value=t;a.style.cssText="position:fixed;opacity:0";document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand("copy");}catch(e){}a.remove();return ok;}
 window.__notifState=paintNotif;
 window.__openFromNotif=k=>{if(!/^[mt]\d+$/.test(k)||!item(k))return;closeSheets();if(openKey===k)return;setTimeout(()=>openDetail(k),350);};
 if(NATIVE){
  $("btnNotif").onclick=()=>{const on=!natState().enabled;syncNative();try{NATIVE.setEnabled(on);}catch(e){}setTimeout(paintNotif,300);toast(on?"Notificaciones activadas":"Notificaciones desactivadas");};
  $("btnNotifTest").onclick=()=>{try{NATIVE.test();}catch(e){}toast("Enviando notificación de prueba…");};
- $("notifNote").onclick=()=>{if($("notifNote").classList.contains("warn"))try{NATIVE.openSystemSettings();}catch(e){}};
+ $("notifNote").onclick=()=>{const n=$("notifNote");
+  if(n.dataset.err){toast(copyText(n.dataset.err)?"Detalle copiado":"No se pudo copiar");try{NATIVE.clearErrors();}catch(e){}setTimeout(paintNotif,200);return;}
+  if(n.classList.contains("warn"))try{NATIVE.openSystemSettings();}catch(e){}};
 }
 
 /* Botón «atrás» de Android (lo llama el APK) */
@@ -2082,6 +2087,7 @@ if(!FRAMED){
  renderHome(true);try{await loadRemote();}catch(e){goOff(e);}
  if(MODE==="live")await preloadAll([DATA.trending[0]&&DATA.trending[0].backdrop,...DATA.trending.map(m=>m.poster),...DATA.movies.map(m=>m.poster),...DATA.series.map(m=>m.poster)],3000);
  renderHome();animateIn($("view-home"));paintNewsBadge();
+ if(NATIVE&&natState().crash)setTimeout(()=>toast("La app se cerró por un fallo. Tienes el detalle en Ajustes"),1200);
  if(NATIVE){syncNative();if(!S.notifAsked){S.notifAsked=true;save();setTimeout(()=>{try{NATIVE.setEnabled(true);}catch(e){}},2500);}}   // la primera vez pide permiso y las activa
  setTimeout(()=>checkNews().then(c=>{if(c)toast(`${c} novedad${c>1?"es":""} de lo que sigues`);if(cur==="activity")renderActivity();}),1500);
 })();

@@ -5,6 +5,8 @@
     <!-- Notificaciones de novedades (Android 13+ pide permiso) y comprobación periódica que sobrevive a reinicios -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Android 14+: obligatorio para programar tareas que esperan a tener conexión -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:allowBackup="true"

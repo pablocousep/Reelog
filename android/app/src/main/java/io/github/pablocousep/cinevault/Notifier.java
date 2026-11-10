@@ -86,13 +86,27 @@ final class Notifier {
                 return;   // ya está programada
             }
         }
-        JobInfo.Builder b = new JobInfo.Builder(JOB_ID, new ComponentName(c, CheckService.class))
-                .setPeriodic(PERIOD)
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY);
+        ComponentName svc = new ComponentName(c, CheckService.class);
         try {
-            js.schedule(b.setPersisted(true).build());   // sobrevive a reinicios del móvil
-        } catch (RuntimeException e) {
-            js.schedule(b.setPersisted(false).build());
+            // Con conexión y sobreviviendo a reinicios del móvil
+            js.schedule(new JobInfo.Builder(JOB_ID, svc).setPeriodic(PERIOD)
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPersisted(true).build());
+        } catch (Throwable e) {
+            error(c, e);
+            try {
+                // Plan B: sin condiciones (si no hay red, la comprobación simplemente no hace nada)
+                js.schedule(new JobInfo.Builder(JOB_ID, svc).setPeriodic(PERIOD).build());
+            } catch (Throwable e2) {
+                error(c, e2);
+            }
+        }
+    }
+
+    /** Guarda el último error (se ve en Ajustes) en vez de cerrar la app. */
+    static void error(Context c, Throwable e) {
+        try {
+            prefs(c).edit().putString("err", e.getClass().getSimpleName() + ": " + e.getMessage()).apply();
+        } catch (Throwable ignored) {
         }
     }
 
@@ -145,7 +159,8 @@ final class Notifier {
                 }
             }
             p.edit().putString("snaps", next.toString()).putLong("last", System.currentTimeMillis()).apply();
-        } catch (Exception ignored) {
+        } catch (Throwable e) {
+            error(c, e);
         }
         return shown;
     }
@@ -226,20 +241,28 @@ final class Notifier {
 
     /** Notificación de ejemplo para comprobar que todo funciona. */
     static void test(Context c) {
-        show(c, "test", "Cinevault", "Así te avisaremos de los episodios nuevos, temporadas anunciadas y estrenos de lo que sigues.", "");
+        try {
+            show(c, "test", "Cinevault", "Así te avisaremos de los episodios nuevos, temporadas anunciadas y estrenos de lo que sigues.", "");
+        } catch (Throwable e) {
+            error(c, e);
+        }
     }
 
     static void channel(Context c) {
         if (Build.VERSION.SDK_INT < 26) {
             return;
         }
-        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (nm == null || nm.getNotificationChannel(CHANNEL) != null) {
-            return;
+        try {
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null || nm.getNotificationChannel(CHANNEL) != null) {
+                return;
+            }
+            NotificationChannel ch = new NotificationChannel(CHANNEL, "Novedades de lo que sigues", NotificationManager.IMPORTANCE_DEFAULT);
+            ch.setDescription("Episodios nuevos, temporadas anunciadas, fechas de estreno y estrenos");
+            nm.createNotificationChannel(ch);
+        } catch (Throwable e) {
+            error(c, e);
         }
-        NotificationChannel ch = new NotificationChannel(CHANNEL, "Novedades de lo que sigues", NotificationManager.IMPORTANCE_DEFAULT);
-        ch.setDescription("Episodios nuevos, temporadas anunciadas, fechas de estreno y estrenos");
-        nm.createNotificationChannel(ch);
     }
 
     @SuppressWarnings("deprecation")
