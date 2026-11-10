@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Cinevault</title>
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
@@ -331,6 +331,8 @@
   .sheet .stats{padding:0 0 16px}
   .sheet .stat{background:#1e1e1e;border-color:#2c2c2c}
   .prof{display:flex;align-items:center;gap:14px;margin:2px 0 16px}
+  .prof label.btn{display:flex;align-items:center;justify-content:center;text-align:center}
+  .vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}
   .avatar.big{width:64px;height:64px}
   .avatar.big svg{width:42px;height:42px;margin-top:14px}
   .pick .lic{color:#8e8e93}
@@ -371,6 +373,39 @@
   .dactions button{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
   .chip{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.1)}
   .pillbtn{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+
+  /* ---------- v7: barra de estado, acciones de la ficha, transiciones de carátula ---------- */
+  :root{--sat:env(safe-area-inset-top,0px)}
+  html.inapp{--sat:max(env(safe-area-inset-top,0px),34px)}
+  .topbar{padding-top:calc(12px + var(--sat))}
+  .back-btn{top:calc(14px + var(--sat))}
+  .overlay{transform:none;transition:none;opacity:0}
+  .overlay.open{transform:none;opacity:1}
+  .flyer{position:fixed;left:0;top:0;z-index:60;overflow:hidden;pointer-events:none;background-size:cover;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+  .flyer img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .dact2{padding:6px 16px 18px}
+  .primacts{display:flex;gap:10px;margin-bottom:18px}
+  .pa{flex:1;min-width:0;height:54px;border-radius:27px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.16);
+    color:#fff;font-size:15.5px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:9px;cursor:pointer;transition:background .3s,color .3s,border-color .3s,transform .2s var(--spring)}
+  .pa svg{width:20px;height:20px;flex:0 0 auto}
+  .pa span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pa.on{background:#fff;color:#000;border-color:#fff}
+  .pa:active{transform:scale(.95)}
+  .quickacts{display:flex}
+  .qa{flex:1;min-width:0;background:none;border:0;color:#fff;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;font-family:inherit}
+  .qa i{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.13);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16);transition:background .3s,color .3s,border-color .3s,transform .2s var(--spring)}
+  .qa i svg{width:24px;height:24px}
+  .qa span{font-size:12.5px;font-weight:600;color:#c7c7cc;white-space:nowrap}
+  .qa:active i{transform:scale(.88)}
+  .qa.on i{background:#fff;color:#000;border-color:#fff}
+  .qa.on span{color:#fff}
+  .qa.fav.on i{color:var(--accent)}
+  .qa.qrate.on i{color:#c79300}
+  .pa.pop svg,.qa.pop i{animation:pop .45s var(--spring)}
+  .rstars.big{justify-content:center;gap:10px;margin:4px 0 20px}
+  .rstars.big span{font-size:48px;color:rgba(255,255,255,.18)}
+  .rstars.big span.lit{color:var(--star)}
 </style>
 </head>
 <body>
@@ -391,18 +426,19 @@
     <div class="grab"></div>
     <h3>Ajustes</h3>
     <div class="prof">
-      <div class="avatar big" id="profAv"></div>
+      <label class="avatar big" id="profAv" for="photoFile" aria-label="Cambiar foto"></label>
       <div class="row" style="flex:1">
-        <button class="btn ghost" id="btnPhoto">Cambiar foto</button>
+        <label class="btn ghost" id="btnPhoto" for="photoFile">Cambiar foto</label>
         <button class="btn ghost" id="btnPhotoDel" style="display:none">Quitar</button>
       </div>
     </div>
-    <input type="file" id="photoFile" accept="image/*" hidden>
+    <input type="file" id="photoFile" class="vh" accept="image/*">
     <div class="lib-group">
       <div class="lib-row" id="btnData"><div class="lic" data-ic="data"></div><div class="lname">Exportar / importar datos</div><div class="lchev" data-ic="chev"></div></div>
       <div class="lib-row" id="btnInstall" style="display:none"><div class="lic" data-ic="phone"></div><div class="lname">Instalar app</div><div class="lchev" data-ic="chev"></div></div>
     </div>
     <div class="status err" id="status" style="display:none;margin:0 0 12px"></div>
+    <div class="status err" id="imdbStatus" style="display:none;margin:0 0 12px"></div>
     <div id="advanced" style="display:none">
       <h5>Acceso al catálogo</h5>
       <p>Pega una clave nueva de TMDB para volver a conectar.</p>
@@ -443,6 +479,14 @@
       <button class="btn" id="btnImport">Importar</button>
     </div>
     <div class="status idle" id="dstatus"></div>
+  </div>
+
+  <!-- Puntuar -->
+  <div class="sheet" id="rsheet">
+    <div class="grab"></div>
+    <h3 id="rTitle">Tu puntuación</h3>
+    <div class="rstars big" id="rst"></div>
+    <div class="row"><button class="btn ghost" id="btnRateDel">Quitar puntuación</button></div>
   </div>
 
   <!-- Estadísticas -->
@@ -713,6 +757,21 @@ try{const x=JSON.parse(localStorage.getItem(QKEY));if(x&&x.d===TODAY)Q=x;}catch(
 function saveQ(){try{localStorage.setItem(QKEY,JSON.stringify(Q));}catch(e){}}
 if(Q.stop||Q.n>=OMDB_DAILY)omdbOff=true;
 /* Las notas cambian poco: 14 días para estrenos recientes, 60 para el resto */
+let omdbState="",omdbFails=0;   // estado para Ajustes: "ok" | "badkey" | "limit" | "net"
+/* Si la petición directa falla (p. ej. OMDb no envía cabeceras CORS) se reintenta por JSONP */
+function omdbJSONP(url){return new Promise((res,rej)=>{
+ const cb="__omdb"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),sc=document.createElement("script");let done=false;
+ const end=()=>{done=true;try{delete window[cb];}catch(e){window[cb]=undefined;}sc.remove();};
+ window[cb]=d=>{if(!done){end();res(d);}};
+ sc.onerror=()=>{if(!done){end();rej(new Error("jsonp"));}};
+ setTimeout(()=>{if(!done){end();rej(new Error("timeout"));}},9000);
+ sc.src=url+"&callback="+cb;document.head.appendChild(sc);});}
+let omdbUseJsonp=false;
+async function omdbGet(id){
+ const url="https://www.omdbapi.com/?i="+encodeURIComponent(id)+"&apikey="+encodeURIComponent(OMDB_KEY);
+ if(!omdbUseJsonp){try{const r=await fetch(url);return await r.json();}catch(e){omdbUseJsonp=true;}}
+ return omdbJSONP(url);
+}
 function imdbTTL(m){const y=parseInt(m&&m.year)||0;return y>=new Date().getFullYear()-1?14*864e5:60*864e5;}
 function saveIR(){
  try{localStorage.setItem(RKEY,JSON.stringify(IR));}
@@ -742,14 +801,17 @@ async function fetchImdb(k){
  m.imdb=id;
  if(Q.n>=OMDB_DAILY){omdbOff=true;IQ.length=0;return;}
  Q.n++;saveQ();
- const r=await fetch("https://www.omdbapi.com/?i="+encodeURIComponent(id)+"&apikey="+encodeURIComponent(OMDB_KEY));
- const d=await r.json();
+ let d;
+ try{d=await omdbGet(id);}
+ catch(e){if(++omdbFails>=3){omdbOff=true;IQ.length=0;if(omdbState!=="ok")omdbState="net";}return;}
+ omdbFails=0;
  if(d.Response==="False"){
-  if(/limit/i.test(d.Error||"")){omdbOff=true;IQ.length=0;Q.stop=true;saveQ();}   // cupo agotado: hasta mañana
-  else if(/key/i.test(d.Error||"")){omdbOff=true;IQ.length=0;}                       // clave no válida
+  if(/limit/i.test(d.Error||"")){omdbOff=true;IQ.length=0;Q.stop=true;saveQ();omdbState="limit";}   // cupo agotado: hasta mañana
+  else if(/key/i.test(d.Error||"")){omdbOff=true;IQ.length=0;omdbState="badkey";}                    // clave no válida o sin activar
   else{IR[k]={id,r:null,t:Date.now()};saveIRSoon();}
   return;
  }
+ omdbState="ok";
  IR[k]={id,r:d.imdbRating&&d.imdbRating!=="N/A"?d.imdbRating:null,t:Date.now()};saveIRSoon();
  paintImdb(k);
 }
@@ -1089,15 +1151,20 @@ function openStats(){
 /* ---- DETALLE ---- */
 let openKey=null,dirty=false,curSeason=1;
 function actionsHTML(k){
- const wl=has(S.watchlist,k),wd=has(S.watched,k),fav=has(S.favorites,k),col=has(S.collection,k);
- return `<button data-act="wl" class="${wl?"on-bm":""}">${wl?I.check:I.bookmark}<span>Pendiente</span></button>
-  <button data-act="wd" class="${wd?"on":""}">${I.checks}<span>Vista</span></button>
-  <button data-act="fav" class="${fav?"on":""}">${I.heartF}<span>Favorito</span></button>
-  <button data-act="col" class="${col?"on":""}">${I.folder}<span>Colección</span></button>`;
+ const wl=has(S.watchlist,k),wd=has(S.watched,k),fav=has(S.favorites,k),col=has(S.collection,k),r=S.ratings[k]||0;
+ const nl=S.lists.filter(L=>L.items.includes(k)).length;
+ return `<div class="primacts">
+   <button data-act="wl" class="pa ${wl?"on":""}">${wl?I.check:I.bookmark}<span>${wl?"En pendientes":"Pendiente"}</span></button>
+   <button data-act="wd" class="pa ${wd?"on":""}">${I.checks}<span>${wd?"Vista":"Marcar vista"}</span></button>
+  </div>
+  <div class="quickacts">
+   <button data-act="fav" class="qa fav ${fav?"on":""}"><i>${I.heartF}</i><span>Favorito</span></button>
+   <button data-act="col" class="qa ${col?"on":""}"><i>${I.folder}</i><span>Colección</span></button>
+   <button data-addlist class="qa ${nl?"on":""}"><i>${I.list}</i><span>${nl?(nl===1?"En 1 lista":`En ${nl} listas`):"Listas"}</span></button>
+   <button data-rate class="qa qrate ${r?"on":""}"><i>${I.star}</i><span>${r?`${r} de 5`:"Valorar"}</span></button>
+  </div>`;
 }
-function dListHTML(k){const n=S.lists.filter(L=>L.items.includes(k)).length;
- return `<div class="lib-group dlists"><div class="lib-row" data-addlist><div class="lic">${I.list}</div><div class="lname">${n?"En mis listas":"Añadir a una lista"}</div>${n?`<div class="lcount">${n}</div>`:""}<div class="lchev">${I.chev}</div></div></div>`;}
-function renderDList(k){const e=$("dLists");if(e)e.innerHTML=dListHTML(k);}
+function renderDList(k){const e=$("dAct");if(e)e.innerHTML=actionsHTML(k);}
 const subHTML=m=>{const r=imdbOf(m.key);return `${r?`<span class="imdbchip"><b>IMDb</b>${r}</span>`:""}<span class="srate${r?" tmdbr":""}">${I.star}${r?"TMDB ":""}${rate(m)}</span><span>${esc(m.year)}</span><span>${cap(m.type)}</span>${m.runtime?`<span>${esc(m.runtime)}</span>`:""}`;};
 const starsHTML=k=>[1,2,3,4,5].map(n=>`<span data-star="${n}" style="--i:${n-1}" class="${n<=(S.ratings[k]||0)?"lit":""}">★</span>`).join("");
 function epProgHTML(m){const w=watchedCount(m.key),a=airedCount(m);
@@ -1114,7 +1181,6 @@ function bodyHTML(m){
    <button class="linkbtn" data-season-all>Marcar / desmarcar temporada</button></div>`;
  }else if(m.type==="serie"&&m.tmdb&&MODE==="live"&&!m._full)h+=`<div class="dblock"><h4>Episodios</h4><div class="spin"></div></div>`;
  if(m.cast&&m.cast.length)h+=`<div class="dblock flush"><h4>Reparto</h4><div class="rail">${m.cast.map((c,i)=>`<div class="person" style="--i:${i}"><div class="pface">${esc((c.name||"?").charAt(0))}${c.photo?`<img src="${esc(c.photo)}" alt="" loading="lazy" onerror="this.remove()">`:""}</div><div class="pn">${esc(c.name)}</div><div class="pc">${esc(c.role)}</div></div>`).join("")}</div></div>`;
- h+=`<div class="dblock"><h4>Tu puntuación</h4><div class="rstars" id="rst">${starsHTML(k)}</div></div>`;
  const sim=(m.similar||[]).map(item).filter(Boolean);
  if(sim.length)h+=`<div class="dblock flush"><h4>Similares</h4><div class="rail">${cards(sim)}</div></div>`;
  return h;
@@ -1134,23 +1200,67 @@ function renderEpisodes(m){
 function fillDetail(m){
  $("dSub").innerHTML=subHTML(m);$("dBody").innerHTML=bodyHTML(m);renderEpisodes(m);
 }
-function openDetail(k){
- const m=item(k);if(!m)return;openKey=k;
+function openDetail(k,from){
+ const m=item(k);if(!m)return;const wasOpen=$("overlay").classList.contains("open")&&!closing;openKey=k;
  const n=nextEp(m);curSeason=n?n.s:(m.seasons&&m.seasons.length?m.seasons[0].n:1);
  const ov=$("overlay");
  ov.innerHTML=`
  <button class="back-btn" data-close>${I.down}</button>
  <div class="backdrop"><div class="bgi" id="bgi" style="background:${grad(k)}"><div class="art">${esc(m.title)}</div>${img(m.backdrop||m.poster)}</div><div class="scrim"></div>
   <div class="dhead"><h1>${esc(m.title)}</h1><div class="dsub" id="dSub"></div></div></div>
- <div class="dactions" id="dAct">${actionsHTML(k)}</div>
- <div id="dLists">${dListHTML(k)}</div>
+ <div class="dact2" id="dAct">${actionsHTML(k)}</div>
  <div id="dBody"></div>`;
  fillDetail(m);
  ov.scrollTop=0;ov.classList.add("open");ov.classList.remove("enter");void ov.offsetWidth;ov.classList.add("enter");
+ animOpen(from,k,wasOpen);
  (m._full?Promise.resolve():ensureFull(m)).then(()=>wantImdb(k,true));
  if(!m._full)ensureFull(m).then(()=>{if(openKey===k&&m._full){const n2=nextEp(m);curSeason=n2?n2.s:(m.seasons&&m.seasons.length?m.seasons[0].n:1);fillDetail(m);}});
 }
-function closeDetail(){hideSnack();$("overlay").classList.remove("open");openKey=null;if(dirty){dirty=false;refresh();}}
+const EASE="cubic-bezier(.22,1,.36,1)",RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+const canAnim=()=>!RM&&!!document.body.animate;
+function srcEl(n){return n?(n.querySelector&&n.querySelector(".poster,.thumb,.aposter"))||n:null;}
+function makeGhost(el,k){
+ const g=document.createElement("div");g.className="flyer";g.style.background=grad(k);
+ const im=el&&el.querySelector("img");
+ if(im&&im.complete&&im.naturalWidth){const c=document.createElement("img");c.src=im.currentSrc||im.src;c.alt="";g.appendChild(c);}
+ document.body.appendChild(g);return g;
+}
+const box=(r,rad)=>({left:r.left+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px",borderRadius:rad});
+function animOpen(from,k,wasOpen){
+ const ov=$("overlay");if(!canAnim())return;
+ if(wasOpen){const d=$("dBody");ov.animate([{opacity:.4},{opacity:1}],{duration:260,easing:"ease-out"});return;}
+ const el=srcEl(from),bd=ov.querySelector(".backdrop"),bgi=$("bgi");
+ if(!el||!bd||!el.getBoundingClientRect||el.getBoundingClientRect().width===0){
+  ov.animate([{transform:"translateY(100%)"},{transform:"none"}],{duration:460,easing:EASE});return;}
+ const r=el.getBoundingClientRect(),t=bd.getBoundingClientRect(),rad=getComputedStyle(el).borderRadius||"12px";
+ const g=makeGhost(el,k);bgi.style.opacity="0";
+ const a=g.animate([box(r,rad),box(t,"0px")],{duration:480,easing:EASE,fill:"forwards"});
+ ov.animate([{opacity:0},{opacity:1}],{duration:340,easing:"ease-out"});
+ a.onfinish=()=>{bgi.style.opacity="";g.animate([{opacity:1},{opacity:0}],{duration:200,fill:"forwards"}).onfinish=()=>g.remove();};
+}
+function visiblePoster(k){
+ return [...document.querySelectorAll(`.view.active .poster[data-key="${k}"]`)].find(el=>{const r=el.getBoundingClientRect();
+  return r.width>0&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;})||null;
+}
+let closing=false;
+function closeDetail(){
+ if(closing)return;hideSnack();
+ const ov=$("overlay"),k=openKey;openKey=null;
+ const finish=()=>{ov.classList.remove("open");closing=false;if(dirty){dirty=false;refresh();}};
+ if(!canAnim()){finish();return;}
+ closing=true;
+ const card=k&&visiblePoster(k),bd=ov.querySelector(".backdrop"),b=bd&&bd.getBoundingClientRect();
+ if(card&&b&&b.bottom>40){
+  const t=card.getBoundingClientRect(),g=makeGhost(card,k);
+  card.style.visibility="hidden";
+  const a=g.animate([box(b,"0px"),box(t,getComputedStyle(card).borderRadius||"12px")],{duration:440,easing:EASE,fill:"forwards"});
+  const f=ov.animate([{opacity:1},{opacity:0}],{duration:280,easing:"ease-in",fill:"forwards"});
+  a.onfinish=()=>{card.style.visibility="";g.remove();f.cancel();finish();};
+ }else{
+  const f=ov.animate([{transform:"none"},{transform:"translateY(100%)"}],{duration:360,easing:"cubic-bezier(.55,0,.75,.25)",fill:"forwards"});
+  f.onfinish=()=>{f.cancel();finish();};
+ }
+}
 $("overlay").addEventListener("scroll",function(){const b=$("bgi");if(b){const y=this.scrollTop;b.style.transform=`translateY(${y*.35}px) scale(${1+y/1400})`;}},{passive:true});
 
 function doAction(k,act){
@@ -1163,12 +1273,17 @@ function doAction(k,act){
  $("dAct").innerHTML=actionsHTML(k);const b=$("dAct").querySelector(`[data-act="${act}"]`);if(b)b.classList.add("pop");
 }
 function doRate(k,n){
+ if(!k)return;
  if(S.ratings[k]===n)delete S.ratings[k];else S.ratings[k]=n;
  if(S.ratings[k]){if(!has(S.watched,k)){S.watched.push(k);const i=S.watchlist.indexOf(k);if(i>=0)S.watchlist.splice(i,1);}logAct(k,"rated");}
  remember(k);save();dirty=true;toast(S.ratings[k]?`Puntuación: ${n} de 5`:"Puntuación eliminada");
  $("rst").innerHTML=starsHTML(k);$("rst").querySelectorAll(".lit").forEach(s=>s.classList.add("pop"));
- $("dAct").innerHTML=actionsHTML(k);
+ $("btnRateDel").style.display=S.ratings[k]?"":"none";
+ $("dAct").innerHTML=actionsHTML(k);const q=$("dAct").querySelector("[data-rate]");if(q)q.classList.add("pop");
+ if(S.ratings[k])setTimeout(()=>{if($("rsheet").classList.contains("open"))closeSheets();},650);
 }
+function openRate(k){const m=item(k);if(!m)return;$("rTitle").textContent=m.title;$("rst").innerHTML=starsHTML(k);$("btnRateDel").style.display=S.ratings[k]?"":"none";openSh("rsheet");}
+$("btnRateDel").onclick=()=>{if(openKey&&S.ratings[openKey])doRate(openKey,S.ratings[openKey]);};
 function afterEps(m){
  const done=checkComplete(m);save();dirty=true;
  if($("epProg"))$("epProg").innerHTML=epProgHTML(m);
@@ -1234,20 +1349,35 @@ function openSettings(){
  const st=$("status");
  if(MODE==="live")st.style.display="none";
  else{setStatus("status","err",bad?"El acceso al catálogo no es válido.":"Sin conexión con el catálogo. "+explain(LASTERR));st.style.display="";}
+ const im={badkey:"Notas de IMDb desactivadas: OMDb dice que la clave no es válida. Comprueba que la activaste con el enlace de su correo.",
+  limit:"Notas de IMDb en pausa hasta mañana: se agotó el cupo diario de OMDb.",
+  net:"No se pudo conectar con OMDb para traer las notas de IMDb."}[Q.stop&&!omdbState?"limit":omdbState];
+ $("imdbStatus").textContent=im||"";$("imdbStatus").style.display=im?"":"none";
  paintAvatar($("profAv"));$("btnPhotoDel").style.display=S.photo?"":"none";
  openSh("sheet");
 }
 $("fineImdb").style.display=OMDB_KEY?"":"none";
-$("btnPhoto").onclick=()=>$("photoFile").click();
-$("photoFile").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
- const r=new FileReader();
- r.onload=()=>{const im=new Image();
-  im.onload=()=>{const c=document.createElement("canvas");c.width=c.height=192;const x=c.getContext("2d");
-   const sz=Math.min(im.width,im.height);x.drawImage(im,(im.width-sz)/2,(im.height-sz)/2,sz,sz,0,0,192,192);
-   try{S.photo=c.toDataURL("image/jpeg",.85);}catch(err){toast("No se pudo usar esa imagen");return;}
-   save();paintAvatar($("profAv"));document.querySelectorAll(".topbar .avatar").forEach(paintAvatar);$("btnPhotoDel").style.display="";toast("Foto actualizada");};
-  im.onerror=()=>toast("No se pudo leer la imagen");im.src=r.result;};
- r.readAsDataURL(f);};
+/* Foto de perfil: recorte cuadrado centrado a 256 px, respetando la orientación de la foto */
+async function decodeImage(f){
+ if(window.createImageBitmap){try{return await createImageBitmap(f,{imageOrientation:"from-image"});}catch(e){}}
+ const url=URL.createObjectURL(f);
+ try{return await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=url;});}
+ finally{setTimeout(()=>URL.revokeObjectURL(url),5000);}
+}
+$("photoFile").addEventListener("change",async e=>{
+ const inp=e.target,f=inp.files&&inp.files[0];if(!f)return;
+ if(f.type&&!/^image\//.test(f.type)){toast("Elige una imagen");inp.value="";return;}
+ toast("Cargando foto…");
+ try{
+  const im=await decodeImage(f),w=im.width,h=im.height;if(!w||!h)throw new Error("vacía");
+  const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");
+  const sz=Math.min(w,h);x.drawImage(im,(w-sz)/2,(h-sz)/2,sz,sz,0,0,256,256);
+  S.photo=c.toDataURL("image/jpeg",.86);save();
+  paintAvatar($("profAv"));document.querySelectorAll(".topbar .avatar").forEach(paintAvatar);
+  $("btnPhotoDel").style.display="";toast("Foto actualizada");
+ }catch(err){toast("No se pudo leer esa imagen. Prueba con otra (JPG o PNG).");}
+ finally{inp.value="";}
+});
 $("btnPhotoDel").onclick=()=>{delete S.photo;save();paintAvatar($("profAv"));document.querySelectorAll(".topbar .avatar").forEach(paintAvatar);$("btnPhotoDel").style.display="none";};
 function explain(e){
  if(e&&e.status===401)return "La clave de acceso al catálogo no es válida.";
@@ -1267,6 +1397,7 @@ $("btnFDone").onclick=closeSheets;
 $("btnFReset").onclick=()=>{F={...F0};renderFilters();renderChips();loadExplore(true);};
 
 const INAPP=/; wv\)/.test(navigator.userAgent);   // dentro del APK (WebView de Android)
+if(INAPP)document.documentElement.classList.add("inapp");
 const FRAMED=INAPP||(()=>{try{return window.self!==window.top;}catch(e){return true;}})();
 function exportText(){const d={};["watchlist","watched","favorites","collection","lists","ratings","activity","items","eps"].forEach(f=>d[f]=S[f]);
  return JSON.stringify({app:"cinevault",version:4,exported:new Date().toISOString(),data:d});}
@@ -1335,12 +1466,13 @@ document.addEventListener("click",e=>{
  if(n=t.closest("[data-newlist]")){openNewList(null);return;}
  if(n=t.closest("[data-pick]")){togglePick(n.dataset.pick);return;}
  if(n=t.closest("[data-addlist]")){openPick(openKey);return;}
+ if(n=t.closest("[data-rate]")){openRate(openKey);return;}
  if(n=t.closest("[data-listmenu]")){openListMenu(n.dataset.listmenu);return;}
  if(n=t.closest("[data-ulist]")){renderList("u:"+n.dataset.ulist);animateIn($("view-library"));window.scrollTo(0,0);return;}
  if(n=t.closest("[data-filters]")){renderFilters();openSh("fsheet");return;}
  if(n=t.closest("[data-f]")){setFilter(n.dataset.f,n.dataset.v);return;}
  if(n=t.closest("[data-data]")){openData();return;}
- if(n=t.closest("[data-open]")){openDetail(n.dataset.open);return;}
+ if(n=t.closest("[data-open]")){if(closing)return;openDetail(n.dataset.open,n);return;}
  if(n=t.closest("[data-nav]")){show(n.dataset.nav);return;}
  if(n=t.closest("[data-pend]")){libList="watchlist";show("library",true);return;}
  if(n=t.closest("[data-goto]")){show(n.dataset.goto);return;}
