@@ -579,6 +579,16 @@
     .nav button .nb{top:13px}
   }
   @media (min-width:1000px) and (hover:hover){.nav button:not(.active):hover{color:#fff}}
+  /* ---------- v16: barra lateral a toda la altura ---------- */
+  .nav .nlogo,.nav .nset{display:none}
+  @media (min-width:1000px){
+    .navwrap{top:14px;bottom:14px;left:14px;transform:none}
+    .nav{height:100%;justify-content:center;align-items:center;gap:6px;padding:12px 8px;border-radius:36px}
+    .nav .nlogo{display:flex;margin-bottom:auto;padding:6px 0 10px}
+    .nav .nlogo img{width:46px;height:46px;border-radius:13px;box-shadow:0 6px 18px rgba(255,90,40,.25)}
+    .nav .nset{display:flex;margin-top:auto}
+    .topbar .iconbtn[data-settings]{display:none}
+  }
 </style>
 </head>
 <body>
@@ -1923,7 +1933,7 @@ $("btnImport").onclick=()=>{
 const TABS=[["home","Inicio",I.home],["progress","Series",I.tv],["movies","Películas",I.clap],["activity","Actividad",I.people],["library","Biblioteca",I.lib]];
 const RENDER={home:()=>renderHome(),progress:renderProgress,movies:renderMovies,activity:renderActivity,library:renderLibrary};
 let cur="home";
-$("nav").innerHTML=`<div class="ind" id="ind"></div>`+TABS.map(([v,l,ic])=>`<button data-nav="${v}" aria-label="${l}" title="${l}">${ic}<span class="nl">${l}</span>${v==="activity"?`<span class="nb" id="navBadge"></span>`:""}</button>`).join("");
+$("nav").innerHTML=`<div class="ind" id="ind"></div><div class="nlogo" aria-hidden="true"><img src="icon-192.png" alt="" onerror="this.parentNode.remove()"></div>`+TABS.map(([v,l,ic])=>`<button data-nav="${v}" aria-label="${l}" title="${l}">${ic}<span class="nl">${l}</span>${v==="activity"?`<span class="nb" id="navBadge"></span>`:""}</button>`).join("")+`<button class="nset" data-settings aria-label="Ajustes" title="Ajustes">${I.gear}<span class="nl">Ajustes</span></button>`;
 function syncNav(){
  const b=document.querySelector(`.nav button[data-nav="${cur}"]`),ind=$("ind"),nav=$("nav");
  if(b){
