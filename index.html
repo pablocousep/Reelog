@@ -589,6 +589,13 @@
     .nav .nset{display:flex;margin-top:auto}
     .topbar .iconbtn[data-settings]{display:none}
   }
+  /* ---------- v17: notificaciones del sistema (APK) ---------- */
+  .tgl{width:50px;height:30px;border-radius:15px;background:rgba(255,255,255,.16);position:relative;flex:0 0 auto;transition:background .25s}
+  .tgl i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:transform .3s var(--spring)}
+  .tgl.on{background:#30d158}
+  .tgl.on i{transform:translateX(20px)}
+  .sheet .nnote{font-size:12.5px;line-height:1.5;color:var(--text-dim);margin:-4px 6px 14px}
+  .sheet .nnote.warn{color:#ff9f0a;cursor:pointer}
 </style>
 </head>
 <body>
@@ -620,6 +627,11 @@
       <div class="lib-row" id="btnData"><div class="lic" data-ic="data"></div><div class="lname">Exportar / importar datos</div><div class="lchev" data-ic="chev"></div></div>
       <div class="lib-row" id="btnInstall" style="display:none"><div class="lic" data-ic="phone"></div><div class="lname">Instalar app</div><div class="lchev" data-ic="chev"></div></div>
     </div>
+    <div class="lib-group" id="notifGroup" style="display:none">
+      <div class="lib-row" id="btnNotif"><div class="lic" data-ic="bell"></div><div class="lname">Notificaciones</div><div class="tgl" id="notifTgl"><i></i></div></div>
+      <div class="lib-row" id="btnNotifTest"><div class="lic" data-ic="play"></div><div class="lname">Probar notificación</div><div class="lchev" data-ic="chev"></div></div>
+    </div>
+    <p class="nnote" id="notifNote" style="display:none"></p>
     <div class="status err" id="status" style="display:none;margin:0 0 12px"></div>
     <div class="status err" id="imdbStatus" style="display:none;margin:0 0 12px"></div>
     <div id="advanced" style="display:none">
@@ -798,7 +810,7 @@ function normalize(){
 }
 normalize();
 delete S.demo;if(!S.apiKey)S.apiKey=DEFAULT_KEY;
-function save(){try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}}
+function save(){try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}if(NATIVE){clearTimeout(natTimer);natTimer=setTimeout(syncNative,1200);}}
 
 /* ---- Fechas ---- */
 function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
@@ -1025,6 +1037,8 @@ const thumb=m=>`<div class="thumb">${pph(m)}${m.poster?`<img src="${esc(m.poster
 /* ---- Nota de IMDb (vía OMDb) ---- */
 /* Clave gratuita de omdbapi.com (1.000 consultas al día). Vacía = se muestra la nota de TMDB. */
 const OMDB_KEY="56f78776";
+const NATIVE=(()=>{try{return window.CinevaultNative||null;}catch(e){return null;}})();   // puente con el APK: notificaciones del sistema
+let natTimer=0,natLast="";
 const BDSIZE=matchMedia("(min-width:1000px)").matches?"w1280":"w780";   // fondos más nítidos en pantallas grandes
 const RKEY="cinevault_imdb",IMDB_TTL=7*864e5;
 let IR={};try{IR=JSON.parse(localStorage.getItem(RKEY))||{};}catch(e){IR={};}
@@ -1852,6 +1866,7 @@ function openSettings(){
   net:"No se pudo conectar con OMDb para traer las notas de IMDb."}[Q.stop&&!omdbState?"limit":omdbState];
  $("imdbStatus").textContent=im||"";$("imdbStatus").style.display=im?"":"none";
  paintAvatar($("profAv"));$("btnPhotoDel").style.display=S.photo?"":"none";
+ paintNotif();
  openSh("sheet");
 }
 $("fineImdb").style.display=OMDB_KEY?"":"none";
@@ -2009,6 +2024,34 @@ window.addEventListener("appinstalled",()=>{installEvt=null;$("btnInstall").styl
 $("btnInstall").onclick=async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice;}catch(e){}installEvt=null;$("btnInstall").style.display="none";};
 if(!FRAMED&&location.protocol==="https:"&&"serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js").catch(()=>{});}catch(e){}}
 
+/* ---- Notificaciones del sistema (solo en el APK): el móvil avisa aunque la app esté cerrada ---- */
+function natKeys(){   // primero las series en curso y lo pendiente; de lo visto, solo las series (pueden volver)
+ return [...new Set([...Object.keys(S.eps),...S.watchlist,...S.favorites,...S.lists.flatMap(l=>l.items),...S.watched.filter(k=>k[0]==="t")])].filter(k=>/^[mt]\d+$/.test(k)).slice(0,60);
+}
+function syncNative(){
+ if(!NATIVE)return;
+ const j=JSON.stringify({key:S.apiKey,items:natKeys().map(k=>{const m=item(k);return {k,t:m?m.title:""};})});
+ if(j===natLast)return;natLast=j;try{NATIVE.sync(j);}catch(e){}
+}
+function natState(){try{return JSON.parse(NATIVE.state())||{};}catch(e){return {};}}
+function paintNotif(){
+ if(!NATIVE)return;
+ const s=natState(),on=!!s.enabled,ok=!!s.permitted,note=$("notifNote");
+ $("notifGroup").style.display="";$("notifTgl").classList.toggle("on",on);
+ $("btnNotifTest").style.display=on&&ok?"":"none";
+ note.style.display="";note.classList.toggle("warn",on&&!ok);
+ note.textContent=!on?"Desactivadas. Actívalas para que el móvil te avise de lo que sigues aunque no abras la app."
+  :ok?"Te avisaremos de episodios nuevos, temporadas anunciadas y estrenos de lo que sigues. Se comprueba cada pocas horas, aunque la app esté cerrada."
+  :"Android tiene bloqueadas las notificaciones de Cinevault. Toca aquí para permitirlas.";
+}
+window.__notifState=paintNotif;
+window.__openFromNotif=k=>{if(!/^[mt]\d+$/.test(k)||!item(k))return;closeSheets();if(openKey===k)return;setTimeout(()=>openDetail(k),350);};
+if(NATIVE){
+ $("btnNotif").onclick=()=>{const on=!natState().enabled;syncNative();try{NATIVE.setEnabled(on);}catch(e){}setTimeout(paintNotif,300);toast(on?"Notificaciones activadas":"Notificaciones desactivadas");};
+ $("btnNotifTest").onclick=()=>{try{NATIVE.test();}catch(e){}toast("Enviando notificación de prueba…");};
+ $("notifNote").onclick=()=>{if($("notifNote").classList.contains("warn"))try{NATIVE.openSystemSettings();}catch(e){}};
+}
+
 /* Botón «atrás» de Android (lo llama el APK) */
 window.__back=function(){
  if(document.querySelector(".sheet.open")){closeSheets();return true;}
@@ -2039,6 +2082,7 @@ if(!FRAMED){
  renderHome(true);try{await loadRemote();}catch(e){goOff(e);}
  if(MODE==="live")await preloadAll([DATA.trending[0]&&DATA.trending[0].backdrop,...DATA.trending.map(m=>m.poster),...DATA.movies.map(m=>m.poster),...DATA.series.map(m=>m.poster)],3000);
  renderHome();animateIn($("view-home"));paintNewsBadge();
+ if(NATIVE){syncNative();if(!S.notifAsked){S.notifAsked=true;save();setTimeout(()=>{try{NATIVE.setEnabled(true);}catch(e){}},2500);}}   // la primera vez pide permiso y las activa
  setTimeout(()=>checkNews().then(c=>{if(c)toast(`${c} novedad${c>1?"es":""} de lo que sigues`);if(cur==="activity")renderActivity();}),1500);
 })();
 
