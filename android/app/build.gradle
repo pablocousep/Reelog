@@ -10,8 +10,9 @@ android {
         applicationId 'io.github.pablocousep.cinevault'
         minSdk 24
         targetSdk 34
-        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as Integer)
-        versionName '1.0.' + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
+        // +100: siempre por encima de las versiones ya instaladas (1.0.x, versionCode 2)
+        versionCode(((System.getenv('GITHUB_RUN_NUMBER') ?: '0') as Integer) + 100)
+        versionName '1.1.' + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
     }
 
     // Clave de firma compartida en el repositorio: mantiene la misma firma entre compilaciones,
