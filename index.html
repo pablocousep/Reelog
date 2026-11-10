@@ -406,6 +406,13 @@
   .rstars.big{justify-content:center;gap:10px;margin:4px 0 20px}
   .rstars.big span{font-size:48px;color:rgba(255,255,255,.18)}
   .rstars.big span.lit{color:var(--star)}
+
+  /* ---------- v8: avatar por defecto ---------- */
+  .avatar{background:linear-gradient(180deg,rgba(70,70,76,.55),rgba(40,40,44,.55));-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);
+    border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);color:rgba(235,235,245,.55)}
+  .avatar svg,.avatar.big svg{width:100%;height:100%;margin:0;display:block}
+  .avatar img{border-radius:50%}
+  .prof .btn{white-space:nowrap;font-size:14.5px;padding:13px 12px;min-width:0}
 </style>
 </head>
 <body>
@@ -570,7 +577,7 @@ I.heartF='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.8s-7.6-4.
 I.list='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4" cy="6" r="1.5" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1.5" fill="currentColor" stroke="none"/></svg>';
 I.chart='<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3.8" y="10" width="4.2" height="10.2" rx="1.7"/><rect x="9.9" y="3.8" width="4.2" height="16.4" rx="1.7"/><rect x="16" y="13" width="4.2" height="7.2" rx="1.7"/></svg>';
 I.gear='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
-I.person='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.3"/><path d="M3.3 22c0-4.6 3.9-7.8 8.7-7.8s8.7 3.2 8.7 7.8z"/></svg>';
+I.person='<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="15.4" r="7.4" fill="currentColor"/><path d="M3.2 44c0-10.4 7.5-17 16.8-17s16.8 6.6 16.8 17z" fill="currentColor"/></svg>';
 I.dots='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
 I.data='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>';
 I.phone='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 2h7A2.5 2.5 0 0 1 18 4.5v15a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 6 19.5v-15A2.5 2.5 0 0 1 8.5 2zm1.5 16.6a.8.8 0 0 0 0 1.6h4a.8.8 0 0 0 0-1.6z"/></svg>';
