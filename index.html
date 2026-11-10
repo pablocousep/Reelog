@@ -703,10 +703,17 @@ const thumb=m=>`<div class="thumb" style="background:${grad(m.key)}"><div class=
 
 /* ---- Nota de IMDb (vía OMDb) ---- */
 /* Clave gratuita de omdbapi.com (1.000 consultas al día). Vacía = se muestra la nota de TMDB. */
-const OMDB_KEY="";
+const OMDB_KEY="56f78776";
 const RKEY="cinevault_imdb",IMDB_TTL=7*864e5;
 let IR={};try{IR=JSON.parse(localStorage.getItem(RKEY))||{};}catch(e){IR={};}
 let omdbOff=!OMDB_KEY,irTimer;
+/* Cupo diario de OMDb (1.000 consultas por clave): tope local de 900 y parada hasta mañana si se agota */
+const QKEY="cinevault_omdb_day",OMDB_DAILY=900;let Q={d:TODAY,n:0,stop:false};
+try{const x=JSON.parse(localStorage.getItem(QKEY));if(x&&x.d===TODAY)Q=x;}catch(e){}
+function saveQ(){try{localStorage.setItem(QKEY,JSON.stringify(Q));}catch(e){}}
+if(Q.stop||Q.n>=OMDB_DAILY)omdbOff=true;
+/* Las notas cambian poco: 14 días para estrenos recientes, 60 para el resto */
+function imdbTTL(m){const y=parseInt(m&&m.year)||0;return y>=new Date().getFullYear()-1?14*864e5:60*864e5;}
 function saveIR(){
  try{localStorage.setItem(RKEY,JSON.stringify(IR));}
  catch(e){const ks=Object.keys(IR).sort((a,b)=>IR[a].t-IR[b].t);ks.slice(0,ks.length>>1).forEach(k=>delete IR[k]);try{localStorage.setItem(RKEY,JSON.stringify(IR));}catch(e2){}}
@@ -717,7 +724,7 @@ const IQ=[],iPending=new Set();let iActive=0;
 function wantImdb(k,prio){
  if(omdbOff||MODE!=="live"||!k)return;
  const m=item(k);if(!m||!m.tmdb)return;
- const e=IR[k];if(e&&Date.now()-e.t<IMDB_TTL)return;
+ const e=IR[k];if(e&&Date.now()-e.t<(e.id?imdbTTL(m):30*864e5))return;
  if(iPending.has(k)){if(prio){const i=IQ.indexOf(k);if(i>0){IQ.splice(i,1);IQ.unshift(k);}}return;}
  iPending.add(k);prio?IQ.unshift(k):IQ.push(k);pumpImdb();
 }
@@ -733,10 +740,13 @@ async function fetchImdb(k){
  if(!id){const d=await api(`/${m.mt}/${m.tmdb}/external_ids`);id=d.imdb_id||null;
   if(!id){IR[k]={id:null,r:null,t:Date.now()};saveIRSoon();return;}}
  m.imdb=id;
+ if(Q.n>=OMDB_DAILY){omdbOff=true;IQ.length=0;return;}
+ Q.n++;saveQ();
  const r=await fetch("https://www.omdbapi.com/?i="+encodeURIComponent(id)+"&apikey="+encodeURIComponent(OMDB_KEY));
  const d=await r.json();
  if(d.Response==="False"){
-  if(/limit|key/i.test(d.Error||"")){omdbOff=true;IQ.length=0;}   // cupo diario agotado o clave no válida
+  if(/limit/i.test(d.Error||"")){omdbOff=true;IQ.length=0;Q.stop=true;saveQ();}   // cupo agotado: hasta mañana
+  else if(/key/i.test(d.Error||"")){omdbOff=true;IQ.length=0;}                       // clave no válida
   else{IR[k]={id,r:null,t:Date.now()};saveIRSoon();}
   return;
  }
