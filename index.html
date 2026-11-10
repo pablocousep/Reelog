@@ -688,7 +688,12 @@ try{S=JSON.parse(localStorage.getItem(SKEY))||{};}catch(e){S={};}
 function normalize(){
  S.watchlist=S.watchlist||[];S.watched=S.watched||[];S.favorites=S.favorites||[];
  S.ratings=S.ratings||{};S.activity=S.activity||[];S.items=S.items||{};S.eps=S.eps||{};S.apiKey=S.apiKey||"";
- S.collection=Array.isArray(S.collection)?S.collection:[];S.lists=Array.isArray(S.lists)?S.lists:[];
+ S.lists=Array.isArray(S.lists)?S.lists:[];
+ /* La Colección ya no existe: si tenía títulos, se convierten en la lista «Colección» */
+ if(Array.isArray(S.collection)&&S.collection.length){const L=S.lists.find(l=>l.name==="Colección");
+  if(L)S.collection.forEach(k=>{if(!L.items.includes(k))L.items.push(k);});
+  else S.lists.push({id:"l"+Date.now().toString(36),name:"Colección",items:S.collection.slice()});}
+ delete S.collection;
  S.watchlist=S.watchlist.filter(k=>!S.watched.includes(k));   // o la has visto o la vas a ver
  S.watchedAt=S.watchedAt&&typeof S.watchedAt==="object"?S.watchedAt:{};          // fecha en que se vio cada título
  delete S.whenPref;                                                                 // ya no existe: siempre se pregunta
@@ -1035,7 +1040,7 @@ NW.snap=NW.snap||{};NW.items=Array.isArray(NW.items)?NW.items:[];NW.last=NW.last
 function saveNW(){try{localStorage.setItem(NKEY,JSON.stringify(NW));}catch(e){NW.items=NW.items.slice(0,40);try{localStorage.setItem(NKEY,JSON.stringify(NW));}catch(e2){}}}
 const unreadNews=()=>NW.items.filter(x=>!x.read).length;
 function pushNews(k,id,text,when){if(NW.items.some(x=>x.id===id))return false;NW.items.unshift({id,k,text,when:when||"",t:Date.now(),read:false});NW.items=NW.items.slice(0,80);return true;}
-const followedKeys=()=>[...new Set([...S.watchlist,...S.watched,...Object.keys(S.eps),...S.favorites,...S.collection])].filter(k=>/^[mt]\d+$/.test(k));
+const followedKeys=()=>[...new Set([...S.watchlist,...S.watched,...Object.keys(S.eps),...S.favorites,...S.lists.flatMap(l=>l.items)])].filter(k=>/^[mt]\d+$/.test(k));
 const ST_TV={"Returning Series":"en emisión","Ended":"finalizada","Canceled":"cancelada","In Production":"en producción","Planned":"anunciada"};
 let newsBusy=false;
 async function checkNews(force){
@@ -1388,7 +1393,7 @@ function renderLibrary(){
  $("view-library").innerHTML=`${topbar()}
  <div class="pagetitle">Biblioteca</div>
  <div class="lib-group">${row('data-list="watched"',I.checks,"Visto",S.watched.length,0)}${row('data-list="watchlist"',I.bookmark,"Pendiente de ver",S.watchlist.length,1)}</div>
- <div class="lib-group">${row('data-list="collection"',I.folder,"Colección",S.collection.length,2)}${row('data-list="favorites"',I.heartF,"Favoritos",S.favorites.length,3)}${row('data-list="ratings"',I.star,"Valoraciones",Object.keys(S.ratings).length,4)}</div>
+ <div class="lib-group">${row('data-list="favorites"',I.heartF,"Favoritos",S.favorites.length,3)}${row('data-list="ratings"',I.star,"Valoraciones",Object.keys(S.ratings).length,4)}</div>
  <div class="hdr"><h2>Mis listas</h2><div class="iconbtn" data-newlist aria-label="Nueva lista">${I.plus}</div></div>
  ${S.lists.length?`<div class="lib-group">${lists}</div>`:`<div class="hint">Crea una lista para agrupar tus películas y series.<button class="pillbtn" data-newlist>Nueva lista</button></div>`}`;
 }
@@ -1402,7 +1407,6 @@ function renderList(which){
  }else{
   const map={watched:["Visto",S.watched,"Aún no has marcado nada como visto."],
    watchlist:["Pendiente de ver",S.watchlist,"No tienes nada pendiente.<br>Pulsa «+» en cualquier título para guardarlo aquí."],
-   collection:["Colección",S.collection,"Tu colección está vacía.<br>Añade lo que tienes en casa o en digital desde la ficha de cada título."],
    favorites:["Favoritos",S.favorites,"Aún no tienes favoritos."],
    ratings:["Valoraciones",Object.keys(S.ratings),"Aún no has puntuado nada."]};
   [title,keys,msg]=map[which];
@@ -1465,7 +1469,7 @@ function openStats(){
 /* ---- DETALLE ---- */
 let openKey=null,dirty=false,curSeason=1;
 function actionsHTML(k){
- const wl=has(S.watchlist,k),wd=has(S.watched,k),fav=has(S.favorites,k),col=has(S.collection,k),r=S.ratings[k]||0;
+ const wl=has(S.watchlist,k),wd=has(S.watched,k),fav=has(S.favorites,k),r=S.ratings[k]||0;
  const nl=S.lists.filter(L=>L.items.includes(k)).length;
  return `<div class="primacts">
    <button data-act="wl" class="pa ${wl?"on":""}">${wl?I.check:I.bookmark}<span>${wl?"En pendientes":"Pendiente"}</span></button>
@@ -1473,7 +1477,6 @@ function actionsHTML(k){
   </div>
   <div class="quickacts">
    <button data-act="fav" class="qa fav ${fav?"on":""}"><i>${I.heartF}</i><span>Favorito</span></button>
-   <button data-act="col" class="qa ${col?"on":""}"><i>${I.folder}</i><span>Colección</span></button>
    <button data-addlist class="qa ${nl?"on":""}"><i>${I.list}</i><span>${nl?(nl===1?"En 1 lista":`En ${nl} listas`):"Listas"}</span></button>
    <button data-rate class="qa qrate ${r?"on":""}"><i>${I.star}</i><span>${r?`${r} de 5`:"Valorar"}</span></button>
   </div>`;
@@ -1614,7 +1617,6 @@ async function doAction(k,act){
  if(act==="wl"){msg=addPending(k).msg;}
  if(act==="wd"){msg=await toggleWatched(k);if(!msg)return;}
  if(act==="fav"){const a=toggle(S.favorites,k);if(a)logAct(k,"fav");msg=a?"Añadida a favoritos":"Quitada de favoritos";}
- if(act==="col"){const a=toggle(S.collection,k);if(a)logAct(k,"col");msg=a?"Añadida a tu colección":"Quitada de tu colección";}
  remember(k);save();toast(msg);dirty=true;
  if(openKey===k&&$("dAct")){$("dAct").innerHTML=actionsHTML(k);const b=$("dAct").querySelector(`[data-act="${act}"]`);if(b)b.classList.add("pop");}
 }
@@ -1797,7 +1799,7 @@ $("btnFReset").onclick=()=>{F={...F0};renderFilters();fillHome();};
 const INAPP=/; wv\)/.test(navigator.userAgent);   // dentro del APK (WebView de Android)
 if(INAPP)document.documentElement.classList.add("inapp");
 const FRAMED=INAPP||(()=>{try{return window.self!==window.top;}catch(e){return true;}})();
-function exportText(){const d={};["watchlist","watched","watchedAt","favorites","collection","lists","ratings","activity","items","eps"].forEach(f=>d[f]=S[f]);
+function exportText(){const d={};["watchlist","watched","watchedAt","favorites","lists","ratings","activity","items","eps"].forEach(f=>d[f]=S[f]);
  return JSON.stringify({app:"cinevault",version:5,exported:new Date().toISOString(),data:d});}
 function openData(){$("impText").value="";setStatus("dstatus","idle","");$("btnDownload").style.display=FRAMED?"none":"";openSh("dsheet");}
 $("btnData").onclick=openData;
@@ -1821,7 +1823,7 @@ $("btnImport").onclick=()=>{
  ["watchlist","watched","favorites","ratings","items"].forEach(f=>S[f]=d[f]);
  S.activity=Array.isArray(d.activity)?d.activity:[];S.eps=d.eps&&typeof d.eps==="object"?d.eps:{};
  const strs=a=>Array.isArray(a)&&a.every(x=>typeof x==="string");
- S.collection=strs(d.collection)?d.collection:[];
+ S.collection=strs(d.collection)?d.collection:[];   // copias antiguas: normalize() la convierte en lista
  S.watchedAt=d.watchedAt&&typeof d.watchedAt==="object"?d.watchedAt:{};
  S.lists=Array.isArray(d.lists)?d.lists.filter(L=>L&&typeof L.id==="string"&&typeof L.name==="string"&&strs(L.items)).map(L=>({id:L.id,name:L.name.slice(0,60),items:L.items})):[];
  normalize();Object.values(S.items).forEach(m=>{if(m&&m.key&&!CACHE[m.key])CACHE[m.key]=m;});save();
@@ -1914,6 +1916,20 @@ window.__back=function(){
  if(cur!=="home"){show("home");return true;}
  return false;
 };
+
+/* En la web: el botón «atrás» del móvil/navegador (y Esc) hace lo mismo que en el APK */
+if(!FRAMED){
+ const canBack=()=>!!(document.querySelector(".sheet.open")||openKey||(cur==="library"&&libList)||(cur==="home"&&exploring())||cur!=="home");
+ let armed=false,skip=false;
+ const sync=()=>{
+  if(canBack()){if(!armed){history.pushState({cv:1},"");armed=true;}}
+  else if(armed){armed=false;skip=true;history.back();}
+ };
+ const later=()=>{setTimeout(sync,60);setTimeout(sync,1100);};
+ window.addEventListener("popstate",()=>{armed=false;if(skip){skip=false;return;}if(window.__back())setTimeout(sync,60);});
+ ["click","input","change"].forEach(ev=>document.addEventListener(ev,later,true));
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&canBack()){e.preventDefault();window.__back();later();}});
+}
 
 /* ---- Arranque ---- */
 (async function boot(){
