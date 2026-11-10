@@ -423,6 +423,21 @@
   .poster.opening::after,.hero.opening::after{content:"";position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;z-index:5;
     border:2.5px solid rgba(255,255,255,.3);border-top-color:#fff;animation:rot .8s linear infinite,fadein .2s .18s both}
   @keyframes fadein{from{opacity:0}to{opacity:1}}
+
+  /* ---------- v10: fecha de visionado y novedades ---------- */
+  .lib-row.disabled{opacity:.38;pointer-events:none}
+  .remember{display:flex;align-items:center;gap:10px;font-size:14.5px;color:#d1d1d6;margin:2px 2px 0;cursor:pointer}
+  .sheet .remember input{width:20px;height:20px;padding:0;margin:0;flex:0 0 auto;accent-color:#fff}
+  .sheet input[type=date]{color-scheme:dark;font-family:inherit}
+  #wPick{margin-bottom:12px}
+  #wOpts .lname{white-space:normal;line-height:1.25;padding:10px 0}
+  .nav button .nb{position:absolute;top:12px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px rgba(20,20,22,.9);transform:scale(0);transition:transform .35s var(--spring);z-index:3}
+  .nav button .nb.on{transform:scale(1)}
+  .act.news .atext{color:#e5e5ea}
+  .act.news.unread .atext{color:#fff;font-weight:600}
+  .act.news.unread::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--accent)}
+  .act.news{padding-right:34px}
+  .nwhen{font-size:12px;color:#8e8e93;font-weight:400;margin-top:3px}
 </style>
 </head>
 <body>
@@ -452,6 +467,7 @@
     <input type="file" id="photoFile" class="vh" accept="image/*">
     <div class="lib-group">
       <div class="lib-row" id="btnData"><div class="lic" data-ic="data"></div><div class="lname">Exportar / importar datos</div><div class="lchev" data-ic="chev"></div></div>
+      <div class="lib-row" id="btnWhen"><div class="lic" id="whenIc"></div><div class="lname">Fecha al marcar como visto</div><div class="lcount" id="whenL"></div><div class="lchev" data-ic="chev"></div></div>
       <div class="lib-row" id="btnInstall" style="display:none"><div class="lic" data-ic="phone"></div><div class="lname">Instalar app</div><div class="lchev" data-ic="chev"></div></div>
     </div>
     <div class="status err" id="status" style="display:none;margin:0 0 12px"></div>
@@ -496,6 +512,19 @@
       <button class="btn" id="btnImport">Importar</button>
     </div>
     <div class="status idle" id="dstatus"></div>
+  </div>
+
+  <!-- ¿Cuándo lo viste? -->
+  <div class="sheet" id="wsheet">
+    <div class="grab"></div>
+    <h3 id="wTitle">¿Cuándo lo viste?</h3>
+    <p id="wSub"></p>
+    <div class="lib-group" id="wOpts"></div>
+    <div id="wPick" style="display:none">
+      <input type="date" id="wDate">
+      <div class="row"><button class="btn" id="btnWSave">Guardar</button></div>
+    </div>
+    <label class="remember" id="wRememberRow"><input type="checkbox" id="wRemember"> Recordar mi elección</label>
   </div>
 
   <!-- Puntuar -->
@@ -591,6 +620,8 @@ I.person='<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="15.4" 
 I.dots='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
 I.data='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>';
 I.phone='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 2h7A2.5 2.5 0 0 1 18 4.5v15a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 6 19.5v-15A2.5 2.5 0 0 1 8.5 2zm1.5 16.6a.8.8 0 0 0 0 1.6h4a.8.8 0 0 0 0-1.6z"/></svg>';
+I.clock='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>';
+I.calEdit='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M9.5 16.8l.4-1.8 4-4 1.4 1.4-4 4z"/></svg>';
 I.sliders='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>';
 I.play='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
 document.querySelectorAll("[data-ic]").forEach(e=>e.innerHTML=I[e.dataset.ic]||"");
@@ -606,6 +637,8 @@ function normalize(){
  S.ratings=S.ratings||{};S.activity=S.activity||[];S.items=S.items||{};S.eps=S.eps||{};S.apiKey=S.apiKey||"";
  S.collection=Array.isArray(S.collection)?S.collection:[];S.lists=Array.isArray(S.lists)?S.lists:[];
  S.watchlist=S.watchlist.filter(k=>!S.watched.includes(k));   // o la has visto o la vas a ver
+ S.watchedAt=S.watchedAt&&typeof S.watchedAt==="object"?S.watchedAt:{};          // fecha en que se vio cada título
+ if(!["ask","now","air"].includes(S.whenPref))S.whenPref="ask";                   // qué fecha usar al marcar
 }
 normalize();
 delete S.demo;if(!S.apiKey)S.apiKey=DEFAULT_KEY;
@@ -714,6 +747,37 @@ async function loadSeason(m,n){
  return SEAS[id]=eps;
 }
 
+/* ---- Fecha de visionado ---- */
+function nowStamp(){const d=new Date();return iso(d)+"T"+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
+const stampDay=v=>typeof v==="string"&&v.length>=10?v.slice(0,10):null;
+function shortW(v){const d=stampDay(v);if(!d)return"";const x=new Date(d+"T12:00:00"),o={day:"numeric",month:"short"};
+ if(x.getFullYear()!==new Date().getFullYear())o.year="numeric";return x.toLocaleDateString("es-ES",o).replace(".","");}
+function stampOf(c,airDate){if(c.mode==="date")return c.date;if(c.mode==="air"&&airDate&&airDate<=TODAY)return airDate;return nowStamp();}
+function latestEp(k){let b=null;Object.values(epsOf(k)).forEach(v=>{if(typeof v==="string"&&(!b||v>b))b=v;});return b;}
+let whenResolve=null;
+/* Pregunta cuándo se vio. Devuelve {mode:"now"|"air"|"date",date?} o null si se cancela */
+function askWhen(o){
+ if(S.whenPref==="now")return Promise.resolve({mode:"now"});
+ if(S.whenPref==="air")return Promise.resolve({mode:"air"});
+ return new Promise(res=>{
+  $("wTitle").textContent=o.title;$("wSub").textContent=o.sub||"";
+  const okAir=!!o.airMany||!!(o.airDate&&o.airDate<=TODAY);
+  const hora=new Date().toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
+  $("wOpts").innerHTML=`<div class="lib-row" data-when="now"><div class="lic">${I.clock}</div><div class="lname">Ahora mismo</div><div class="lcount">${hora}</div></div>
+   <div class="lib-row ${okAir?"":"disabled"}" data-when="air"><div class="lic">${I.cal}</div><div class="lname">${esc(o.airLabel||"Fecha de emisión")}</div><div class="lcount">${o.airMany?"":o.airDate?(o.airDate>TODAY?"Aún no":esc(shortDate(o.airDate))):"Sin fecha"}</div></div>
+   <div class="lib-row" data-when="pick"><div class="lic">${I.calEdit}</div><div class="lname">Elegir fecha</div><div class="lchev">${I.chev}</div></div>`;
+  $("wPick").style.display="none";$("wDate").value=TODAY;$("wDate").max=TODAY;$("wRemember").checked=false;$("wRememberRow").style.display="";
+  openSh("wsheet");whenResolve=res;
+ });
+}
+function pickWhen(mode){
+ if(!whenResolve)return;
+ if(mode==="pick"){$("wPick").style.display="";$("wRememberRow").style.display="none";try{$("wDate").focus();}catch(e){}return;}
+ const r=whenResolve;whenResolve=null;
+ if($("wRemember").checked){S.whenPref=mode;save();setTimeout(()=>toast("Recordado. Puedes cambiarlo en Ajustes"),400);}
+ closeSheets();r({mode});
+}
+
 /* ---- Episodios: cálculo de progreso ---- */
 const epsOf=k=>S.eps[k]||{};
 const watchedCount=k=>Object.keys(epsOf(k)).length;
@@ -734,15 +798,15 @@ function followed(){
  const ks=[...new Set([...S.watchlist,...Object.keys(S.eps).filter(k=>watchedCount(k)>0)])];
  return ks.map(item).filter(m=>m&&m.type==="serie");
 }
-function setEp(k,s,e,on){
+function setEp(k,s,e,val){
  S.eps[k]=S.eps[k]||{};
- if(on)S.eps[k][s+"x"+e]=1;else delete S.eps[k][s+"x"+e];
+ if(val)S.eps[k][s+"x"+e]=val===true?nowStamp():val;else delete S.eps[k][s+"x"+e];
  if(!Object.keys(S.eps[k]).length)delete S.eps[k];
  remember(k);
 }
 function checkComplete(m){
  if(m.epTotal&&watchedCount(m.key)>=m.epTotal&&!has(S.watched,m.key)){
-  S.watched.push(m.key);const i=S.watchlist.indexOf(m.key);if(i>=0)S.watchlist.splice(i,1);logAct(m.key,"watched");return true;}
+  S.watched.push(m.key);S.watchedAt[m.key]=latestEp(m.key)||nowStamp();const i=S.watchlist.indexOf(m.key);if(i>=0)S.watchlist.splice(i,1);logAct(m.key,"watched");return true;}
  return false;
 }
 
@@ -872,6 +936,72 @@ function srow(m,i){
    ${m.seasons?`<div class="sp">${w} de ${a} episodios</div>`:""}</div>
   ${n?`<div class="snext" data-next="${m.key}" aria-label="Marcar siguiente episodio">${I.check}</div>`:""}</div>`;
 }
+
+/* ---- Novedades de lo que sigues (se comprueban al abrir la app) ---- */
+const NKEY="cinevault_news";let NW;try{NW=JSON.parse(localStorage.getItem(NKEY))||{};}catch(e){NW={};}
+NW.snap=NW.snap||{};NW.items=Array.isArray(NW.items)?NW.items:[];NW.last=NW.last||0;NW.col=NW.col||{};
+function saveNW(){try{localStorage.setItem(NKEY,JSON.stringify(NW));}catch(e){NW.items=NW.items.slice(0,40);try{localStorage.setItem(NKEY,JSON.stringify(NW));}catch(e2){}}}
+const unreadNews=()=>NW.items.filter(x=>!x.read).length;
+function pushNews(k,id,text,when){if(NW.items.some(x=>x.id===id))return false;NW.items.unshift({id,k,text,when:when||"",t:Date.now(),read:false});NW.items=NW.items.slice(0,80);return true;}
+const followedKeys=()=>[...new Set([...S.watchlist,...S.watched,...Object.keys(S.eps),...S.favorites,...S.collection])].filter(k=>/^[mt]\d+$/.test(k));
+const ST_TV={"Returning Series":"en emisión","Ended":"finalizada","Canceled":"cancelada","In Production":"en producción","Planned":"anunciada"};
+let newsBusy=false;
+async function checkNews(force){
+ if(MODE!=="live"||newsBusy)return 0;
+ if(!force&&Date.now()-NW.last<3*3600e3)return 0;
+ newsBusy=true;NW.last=Date.now();let added=0;
+ const keys=followedKeys().sort((a,b)=>((NW.snap[a]||{}).c||0)-((NW.snap[b]||{}).c||0)).slice(0,40);
+ const queue=keys.slice();
+ await Promise.all([0,1,2,3].map(async()=>{while(queue.length){const k=queue.shift();try{const r=await checkOne(k);added+=r;}catch(e){}}}));
+ saveNW();paintNewsBadge();newsBusy=false;return added;
+}
+async function checkOne(k){
+ const tv=k[0]==="t",old=NW.snap[k],m=item(k);
+ const d=await api(`/${tv?"tv":"movie"}/${k.slice(1)}`);
+ const name=d.name||d.title||(m&&m.title)||"";let n=0;
+ const add=(sub,text,when)=>{if(old&&pushNews(k,k+":"+sub,text,when))n++;};      // cambios respecto a la vez anterior
+ const info=(sub,text,when)=>{if(pushNews(k,k+":"+sub,text,when))n++;};           // información útil también la primera vez
+ if(tv){
+  const la=d.last_episode_to_air,ne=d.next_episode_to_air;
+  const sn={c:Date.now(),st:d.status||"",ns:d.number_of_seasons||0,la:la?[la.season_number,la.episode_number,la.air_date||""]:null,ne:ne?[ne.season_number,ne.episode_number,ne.air_date||""]:null};
+  if(sn.la&&old&&(!old.la||sn.la[0]>old.la[0]||(sn.la[0]===old.la[0]&&sn.la[1]>old.la[1])))
+   add(`ep${sn.la[0]}x${sn.la[1]}`,`Nuevo episodio de ${name}: T${sn.la[0]} · E${sn.la[1]}${la.name?` «${la.name}»`:""} ya disponible`,sn.la[2]);
+  if(old&&sn.ns>old.ns)add(`s${sn.ns}`,`${name} tendrá temporada ${sn.ns}`,"");
+  if(sn.ne&&sn.ne[2]){
+   if(sn.ne[2]===TODAY)info(`today${sn.ne[0]}x${sn.ne[1]}`,`Hoy se emite el T${sn.ne[0]} · E${sn.ne[1]} de ${name}`,TODAY);
+   else info(`ne${sn.ne[0]}x${sn.ne[1]}@${sn.ne[2]}`,`${name}: el T${sn.ne[0]} · E${sn.ne[1]} se emitirá el ${shortDate(sn.ne[2])}`,sn.ne[2]);
+  }
+  if(old&&sn.st!==old.st&&ST_TV[sn.st])add(`st${sn.st}`,`${name} ahora está ${ST_TV[sn.st]}`,"");
+  NW.snap[k]=sn;
+  if(m&&m._full){m.lastAired=la?{s:la.season_number,e:la.episode_number}:m.lastAired;m.nextAir=ne&&ne.air_date?{s:ne.season_number,e:ne.episode_number,date:ne.air_date,name:ne.name||""}:null;}
+ }else{
+  const sn={c:Date.now(),st:d.status||"",rd:d.release_date||"",col:d.belongs_to_collection?d.belongs_to_collection.id:null};
+  if(sn.rd&&sn.rd>TODAY&&(!old||sn.rd!==old.rd))info(`rd${sn.rd}`,`${name} se estrenará el ${shortDate(sn.rd)}`,sn.rd);
+  if(old&&sn.st==="Released"&&old.st&&old.st!=="Released")add("rel",`${name} ya se ha estrenado`,sn.rd);
+  if(old&&sn.st==="Canceled"&&old.st!=="Canceled")add("cancel",`${name} ha sido cancelada`,"");
+  NW.snap[k]=sn;
+  if(sn.col)n+=await checkSaga(sn.col,k,name);
+ }
+ return n;
+}
+/* Secuelas: si una película que sigues pertenece a una saga, avisa de las entregas nuevas o próximas */
+async function checkSaga(cid,k,name){
+ const prev=NW.col[cid];if(prev&&Date.now()-prev.c<24*3600e3)return 0;
+ const d=await api(`/collection/${cid}`);const parts=d.parts||[];let n=0;
+ parts.forEach(p=>{
+  const pk="m"+p.id;if(pk===k)return;
+  const isNew=prev&&!prev.ids.includes(p.id),upcoming=!p.release_date||p.release_date>TODAY;
+  if(!isNew&&!upcoming)return;
+  const it=mapT(p,"movie");if(it)remember(pk);
+  const when=p.release_date?(p.release_date>TODAY?`estreno el ${shortDate(p.release_date)}`:shortDate(p.release_date)):"sin fecha";
+  if(pushNews(pk,`col:${p.id}`,`${isNew?"Nueva película":"Próximamente"} en la saga ${d.name||name}: ${p.title} (${when})`,p.release_date||""))n++;
+ });
+ NW.col[cid]={c:Date.now(),ids:parts.map(p=>p.id)};
+ return n;
+}
+function paintNewsBadge(){const b=$("navBadge");if(b)b.classList.toggle("on",unreadNews()>0);}
+function ago(t){const x=(Date.now()-t)/1000;if(x<90)return"ahora";if(x<3600)return`hace ${Math.round(x/60)} min`;if(x<86400)return`hace ${Math.round(x/3600)} h`;if(x<172800)return"ayer";
+ return new Date(t).toLocaleDateString("es-ES",{day:"numeric",month:"short"}).replace(".","");}
 
 /* ---- Barra superior (todas las pestañas) ---- */
 const avatarHTML=()=>`<div class="avatar" data-settings aria-label="Perfil y ajustes">${S.photo?`<img src="${S.photo}" alt="">`:I.person}</div>`;
@@ -1072,7 +1202,16 @@ function setFilter(f,v){
 }
 
 /* ---- ACTIVIDAD ---- */
-function renderActivity(){
+let actTab="news";
+function newsHTML(){
+ const rows=NW.items.map((x,i)=>{const m=item(x.k);
+  return `<div class="act news ${x.read?"":"unread"}" ${m?`data-open="${x.k}"`:""} style="--i:${i}">
+   ${m?`<div class="aposter" style="background:${grad(m.key)}"><div class="art">${esc(m.title)}</div>${img(m.poster)}</div>`:`<div class="aposter"></div>`}
+   <div class="atext">${esc(x.text)}<div class="nwhen">${ago(x.t)}</div></div></div>`;}).join("");
+ return `<div class="subhead"><span>De lo que sigues</span><button class="linkbtn" data-newscheck style="padding:0">Buscar ahora</button></div>
+  ${rows?`<div class="lib-group">${rows}</div>`:empty(I.bell,"Aquí verás nuevos episodios y temporadas, fechas de estreno,<br>cambios de estado y secuelas de lo que sigues.")}`;
+}
+function mineHTML(){
  const verb={added:"Añadiste a pendientes",watched:"Marcaste como vista",rated:"Puntuaste",fav:"Marcaste como favorita",col:"Añadiste a tu colección"};
  const rows=S.activity.map((a,i)=>{const m=item(a.k);if(!m)return"";
   const txt=a.verb==="ep"?`Viste ${esc(a.x)} de`:a.verb==="list"?`Añadiste a «${esc(a.x)}»`:(verb[a.verb]||"Actualizaste");
@@ -1080,7 +1219,16 @@ function renderActivity(){
    <div class="aposter" style="background:${grad(m.key)}"><div class="art">${esc(m.title)}</div>${img(m.poster)}</div>
    <div class="atext"><span>${txt}</span> <b>${esc(m.title)}</b></div>
    ${a.verb==="rated"&&S.ratings[m.key]?`<div class="abadge">★ ${S.ratings[m.key]}</div>`:""}</div>`;}).join("");
- $("view-activity").innerHTML=`${topbar()}<div class="pagetitle">Actividad</div>${rows?`<div class="lib-group">${rows}</div>`:empty(I.bell,"Aún no hay actividad.<br>Añade, puntúa o marca títulos como vistos<br>y aparecerán aquí.")}`;
+ return rows?`<div class="lib-group">${rows}</div>`:empty(I.bell,"Aún no hay actividad.<br>Añade, puntúa o marca títulos como vistos<br>y aparecerán aquí.");
+}
+function renderActivity(){
+ const u=unreadNews();
+ $("view-activity").innerHTML=`${topbar()}<div class="pagetitle">Actividad</div>
+ <div class="segmented ${actTab==="mine"?"b":""}"><div class="ind"></div>
+  <button class="${actTab==="news"?"active":""}" data-atab="news">Novedades${u?` · ${u}`:""}</button>
+  <button class="${actTab==="mine"?"active":""}" data-atab="mine">Tu actividad</button></div>
+ <div id="actBody">${actTab==="news"?newsHTML():mineHTML()}</div>`;
+ if(actTab==="news"&&u){NW.items.forEach(x=>x.read=true);saveNW();setTimeout(paintNewsBadge,500);}
 }
 
 /* ---- BIBLIOTECA ---- */
@@ -1173,7 +1321,7 @@ function actionsHTML(k){
  const nl=S.lists.filter(L=>L.items.includes(k)).length;
  return `<div class="primacts">
    <button data-act="wl" class="pa ${wl?"on":""}">${wl?I.check:I.bookmark}<span>${wl?"En pendientes":"Pendiente"}</span></button>
-   <button data-act="wd" class="pa ${wd?"on":""}">${I.checks}<span>${wd?"Vista":"Marcar vista"}</span></button>
+   <button data-act="wd" class="pa ${wd?"on":""}">${I.checks}<span>${wd?(S.watchedAt[k]?`Vista · ${shortW(S.watchedAt[k])}`:"Vista"):"Marcar vista"}</span></button>
   </div>
   <div class="quickacts">
    <button data-act="fav" class="qa fav ${fav?"on":""}"><i>${I.heartF}</i><span>Favorito</span></button>
@@ -1203,6 +1351,11 @@ function bodyHTML(m){
  if(sim.length)h+=`<div class="dblock flush"><h4>Similares</h4><div class="rail">${cards(sim)}</div></div>`;
  return h;
 }
+function epMeta(ep,w){const fut=ep.date&&ep.date>TODAY;
+ return `${ep.date?esc(shortDate(ep.date)):""}${fut?" · sin emitir":""}${typeof w==="string"?` · visto ${esc(shortW(w))}`:""}`;}
+function updRow(m,s,e){if(curSeason!==s)return;const r=document.querySelector(`#epList .ep[data-ep="${e}"]`);if(!r)return;
+ const w=epsOf(m.key)[s+"x"+e],ep=(SEAS[m.key+":"+s]||[]).find(x=>x.n===e)||{};
+ r.classList.toggle("done",!!w);const sp=r.querySelector(".ept span");if(sp)sp.innerHTML=epMeta(ep,w);}
 function renderEpisodes(m){
  const box=$("epList");if(!box)return;const k=m.key,n=curSeason;
  loadSeason(m,n).then(eps=>{
@@ -1210,7 +1363,7 @@ function renderEpisodes(m){
   const e=epsOf(k);
   $("epList").innerHTML=eps.length?eps.map((ep,i)=>{const fut=ep.date&&ep.date>TODAY;
    return `<div class="ep ${e[n+"x"+ep.n]?"done":""} ${fut?"future":""}" data-ep="${ep.n}" style="--i:${i}"><div class="epn">${ep.n}</div>
-    <div class="ept"><b>${esc(ep.name)}</b><span>${ep.date?esc(shortDate(ep.date)):""}${fut?" · sin emitir":""}</span></div><div class="epc">${I.check}</div></div>`;}).join("")
+    <div class="ept"><b>${esc(ep.name)}</b><span>${epMeta(ep,e[n+"x"+ep.n])}</span></div><div class="epc">${I.check}</div></div>`;}).join("")
    :`<p style="color:var(--text-faint);font-size:13px;padding:8px 0">Sin episodios en esta temporada.</p>`;
   animateIn($("epList"));
  }).catch(()=>{if($("epList"))$("epList").innerHTML=`<p style="color:var(--text-faint);font-size:13px;padding:8px 0">No se pudieron cargar los episodios.</p>`;});
@@ -1308,20 +1461,49 @@ function closeDetail(){
 }
 $("overlay").addEventListener("scroll",function(){const b=$("bgi");if(b){const y=this.scrollTop;b.style.transform=`translateY(${y*.35}px) scale(${1+y/1400})`;}},{passive:true});
 
-function doAction(k,act){
+async function doAction(k,act){
  let msg;
  if(act==="wl"){msg=addPending(k).msg;}
- if(act==="wd"){const a=toggle(S.watched,k);let moved=false;if(a){const i=S.watchlist.indexOf(k);if(i>=0){S.watchlist.splice(i,1);moved=true;}logAct(k,"watched");}
-  msg=a?(moved?"Movida de pendientes a vistas":"Marcada como vista"):"Desmarcada como vista";}
+ if(act==="wd"){msg=await toggleWatched(k);if(!msg)return;}
  if(act==="fav"){const a=toggle(S.favorites,k);if(a)logAct(k,"fav");msg=a?"Añadida a favoritos":"Quitada de favoritos";}
  if(act==="col"){const a=toggle(S.collection,k);if(a)logAct(k,"col");msg=a?"Añadida a tu colección":"Quitada de tu colección";}
  remember(k);save();toast(msg);dirty=true;
- $("dAct").innerHTML=actionsHTML(k);const b=$("dAct").querySelector(`[data-act="${act}"]`);if(b)b.classList.add("pop");
+ if(openKey===k&&$("dAct")){$("dAct").innerHTML=actionsHTML(k);const b=$("dAct").querySelector(`[data-act="${act}"]`);if(b)b.classList.add("pop");}
+}
+function setWatched(k,stamp){let moved=false;if(!has(S.watched,k))S.watched.push(k);S.watchedAt[k]=stamp;
+ const i=S.watchlist.indexOf(k);if(i>=0){S.watchlist.splice(i,1);moved=true;}logAct(k,"watched");
+ return moved?"Movida de pendientes a vistas":"Marcada como vista";}
+async function toggleWatched(k){
+ const m=item(k);if(!m)return null;
+ if(has(S.watched,k)){S.watched.splice(S.watched.indexOf(k),1);delete S.watchedAt[k];return "Desmarcada como vista";}
+ if(m.type==="serie")return markSeriesWatched(m);
+ const c=await askWhen({title:"¿Cuándo la viste?",sub:m.title,airDate:m.date,airLabel:"Fecha de estreno"});
+ if(!c)return null;
+ return setWatched(k,stampOf(c,m.date));
+}
+/* Serie completa: marca todos los episodios emitidos con la fecha elegida */
+async function markSeriesWatched(m){
+ const k=m.key;
+ const c=await askWhen({title:"¿Cuándo terminaste la serie?",sub:m.title,airMany:true,airLabel:"Fecha de emisión de cada episodio"});
+ if(!c)return null;
+ toast("Marcando episodios…");
+ await ensureFull(m);
+ const ss=(m.seasons||[]).slice(0,40);
+ await Promise.all(ss.map(se=>loadSeason(m,se.n).catch(()=>null)));
+ const w=epsOf(k),la=m.lastAired;
+ ss.forEach(se=>{
+  const eps=SEAS[k+":"+se.n];
+  if(eps&&eps.length)eps.forEach(ep=>{if(ep.date&&ep.date>TODAY)return;if(!w[se.n+"x"+ep.n])setEp(k,se.n,ep.n,stampOf(c,ep.date));});
+  else for(let i=1;i<=se.count;i++){if(la&&(se.n>la.s||(se.n===la.s&&i>la.e)))break;if(!w[se.n+"x"+i])setEp(k,se.n,i,stampOf(c,null));}
+ });
+ const msg=setWatched(k,c.mode==="air"?(latestEp(k)||nowStamp()):stampOf(c,null));
+ if(openKey===k){renderEpisodes(m);if($("epProg"))$("epProg").innerHTML=epProgHTML(m);}
+ return msg;
 }
 function doRate(k,n){
  if(!k)return;
  if(S.ratings[k]===n)delete S.ratings[k];else S.ratings[k]=n;
- if(S.ratings[k]){if(!has(S.watched,k)){S.watched.push(k);const i=S.watchlist.indexOf(k);if(i>=0)S.watchlist.splice(i,1);}logAct(k,"rated");}
+ if(S.ratings[k]){if(!has(S.watched,k)){S.watched.push(k);S.watchedAt[k]=S.watchedAt[k]||nowStamp();const i=S.watchlist.indexOf(k);if(i>=0)S.watchlist.splice(i,1);}logAct(k,"rated");}
  remember(k);save();dirty=true;toast(S.ratings[k]?`Puntuación: ${n} de 5`:"Puntuación eliminada");
  $("rst").innerHTML=starsHTML(k);$("rst").querySelectorAll(".lit").forEach(s=>s.classList.add("pop"));
  $("btnRateDel").style.display=S.ratings[k]?"":"none";
@@ -1329,20 +1511,24 @@ function doRate(k,n){
  if(S.ratings[k])setTimeout(()=>{if($("rsheet").classList.contains("open"))closeSheets();},650);
 }
 function openRate(k){const m=item(k);if(!m)return;$("rTitle").textContent=m.title;$("rst").innerHTML=starsHTML(k);$("btnRateDel").style.display=S.ratings[k]?"":"none";openSh("rsheet");}
+$("btnWSave").onclick=()=>{const v=$("wDate").value;if(!v||v>TODAY){toast("Elige una fecha que no sea futura");return;}
+ const r=whenResolve;whenResolve=null;closeSheets();if(r)r({mode:"date",date:v});};
 $("btnRateDel").onclick=()=>{if(openKey&&S.ratings[openKey])doRate(openKey,S.ratings[openKey]);};
 function afterEps(m){
  const done=checkComplete(m);save();dirty=true;
  if($("epProg"))$("epProg").innerHTML=epProgHTML(m);
  if(done){toast("¡Serie completada!");if($("dAct"))$("dAct").innerHTML=actionsHTML(m.key);}
 }
-function tapEpisode(row){
+async function tapEpisode(row){
  if(row.classList.contains("future"))return;
- const m=item(openKey),e=+row.dataset.ep,on=!row.classList.contains("done");
- setEp(m.key,curSeason,e,on);row.classList.toggle("done",on);
- if(on)logAct(m.key,"ep",`T${curSeason}·E${e}`);
- afterEps(m);
- const prev=on?prevUnwatched(m,curSeason,e):[];
- if(prev.length)offerUpTo(m,curSeason,e,prev);else hideSnack();
+ const m=item(openKey),k=m.key,s=curSeason,e=+row.dataset.ep;
+ if(row.classList.contains("done")){setEp(k,s,e,false);updRow(m,s,e);afterEps(m);hideSnack();return;}
+ const ep=(SEAS[k+":"+s]||[]).find(x=>x.n===e)||{};
+ const c=await askWhen({title:"¿Cuándo lo viste?",sub:`${m.title} · T${s} · E${e}`,airDate:ep.date});
+ if(!c||openKey!==k)return;
+ setEp(k,s,e,stampOf(c,ep.date));updRow(m,s,e);logAct(k,"ep",`T${s}·E${e}`);afterEps(m);
+ const prev=prevUnwatched(m,s,e);
+ if(prev.length)offerUpTo(m,s,e,prev,c);else hideSnack();
 }
 /* Marcar como visto todo lo anterior a un episodio (temporadas previas incluidas) */
 function prevUnwatched(m,s,e){
@@ -1353,32 +1539,42 @@ function prevUnwatched(m,s,e){
 }
 let snackT;
 function hideSnack(){clearTimeout(snackT);$("snack").classList.remove("show");}
-function offerUpTo(m,s,e,prev){
+function offerUpTo(m,s,e,prev,c){
  $("snackT").textContent=prev.length===1?"Queda 1 anterior sin ver":`Quedan ${prev.length} anteriores sin ver`;
- $("snackB").onclick=()=>{
-  prev.forEach(([a,b])=>setEp(m.key,a,b,true));logAct(m.key,"ep",`hasta T${s}·E${e}`);hideSnack();
-  if(openKey===m.key){document.querySelectorAll("#epList .ep").forEach(r=>{if(epsOf(m.key)[curSeason+"x"+r.dataset.ep])r.classList.add("done");});}
+ $("snackB").onclick=async()=>{
+  hideSnack();const k=m.key;
+  if(c.mode==="air")await Promise.all([...new Set(prev.map(p=>p[0]))].map(n=>loadSeason(m,n).catch(()=>null)));
+  prev.forEach(([a,b])=>{const ep=(SEAS[k+":"+a]||[]).find(x=>x.n===b)||{};setEp(k,a,b,stampOf(c,ep.date));});
+  logAct(k,"ep",`hasta T${s}·E${e}`);
+  if(openKey===k)prev.forEach(([a,b])=>updRow(m,a,b));
   afterEps(m);toast(`Visto hasta T${s} · E${e}`);
  };
  $("toast").classList.remove("show");$("snack").classList.add("show");clearTimeout(snackT);snackT=setTimeout(hideSnack,6000);
 }
-function tapSeasonAll(){
- const m=item(openKey),eps=(SEAS[m.key+":"+curSeason]||[]).filter(ep=>!(ep.date&&ep.date>TODAY));if(!eps.length)return;
- const e=epsOf(m.key),all=eps.every(ep=>e[curSeason+"x"+ep.n]);
- eps.forEach(ep=>setEp(m.key,curSeason,ep.n,!all));
- if(!all)logAct(m.key,"ep",`la temporada ${curSeason}`);
- toast(all?`Temporada ${curSeason} desmarcada`:`Temporada ${curSeason} vista`);
+async function tapSeasonAll(){
+ const m=item(openKey),k=m.key,s=curSeason,eps=(SEAS[k+":"+s]||[]).filter(ep=>!(ep.date&&ep.date>TODAY));if(!eps.length)return;
+ const e=epsOf(k),all=eps.every(ep=>e[s+"x"+ep.n]);
+ if(all){eps.forEach(ep=>setEp(k,s,ep.n,false));toast(`Temporada ${s} desmarcada`);}
+ else{
+  const c=await askWhen({title:`¿Cuándo viste la temporada ${s}?`,sub:m.title,airMany:true,airLabel:"Fecha de emisión de cada episodio"});
+  if(!c||openKey!==k)return;
+  eps.filter(ep=>!e[s+"x"+ep.n]).forEach(ep=>setEp(k,s,ep.n,stampOf(c,ep.date)));
+  logAct(k,"ep",`la temporada ${s}`);toast(`Temporada ${s} vista`);
+ }
  renderEpisodes(m);afterEps(m);
 }
-function markNext(k){
+async function markNext(k){
  const m=item(k),n=nextEp(m);if(!n)return;
- setEp(k,n.s,n.e,true);logAct(k,"ep",`T${n.s}·E${n.e}`);
+ let date=null;try{const eps=await loadSeason(m,n.s);date=((eps||[]).find(x=>x.n===n.e)||{}).date||null;}catch(e){}
+ const c=await askWhen({title:"¿Cuándo lo viste?",sub:`${m.title} · T${n.s} · E${n.e}`,airDate:date});
+ if(!c)return;
+ setEp(k,n.s,n.e,stampOf(c,date));logAct(k,"ep",`T${n.s}·E${n.e}`);
  const done=checkComplete(m);save();toast(done?"¡Serie completada!":`T${n.s} · E${n.e} vista`);
  if(cur==="home"&&$("homeCont"))$("homeCont").innerHTML=contHTML();else if(cur==="progress")fillProgress();
 }
 /* Añadir a pendientes la quita de vistas (y al revés): o la has visto o la vas a ver */
 function addPending(k){const a=toggle(S.watchlist,k);let moved=false;
- if(a){logAct(k,"added");const i=S.watched.indexOf(k);if(i>=0){S.watched.splice(i,1);moved=true;}}
+ if(a){logAct(k,"added");const i=S.watched.indexOf(k);if(i>=0){S.watched.splice(i,1);delete S.watchedAt[k];moved=true;}}
  return {a,msg:a?(moved?"Movida de vistas a pendientes":"Añadida a pendientes"):"Quitada de pendientes"};}
 function syncPosters(k){document.querySelectorAll(`.poster[data-key="${k}"]`).forEach(p=>p.classList.toggle("watched",has(S.watched,k)));}
 function quickAdd(k){
@@ -1391,7 +1587,8 @@ function quickAdd(k){
 
 /* ---- Hojas: ajustes, filtros, datos ---- */
 function openSh(id){closeSheets();$("shade").classList.add("open");$(id).classList.add("open");}
-function closeSheets(){$("shade").classList.remove("open");document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("open"));}
+function closeSheets(){$("shade").classList.remove("open");document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("open"));
+ if(whenResolve){const r=whenResolve;whenResolve=null;r(null);}}
 $("shade").onclick=closeSheets;
 function setStatus(id,cls,t){const s=$(id);s.className="status "+cls;s.textContent=t;}
 function openSettings(){
@@ -1404,10 +1601,14 @@ function openSettings(){
   limit:"Notas de IMDb en pausa hasta mañana: se agotó el cupo diario de OMDb.",
   net:"No se pudo conectar con OMDb para traer las notas de IMDb."}[Q.stop&&!omdbState?"limit":omdbState];
  $("imdbStatus").textContent=im||"";$("imdbStatus").style.display=im?"":"none";
+ paintWhenPref();
  paintAvatar($("profAv"));$("btnPhotoDel").style.display=S.photo?"":"none";
  openSh("sheet");
 }
 $("fineImdb").style.display=OMDB_KEY?"":"none";
+const WHEN_L={ask:"Preguntar",now:"Ahora mismo",air:"Fecha de emisión"};
+function paintWhenPref(){$("whenIc").innerHTML=I.cal;$("whenL").textContent=WHEN_L[S.whenPref];}
+$("btnWhen").onclick=()=>{S.whenPref={ask:"now",now:"air",air:"ask"}[S.whenPref];save();paintWhenPref();};
 /* Foto de perfil: recorte cuadrado centrado a 256 px, respetando la orientación de la foto */
 async function decodeImage(f){
  if(window.createImageBitmap){try{return await createImageBitmap(f,{imageOrientation:"from-image"});}catch(e){}}
@@ -1450,8 +1651,8 @@ $("btnFReset").onclick=()=>{F={...F0};renderFilters();renderChips();loadExplore(
 const INAPP=/; wv\)/.test(navigator.userAgent);   // dentro del APK (WebView de Android)
 if(INAPP)document.documentElement.classList.add("inapp");
 const FRAMED=INAPP||(()=>{try{return window.self!==window.top;}catch(e){return true;}})();
-function exportText(){const d={};["watchlist","watched","favorites","collection","lists","ratings","activity","items","eps"].forEach(f=>d[f]=S[f]);
- return JSON.stringify({app:"cinevault",version:4,exported:new Date().toISOString(),data:d});}
+function exportText(){const d={};["watchlist","watched","watchedAt","favorites","collection","lists","ratings","activity","items","eps"].forEach(f=>d[f]=S[f]);
+ return JSON.stringify({app:"cinevault",version:5,exported:new Date().toISOString(),data:d});}
 function openData(){$("impText").value="";setStatus("dstatus","idle","");$("btnDownload").style.display=FRAMED?"none":"";openSh("dsheet");}
 $("btnData").onclick=openData;
 $("btnCopy").onclick=async()=>{
@@ -1475,6 +1676,7 @@ $("btnImport").onclick=()=>{
  S.activity=Array.isArray(d.activity)?d.activity:[];S.eps=d.eps&&typeof d.eps==="object"?d.eps:{};
  const strs=a=>Array.isArray(a)&&a.every(x=>typeof x==="string");
  S.collection=strs(d.collection)?d.collection:[];
+ S.watchedAt=d.watchedAt&&typeof d.watchedAt==="object"?d.watchedAt:{};
  S.lists=Array.isArray(d.lists)?d.lists.filter(L=>L&&typeof L.id==="string"&&typeof L.name==="string"&&strs(L.items)).map(L=>({id:L.id,name:L.name.slice(0,60),items:L.items})):[];
  normalize();Object.values(S.items).forEach(m=>{if(m&&m.key&&!CACHE[m.key])CACHE[m.key]=m;});save();
  setStatus("dstatus","ok",`Importado: ${S.watchlist.length} pendientes, ${S.watched.length} vistas.`);toast("Datos importados");libList=null;refresh();
@@ -1484,7 +1686,7 @@ $("btnImport").onclick=()=>{
 const TABS=[["home","Inicio",I.home],["progress","Progreso",I.tv],["explore","Explorar",I.clap],["activity","Actividad",I.people],["library","Biblioteca",I.lib]];
 const RENDER={home:()=>renderHome(),progress:renderProgress,explore:renderExplore,activity:renderActivity,library:renderLibrary};
 let cur="home";
-$("nav").innerHTML=`<div class="ind" id="ind"></div>`+TABS.map(([v,l,ic])=>`<button data-nav="${v}" aria-label="${l}">${ic}</button>`).join("");
+$("nav").innerHTML=`<div class="ind" id="ind"></div>`+TABS.map(([v,l,ic])=>`<button data-nav="${v}" aria-label="${l}">${ic}${v==="activity"?`<span class="nb" id="navBadge"></span>`:""}</button>`).join("");
 function syncNav(){
  const b=document.querySelector(`.nav button[data-nav="${cur}"]`),ind=$("ind");
  if(b){ind.style.width=b.offsetWidth+"px";ind.style.transform=`translateX(${b.offsetLeft}px)`;}
@@ -1518,6 +1720,7 @@ document.addEventListener("click",e=>{
  if(n=t.closest("[data-pick]")){togglePick(n.dataset.pick);return;}
  if(n=t.closest("[data-addlist]")){openPick(openKey);return;}
  if(n=t.closest("[data-rate]")){openRate(openKey);return;}
+ if(n=t.closest("[data-when]")){pickWhen(n.dataset.when);return;}
  if(n=t.closest("[data-listmenu]")){openListMenu(n.dataset.listmenu);return;}
  if(n=t.closest("[data-ulist]")){renderList("u:"+n.dataset.ulist);animateIn($("view-library"));window.scrollTo(0,0);return;}
  if(n=t.closest("[data-filters]")){renderFilters();openSh("fsheet");return;}
@@ -1527,6 +1730,9 @@ document.addEventListener("click",e=>{
  if(n=t.closest("[data-nav]")){show(n.dataset.nav);return;}
  if(n=t.closest("[data-pend]")){libList="watchlist";show("library",true);return;}
  if(n=t.closest("[data-goto]")){show(n.dataset.goto);return;}
+ if(n=t.closest("[data-atab]")){actTab=n.dataset.atab;renderActivity();animateIn($("actBody"));return;}
+ if(n=t.closest("[data-newscheck]")){if(MODE!=="live"){toast("Sin conexión con el catálogo");return;}n.textContent="Buscando…";
+  checkNews(true).then(c=>{toast(c?`${c} novedad${c>1?"es":""}`:"No hay novedades");if(cur==="activity")renderActivity();});return;}
  if(n=t.closest("[data-ptab]")){progTab=n.dataset.ptab;renderProgress();animateIn($("progBody"));return;}
  if(n=t.closest("[data-genre]")){genre=n.dataset.genre===""?null:{id:n.dataset.genre,name:n.dataset.gname};renderChips();loadExplore(true);return;}
  if(n=t.closest("[data-list]")){renderList(n.dataset.list);animateIn($("view-library"));window.scrollTo(0,0);return;}
@@ -1553,7 +1759,8 @@ window.__back=function(){
 (async function boot(){
  syncNav();
  renderHome(true);try{await loadRemote();}catch(e){goOff(e);}
- renderHome();animateIn($("view-home"));
+ renderHome();animateIn($("view-home"));paintNewsBadge();
+ setTimeout(()=>checkNews().then(c=>{if(c)toast(`${c} novedad${c>1?"es":""} de lo que sigues`);if(cur==="activity")renderActivity();}),1500);
 })();
 
 </script>
