@@ -475,6 +475,22 @@
   .calyr.on,.calmo.on{background:#fff;color:#000;border-color:#fff}
   .calmo[disabled]{opacity:.25;pointer-events:none}
   .calsel{text-align:center;font-size:14px;color:#c7c7cc;margin:0 0 12px}
+
+  /* ---------- v13: carátulas limpias y scroll fluido ---------- */
+  .poster,.thumb,.aposter{background:#1a1a1d}
+  .poster{box-shadow:none}
+  .pph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.13)}
+  .pph svg{width:36%;max-width:46px;height:auto}
+  .thumb img,.aposter img{z-index:1}
+  /* sin desenfoques por carátula: eran decenas de capas a recalcular al deslizar */
+  .rate{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.66)}
+  .add{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.6)}
+  .mark{filter:none}
+  .hero img.ld{animation:none}
+  /* cristal más ligero en barras y menús (mismo aspecto, menos coste) */
+  .searchpill,.topbar .sb,.iconbtn,.avatar{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  .nav{-webkit-backdrop-filter:blur(20px) saturate(1.4) brightness(.82);backdrop-filter:blur(20px) saturate(1.4) brightness(.82)}
+  input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
 </style>
 </head>
 <body>
@@ -728,7 +744,8 @@ async function loadRemote(){
  GEN.movie={};GEN.tv={};gm.genres.forEach(g=>GEN.movie[g.id]=g.name);gt.genres.forEach(g=>GEN.tv[g.id]=g.name);
  GEN.mlist=gm.genres;GEN.tlist=gt.genres;
  const [tr,mp,tp,up]=await Promise.all([api("/trending/all/week"),api("/movie/popular"),api("/tv/popular"),api("/movie/upcoming",{region:"ES"})]);
- DATA={trending:mapAll(tr),movies:mapAll(mp,"movie"),series:mapAll(tp,"tv"),upcoming:mapAll(up,"movie")};
+ const withP=a=>a.filter(m=>m.poster);
+ DATA={trending:withP(mapAll(tr)),movies:withP(mapAll(mp,"movie")),series:withP(mapAll(tp,"tv")),upcoming:withP(mapAll(up,"movie"))};
  MODE="live";
 }
 const item=k=>CACHE[k]||S.items[k];
@@ -755,7 +772,7 @@ function ensureFull(m){
   const vs=((d.videos&&d.videos.results)||[]).filter(v=>v.site==="YouTube"&&/^[\w-]+$/.test(v.key));
   const tr=vs.find(v=>v.type==="Trailer"&&v.iso_639_1==="es")||vs.find(v=>v.type==="Trailer")||vs.find(v=>v.type==="Teaser")||null;
   m.trailer=tr?tr.key:null;
-  m.similar=mapAll(d.similar||{},m.mt).slice(0,12).map(x=>x.key);
+  m.similar=mapAll(d.similar||{},m.mt).filter(x=>x.poster).slice(0,12).map(x=>x.key);
   if(m.mt==="movie"){m.runtime=d.runtime?`${Math.floor(d.runtime/60)}h ${d.runtime%60}m`:"";if(d.release_date)m.date=d.release_date;}
   else{
    m.seasons=(d.seasons||[]).filter(s=>s.season_number>0&&s.episode_count>0).map(s=>({n:s.season_number,count:s.episode_count}));
@@ -893,12 +910,14 @@ function countUp(el){const to=parseFloat(el.dataset.to);if(isNaN(to)){el.textCon
  (function f(t){const p=Math.min(1,Math.max(0,(t-t0)/700)),e=1-Math.pow(1-p,3);el.textContent=(to*e).toFixed(dec);if(p<1)requestAnimationFrame(f);})(t0);}
 /* Imágenes ya descargadas: se pintan al instante, sin fundido ni texto provisional */
 const LOADED=new Set();
-const img=u=>u?(LOADED.has(u)?`<img src="${esc(u)}" alt="" class="ld" onerror="this.remove()">`:`<img src="${esc(u)}" alt="" loading="lazy" onload="this.classList.add('ld');LOADED.add(this.src)" onerror="this.remove()">`):"";
+const img=u=>u?(LOADED.has(u)?`<img src="${esc(u)}" alt="" class="ld" decoding="async" onerror="this.remove()">`:`<img src="${esc(u)}" alt="" decoding="async" onload="this.classList.add('ld');LOADED.add(this.src)" onerror="this.remove()">`):"";
+/* Hueco sin carátula: icono discreto en vez del título escrito */
+const pph=m=>`<div class="pph">${m&&m.type==="serie"?I.tv:I.clap}</div>`;
 function preloadAll(urls,ms){
  const list=[...new Set(urls.filter(u=>u&&!LOADED.has(u)))];if(!list.length)return Promise.resolve();
  return Promise.race([Promise.all(list.map(u=>new Promise(r=>{const i=new Image();i.onload=()=>{LOADED.add(u);r();};i.onerror=r;i.src=u;}))),new Promise(r=>setTimeout(r,ms||3000))]);
 }
-const thumb=m=>`<div class="thumb" style="background:${grad(m.key)}"><div class="art">${esc(m.title)}</div>${m.poster?`<img src="${esc(m.poster)}" alt="" loading="lazy" onerror="this.remove()">`:""}</div>`;
+const thumb=m=>`<div class="thumb">${pph(m)}${m.poster?`<img src="${esc(m.poster)}" alt="" decoding="async" onerror="this.remove()">`:""}</div>`;
 
 /* ---- Nota de IMDb (vía OMDb) ---- */
 /* Clave gratuita de omdbapi.com (1.000 consultas al día). Vacía = se muestra la nota de TMDB. */
@@ -988,8 +1007,8 @@ let ioTimer;new MutationObserver(()=>{clearTimeout(ioTimer);ioTimer=setTimeout(w
 function card(m,i){
  const wl=has(S.watchlist,m.key),wd=has(S.watched,m.key);
  return `<div class="card" data-open="${m.key}" style="--i:${i||0}">
-  <div class="poster ${wd?"watched":""}" data-key="${m.key}" data-imdb="${m.key}" style="background:${grad(m.key)}">
-   <div class="art">${esc(m.title)}</div>${img(m.poster)}
+  <div class="poster ${wd?"watched":""}" data-key="${m.key}" data-imdb="${m.key}">
+   ${pph(m)}${img(m.poster)}
    ${rateBadge(m)}
    <div class="add ${wl?"on":""}" data-add="${m.key}">${wl?I.check:I.plus}</div>
    <div class="mark">${I.check}</div>
@@ -1170,7 +1189,7 @@ const calBlock=(t,rows,off,emptyTxt)=>`<div class="ghead">${t}</div>`+(rows.leng
 let tvUpBusy=false;
 async function loadTvUpcoming(){
  const d=await api("/discover/tv",{sort_by:"popularity.desc","first_air_date.gte":TODAY,"first_air_date.lte":plusDays(150),include_null_first_air_dates:"false"});
- DATA.tvUpcoming=(d.results||[]).map(r=>{const it=mapT(r,"tv");if(it)it.premiere=r.first_air_date||"";return it;}).filter(m=>m&&m.premiere);
+ DATA.tvUpcoming=(d.results||[]).map(r=>{const it=mapT(r,"tv");if(it)it.premiere=r.first_air_date||"";return it;}).filter(m=>m&&m.premiere&&m.poster);
 }
 function seriesCalendarHTML(){
  const mine=[];
@@ -1199,7 +1218,7 @@ function moviesHTML(){
  if(avail.length)h+=`<div class="subhead"><span>Pendientes · ${avail.length}</span><span>Toca ✓ cuando la veas</span></div><div class="srows">${avail.map(mrow).join("")}</div>`;
  if(soon.length)h+=`<div class="ghead">Aún sin estrenar</div><div class="srows">${soon.map((m,i)=>mrow(m,i+avail.length)).join("")}</div>`;
  if(w.length)h+=`<div class="ghead">Vistas hace poco</div><div class="lib-group">${w.map((m,i)=>`<div class="act" data-open="${m.key}" style="--i:${i}">
-   <div class="aposter" style="background:${grad(m.key)}"><div class="art">${esc(m.title)}</div>${img(m.poster)}</div>
+   <div class="aposter">${pph(m)}${img(m.poster)}</div>
    <div class="atext"><b>${esc(m.title)}</b><div class="nwhen">${S.watchedAt[m.key]?`Vista el ${esc(shortW(S.watchedAt[m.key]))}`:"Vista"}</div></div>
    ${S.ratings[m.key]?`<div class="abadge">★ ${S.ratings[m.key]}</div>`:""}</div>`).join("")}</div>`;
  return h;
@@ -1295,7 +1314,7 @@ async function loadExplore(reset){
  if(EX.loading||EX.page>=EX.total)return;
  const tk=EX.token;EX.loading=true;if(EX.page>0)more.innerHTML=`<div class="spin"></div>`;
  let res;
- try{res=await fetchPage(EX.page+1);await preloadAll(res.items.map(m=>m.poster),3500);}
+ try{res=await fetchPage(EX.page+1);if(MODE==="live")res.items=res.items.filter(m=>m.poster);await preloadAll(res.items.map(m=>m.poster),3500);}
  catch(e){if(tk!==EX.token)return;EX.loading=false;more.innerHTML="";
   if(EX.page===0)body.innerHTML=empty(I.info,"Sin conexión.<br>"+esc(explain(e)));return;}
  if(tk!==EX.token)return;
@@ -1315,7 +1334,7 @@ function maybeMore(){
  if(cur!=="home"||EX.loading||EX.page>=EX.total)return;
  const m=$("exMore");if(m&&m.getBoundingClientRect().top<window.innerHeight+500)loadExplore(false);
 }
-window.addEventListener("scroll",maybeMore,{passive:true});
+let mmTick=false;window.addEventListener("scroll",()=>{if(mmTick)return;mmTick=true;requestAnimationFrame(()=>{mmTick=false;maybeMore();});},{passive:true});
 
 function renderFilters(){
  const grp=(t,f,opts)=>`<h5>${t}</h5><div class="fchips">${opts.map(([v,l])=>`<div class="chip ${String(F[f])===String(v)?"active":""}" data-f="${f}" data-v="${v}">${l}</div>`).join("")}</div>`;
@@ -1335,7 +1354,7 @@ let actTab="news";
 function newsHTML(){
  const rows=NW.items.map((x,i)=>{const m=item(x.k);
   return `<div class="act news ${x.read?"":"unread"}" ${m?`data-open="${x.k}"`:""} style="--i:${i}">
-   ${m?`<div class="aposter" style="background:${grad(m.key)}"><div class="art">${esc(m.title)}</div>${img(m.poster)}</div>`:`<div class="aposter"></div>`}
+   ${m?`<div class="aposter">${pph(m)}${img(m.poster)}</div>`:`<div class="aposter"></div>`}
    <div class="atext">${esc(x.text)}<div class="nwhen">${ago(x.t)}</div></div></div>`;}).join("");
  return `<div class="subhead"><span>De lo que sigues</span><button class="linkbtn" data-newscheck style="padding:0">Buscar ahora</button></div>
   ${rows?`<div class="lib-group">${rows}</div>`:empty(I.bell,"Aquí verás nuevos episodios y temporadas, fechas de estreno,<br>cambios de estado y secuelas de lo que sigues.")}`;
@@ -1345,7 +1364,7 @@ function mineHTML(){
  const rows=S.activity.map((a,i)=>{const m=item(a.k);if(!m)return"";
   const txt=a.verb==="ep"?`Viste ${esc(a.x)} de`:a.verb==="list"?`Añadiste a «${esc(a.x)}»`:(verb[a.verb]||"Actualizaste");
   return `<div class="act" data-open="${m.key}" style="--i:${i}">
-   <div class="aposter" style="background:${grad(m.key)}"><div class="art">${esc(m.title)}</div>${img(m.poster)}</div>
+   <div class="aposter">${pph(m)}${img(m.poster)}</div>
    <div class="atext"><span>${txt}</span> <b>${esc(m.title)}</b></div>
    ${a.verb==="rated"&&S.ratings[m.key]?`<div class="abadge">★ ${S.ratings[m.key]}</div>`:""}</div>`;}).join("");
  return rows?`<div class="lib-group">${rows}</div>`:empty(I.bell,"Aún no hay actividad.<br>Añade, puntúa o marca títulos como vistos<br>y aparecerán aquí.");
@@ -1506,7 +1525,7 @@ function openDetail(k,from){
  const ov=$("overlay");
  ov.innerHTML=`
  <button class="back-btn" data-close>${I.down}</button>
- <div class="backdrop"><div class="bgi" id="bgi" style="background:${grad(k)}"><div class="art">${esc(m.title)}</div>${(m.backdrop||m.poster)?`<img class="ld now" src="${esc(m.backdrop||m.poster)}" alt="" onerror="this.remove()">`:""}</div><div class="scrim"></div>
+ <div class="backdrop"><div class="bgi" id="bgi" style="background:${grad(k)}">${(m.backdrop||m.poster)?`<img class="ld now" src="${esc(m.backdrop||m.poster)}" alt="" onerror="this.remove()">`:""}</div><div class="scrim"></div>
   <div class="dhead"><h1>${esc(m.title)}</h1><div class="dsub" id="dSub"></div></div></div>
  <div class="dact2" id="dAct">${actionsHTML(k)}</div>
  <div id="dBody"></div>`;
@@ -1588,7 +1607,7 @@ function closeDetail(){
   fo.onfinish=()=>{fo.cancel();finish();};
  }
 }
-$("overlay").addEventListener("scroll",function(){const b=$("bgi");if(b){const y=this.scrollTop;b.style.transform=`translateY(${y*.35}px) scale(${1+y/1400})`;}},{passive:true});
+let pxTick=false;$("overlay").addEventListener("scroll",function(){if(pxTick)return;pxTick=true;const ov=this;requestAnimationFrame(()=>{pxTick=false;const b=$("bgi");if(b){const y=ov.scrollTop;b.style.transform=`translate3d(0,${y*.35}px,0) scale(${1+y/1400})`;}});},{passive:true});
 
 async function doAction(k,act){
  let msg;
@@ -1900,7 +1919,7 @@ window.__back=function(){
 (async function boot(){
  syncNav();
  renderHome(true);try{await loadRemote();}catch(e){goOff(e);}
- if(MODE==="live")await preloadAll([DATA.trending[0]&&DATA.trending[0].backdrop,...DATA.trending.slice(1,8).map(m=>m.poster),...DATA.movies.slice(0,4).map(m=>m.poster)],2500);
+ if(MODE==="live")await preloadAll([DATA.trending[0]&&DATA.trending[0].backdrop,...DATA.trending.map(m=>m.poster),...DATA.movies.map(m=>m.poster),...DATA.series.map(m=>m.poster)],3000);
  renderHome();animateIn($("view-home"));paintNewsBadge();
  setTimeout(()=>checkNews().then(c=>{if(c)toast(`${c} novedad${c>1?"es":""} de lo que sigues`);if(cur==="activity")renderActivity();}),1500);
 })();
