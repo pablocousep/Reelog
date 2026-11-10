@@ -491,6 +491,48 @@
   .searchpill,.topbar .sb,.iconbtn,.avatar{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
   .nav{-webkit-backdrop-filter:blur(20px) saturate(1.4) brightness(.82);backdrop-filter:blur(20px) saturate(1.4) brightness(.82)}
   input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+  /* ---------- v14: navegador y pantallas grandes (en el móvil no cambia nada) ---------- */
+  .rail{scroll-padding-inline:16px}   /* el primer cartel no se pega al borde al encajar */
+  @media (min-width:700px){
+    #app{max-width:none}
+    .card,.skcard{width:148px}
+    .rail{gap:16px}
+    .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 18px}
+    .ct{font-size:14px}
+    .hero{aspect-ratio:auto;height:clamp(280px,48vh,540px)}
+    .hero .hb{padding:26px 30px}
+    .hero h3{font-size:36px}
+    .hero .hm{font-size:14px}
+    .topbar .sb{max-width:620px;margin-right:auto}
+    #view-progress,#view-movies,#view-activity,#view-library{max-width:1040px;margin:0 auto}
+    .srows{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+    .segmented{max-width:420px}
+    /* ficha: fondo ancho y contenido en una columna cómoda de leer */
+    .overlay{max-width:none}
+    .backdrop{aspect-ratio:auto;height:min(64vh,640px)}
+    .dhead,.dact2,#dBody{width:100%;max-width:960px;margin-left:auto;margin-right:auto}
+    .dhead{padding:28px 24px}
+    .dhead h1{font-size:42px}
+    .back-btn{top:calc(20px + var(--sat));margin-left:20px;width:44px;height:44px}
+    /* menús: ventana centrada en lugar de hoja inferior */
+    .sheet{top:50%;bottom:auto;left:50%;right:auto;width:min(480px,calc(100vw - 48px));max-width:none;margin:0;max-height:calc(100vh - 48px);overflow-y:auto;
+      border-radius:28px;border-bottom:1px solid rgba(255,255,255,.14);padding:22px 22px 24px;
+      transform:translate(-50%,-46%) scale(.96);opacity:0;visibility:hidden;transition:transform .35s var(--smooth),opacity .25s,visibility 0s .35s}
+    .sheet.open{transform:translate(-50%,-50%);opacity:1;visibility:visible;transition:transform .35s var(--smooth),opacity .25s}
+    .sheet .grab{display:none}
+    .shade{background:rgba(0,0,0,.5)}
+  }
+  @media (min-width:1000px){
+    :root{--side:104px}
+    #app{margin-left:var(--side);padding:0 12px 48px}
+    .navwrap{top:50%;bottom:auto;left:18px;right:auto;width:auto;max-width:none;margin:0;transform:translateY(-50%)}
+    .nav{flex-direction:column;padding:7px;border-radius:38px;animation-name:navside}
+    .nav button{flex:0 0 auto;width:62px;height:62px}
+    .nav .ind{top:0;bottom:auto;left:7px;right:7px;width:auto;transition:transform .42s var(--smooth),height .42s var(--smooth)}
+    .toast{bottom:36px;left:calc(50% + var(--side) / 2)}
+    .snack{left:calc(50% + var(--side) / 2)}
+  }
+  @keyframes navside{from{opacity:0;transform:translateX(-30px) scale(.92)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -739,7 +781,7 @@ function mapT(r,forced){
  const gm=GEN[mt]||{},it=CACHE[key]||{};
  Object.assign(it,{key,tmdb:r.id,mt,title:r.title||r.name||"Sin título",year:date.slice(0,4)||"—",date:mt==="movie"?date:(it.date||""),
   type:mt==="movie"?"película":"serie",rating:r.vote_average||0,
-  poster:r.poster_path?IMG+"w342"+r.poster_path:null,backdrop:r.backdrop_path?IMG+"w780"+r.backdrop_path:null});
+  poster:r.poster_path?IMG+"w342"+r.poster_path:null,backdrop:r.backdrop_path?IMG+BDSIZE+r.backdrop_path:null});
  if(!it._full){it.genres=(r.genre_ids||[]).map(i=>gm[i]).filter(Boolean);it.overview=r.overview||"";it.runtime=it.runtime||"";}
  CACHE[key]=it;return it;
 }
@@ -927,6 +969,7 @@ const thumb=m=>`<div class="thumb">${pph(m)}${m.poster?`<img src="${esc(m.poster
 /* ---- Nota de IMDb (vía OMDb) ---- */
 /* Clave gratuita de omdbapi.com (1.000 consultas al día). Vacía = se muestra la nota de TMDB. */
 const OMDB_KEY="56f78776";
+const BDSIZE=matchMedia("(min-width:1000px)").matches?"w1280":"w780";   // fondos más nítidos en pantallas grandes
 const RKEY="cinevault_imdb",IMDB_TTL=7*864e5;
 let IR={};try{IR=JSON.parse(localStorage.getItem(RKEY))||{};}catch(e){IR={};}
 let omdbOff=!OMDB_KEY,irTimer;
@@ -995,8 +1038,8 @@ async function fetchImdb(k){
  paintImdb(k);
 }
 function rateBadge(m){const r=imdbOf(m.key);return r?`<div class="rate"><span class="src">IMDb</span>${r}</div>`:`<div class="rate">${I.star}${rate(m)}</div>`;}
-function heroMeta(h){const r=imdbOf(h.key);
- return `${r?`<span class="imdbchip"><b>IMDb</b>${r}</span>`:`${I.star}<span>${rate(h)}</span>`}<span>·</span><span>${esc(h.year)}</span><span>·</span><span>${esc((h.genres||[]).slice(0,2).join(" / ")||cap(h.type))}</span>`;}
+function heroMeta(h){
+ return `<span>${esc(h.year)}</span><span>·</span><span>${esc((h.genres||[]).slice(0,2).join(" / ")||cap(h.type))}</span>`;}
 function paintImdb(k){
  const r=imdbOf(k);if(!r)return;
  document.querySelectorAll(`.poster[data-key="${k}"] .rate`).forEach(el=>{el.innerHTML=`<span class="src">IMDb</span>${r}`;el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop");});
@@ -1004,17 +1047,14 @@ function paintImdb(k){
  document.querySelectorAll(`.hero[data-open="${k}"] .hm`).forEach(el=>el.innerHTML=heroMeta(m));
  if(openKey===k&&$("dSub"))$("dSub").innerHTML=subHTML(m);
 }
-const IO=("IntersectionObserver" in window)?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){IO.unobserve(e.target);wantImdb(e.target.dataset.imdb);}}),{rootMargin:"200px"}):null;
-function watchImdb(){if(!IO||omdbOff)return;document.querySelectorAll("[data-imdb]:not([data-io])").forEach(el=>{el.setAttribute("data-io","1");IO.observe(el);});}
-let ioTimer;new MutationObserver(()=>{clearTimeout(ioTimer);ioTimer=setTimeout(watchImdb,120);}).observe($("app"),{childList:true,subtree:true});
+/* Las notas solo se piden al abrir una ficha (ahorra consultas a OMDb/IMDb) */
 
 /* ---- Componentes ---- */
 function card(m,i){
  const wl=has(S.watchlist,m.key),wd=has(S.watched,m.key);
  return `<div class="card" data-open="${m.key}" style="--i:${i||0}">
-  <div class="poster ${wd?"watched":""}" data-key="${m.key}" data-imdb="${m.key}">
+  <div class="poster ${wd?"watched":""}" data-key="${m.key}">
    ${pph(m)}${img(m.poster)}
-   ${rateBadge(m)}
    <div class="add ${wl?"on":""}" data-add="${m.key}">${wl?I.check:I.plus}</div>
    <div class="mark">${I.check}</div>
   </div>
@@ -1834,10 +1874,13 @@ $("btnImport").onclick=()=>{
 const TABS=[["home","Inicio",I.home],["progress","Series",I.tv],["movies","Películas",I.clap],["activity","Actividad",I.people],["library","Biblioteca",I.lib]];
 const RENDER={home:()=>renderHome(),progress:renderProgress,movies:renderMovies,activity:renderActivity,library:renderLibrary};
 let cur="home";
-$("nav").innerHTML=`<div class="ind" id="ind"></div>`+TABS.map(([v,l,ic])=>`<button data-nav="${v}" aria-label="${l}">${ic}${v==="activity"?`<span class="nb" id="navBadge"></span>`:""}</button>`).join("");
+$("nav").innerHTML=`<div class="ind" id="ind"></div>`+TABS.map(([v,l,ic])=>`<button data-nav="${v}" aria-label="${l}" title="${l}">${ic}${v==="activity"?`<span class="nb" id="navBadge"></span>`:""}</button>`).join("");
 function syncNav(){
- const b=document.querySelector(`.nav button[data-nav="${cur}"]`),ind=$("ind");
- if(b){ind.style.width=b.offsetWidth+"px";ind.style.transform=`translateX(${b.offsetLeft}px)`;}
+ const b=document.querySelector(`.nav button[data-nav="${cur}"]`),ind=$("ind"),nav=$("nav");
+ if(b){
+  if(nav.offsetHeight>nav.offsetWidth){ind.style.width="";ind.style.height=b.offsetHeight+"px";ind.style.transform=`translateY(${b.offsetTop}px)`;}   // barra lateral (pantallas grandes)
+  else{ind.style.height="";ind.style.width=b.offsetWidth+"px";ind.style.transform=`translateX(${b.offsetLeft}px)`;}
+ }
  document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.nav===cur));
 }
 window.addEventListener("resize",()=>{const ind=$("ind");ind.style.transition="none";syncNav();void ind.offsetWidth;ind.style.transition="";});
