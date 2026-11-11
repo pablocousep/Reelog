@@ -19,6 +19,17 @@ Proyecto personal y no comercial.
 - **Estadísticas**: horas y días vistos, actividad de los últimos 12 meses, reparto de tus puntuaciones, géneros y tus MVP.
 - **APK**: widget «A continuación» con el siguiente episodio de tus series y botón de búsqueda; la copia de datos y las tier lists se guardan en Descargas / Imágenes (carpeta Cinevault).
 
+- **Sincronizar entre dispositivos** (Ajustes → Sincronizar entre dispositivos): cuenta con correo y contraseña en Supabase. Los datos siguen en el dispositivo (funciona sin conexión) y se fusionan con la nube a los pocos segundos de cada cambio, al abrir la app y cada 5 minutos; si dos dispositivos cambian cosas a la vez, se juntan los cambios de ambos.
+
+### Activar la sincronización (Supabase)
+
+1. Crea un proyecto gratis en https://supabase.com.
+2. En **SQL Editor → New query**, pega el contenido de `supabase/schema.sql` y pulsa **Run**.
+3. En **Project Settings → API** copia la *Project URL* y la clave **anon / publishable** y ponlas en `index.html` (`const SB_URL="…",SB_KEY="…";`). Esa clave es pública por diseño (los datos los protegen las reglas RLS del esquema). **Nunca** pongas la clave `service_role`.
+4. En **Authentication → URL Configuration**, pon `https://pablocousep.github.io/cinevault/` como *Site URL* (adonde lleva el enlace de confirmación del correo).
+
+Mientras `SB_URL` esté vacío, la opción no aparece en Ajustes.
+
 Sincronizar con Trakt.tv necesitaría registrar la app en Trakt (OAuth con client id/secret) y un servidor que guarde el secreto; por ahora Trakt se puede traer importando su exportación .json.
 
 ## Estructura

@@ -680,6 +680,7 @@
     .nowbar{left:calc(var(--side) + 24px);right:24px;bottom:18px;max-width:520px;margin:0 auto 0 auto}
     body.hasnow .toast{bottom:110px}
   }
+  .lsub.err{color:#ff6961}
   /* Dónde ver */
   .pgrp{display:flex;align-items:center;gap:12px;margin:4px 0 10px}
   .pgrp > span{flex:0 0 84px;font-size:12.5px;color:var(--text-dim)}
@@ -758,6 +759,7 @@
     </div>
     <input type="file" id="photoFile" class="vh" accept="image/*">
     <div class="lib-group">
+      <div class="lib-row" id="btnCloud" style="display:none"><div class="lic" data-ic="cloud"></div><div class="lname">Sincronizar entre dispositivos<span class="lsub" id="cloudSub"></span></div><div class="lchev" data-ic="chev"></div></div>
       <div class="lib-row" id="btnData"><div class="lic" data-ic="data"></div><div class="lname">Exportar / importar datos</div><div class="lchev" data-ic="chev"></div></div>
       <div class="lib-row" id="btnInstall" style="display:none"><div class="lic" data-ic="phone"></div><div class="lname">Instalar app</div><div class="lchev" data-ic="chev"></div></div>
     </div>
@@ -882,6 +884,9 @@
     <div class="row"><button class="btn ghost" id="btnHomeReset">Restablecer</button><button class="btn" id="btnHomeDone">Listo</button></div>
   </div>
 
+  <!-- Cuenta y sincronización -->
+  <div class="sheet" id="csheet"><div class="grab"></div><div id="cbody"></div></div>
+
   <!-- Valorar episodio -->
   <div class="sheet" id="epsheet"><div class="grab"></div><div id="epbody"></div></div>
 
@@ -962,6 +967,7 @@ I.pause='<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width=
 I.shield='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3v5.6c0 4.6-3.2 8.2-7.5 9.4-4.3-1.2-7.5-4.8-7.5-9.4V6z"/><path d="M8.6 12.2l2.3 2.3 4.6-4.6"/></svg>';
 I.spark='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.2 6.3 6.3 2.2-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-2.2z"/><circle cx="19" cy="19" r="1.8"/></svg>';
 I.layout='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="7" rx="2"/><rect x="3.5" y="13.5" width="7.5" height="7" rx="2"/><rect x="13" y="13.5" width="7.5" height="7" rx="2"/></svg>';
+I.cloud='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18.5h10.5a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.4 12 3.3 3.3 0 0 0 7 18.5z"/><path d="M12 15.5v-5M9.8 12.6 12 10.4l2.2 2.2"/></svg>';
 I.image='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-8.5 8.5"/></svg>';
 document.querySelectorAll("[data-ic]").forEach(e=>e.innerHTML=I[e.dataset.ic]||"");
 I.cal='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
@@ -990,7 +996,7 @@ function normalize(){
 }
 normalize();
 delete S.demo;if(!S.apiKey)S.apiKey=DEFAULT_KEY;
-function save(){try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}if(NATIVE){clearTimeout(natTimer);natTimer=setTimeout(syncNative,1200);}}
+function save(){try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}if(NATIVE){clearTimeout(natTimer);natTimer=setTimeout(syncNative,1200);}if(typeof cloudMark==="function")cloudMark();}
 
 /* ---- Fechas ---- */
 function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
@@ -2853,6 +2859,189 @@ function applyImport(){
  toast(parts.length?"Importación completada":"Nada nuevo que añadir");
 }
 
+/* =========================================================================
+   Sincronización entre dispositivos (Supabase, sin librerías: REST directo).
+   La app sigue funcionando sin conexión: los datos viven en el dispositivo y
+   se fusionan con la nube (fusión a tres bandas con la última versión común).
+   Esquema: supabase/schema.sql
+   ========================================================================= */
+/* Datos del proyecto (Supabase → Project Settings → API). La clave anon/publishable es pública por diseño:
+   lo que protege los datos son las reglas RLS del esquema. Nunca pongas aquí la clave service_role. */
+const SB_URL="",SB_KEY="";
+const SBKEY="cinevault_sync",SYNC_FIELDS=["watchlist","watched","watchedAt","favorites","lists","ratings","activity","items","eps","epv","prefs","home","photo"];
+var SY={};try{SY=JSON.parse(localStorage.getItem(SBKEY))||{};}catch(e){SY={};}
+var syncT=0,syncBusy=false,syncQuiet=false,syncErr="",syncAgain=false;
+const sbOn=()=>!!(SB_URL&&SB_KEY);
+const logged=()=>!!(SY.ses&&SY.ses.access_token&&SY.ses.user);
+function saveSY(){try{localStorage.setItem(SBKEY,JSON.stringify(SY));}catch(e){const b=SY.base;delete SY.base;try{localStorage.setItem(SBKEY,JSON.stringify(SY));}catch(e2){}SY.base=b;}}
+function sbError(d,st){const e=new Error((d&&(d.msg||d.error_description||d.message||d.error))||("HTTP "+st));e.status=st;e.code=d&&(d.error_code||d.code);return e;}
+async function sbRaw(path,o){
+ o=o||{};const h={apikey:SB_KEY,"Content-Type":"application/json",...(o.headers||{})};
+ if(o.auth!==false&&logged())h.Authorization="Bearer "+SY.ses.access_token;
+ const r=await fetch(SB_URL.replace(/\/$/,"")+path,{method:o.method||"GET",headers:h,body:o.body!==undefined?JSON.stringify(o.body):undefined});
+ const t=await r.text();let d=null;try{d=t?JSON.parse(t):null;}catch(e){d=t;}
+ if(!r.ok)throw sbError(d,r.status);return d;
+}
+function setSession(d){SY.ses={access_token:d.access_token,refresh_token:d.refresh_token,expires_at:d.expires_at||Math.floor(Date.now()/1000)+(d.expires_in||3600),user:{id:d.user.id,email:d.user.email}};saveSY();}
+async function sbFresh(){
+ if(!logged())throw sbError({msg:"Sin sesión"},401);
+ if(SY.ses.expires_at-60>Date.now()/1000)return;
+ try{setSession(await sbRaw("/auth/v1/token?grant_type=refresh_token",{method:"POST",auth:false,body:{refresh_token:SY.ses.refresh_token}}));}
+ catch(e){if(e.status>=400&&e.status<500){SY.ses=null;saveSY();paintSyncRow();}throw e;}
+}
+async function sb(path,o){await sbFresh();return sbRaw(path,o);}
+function syncExplain(e){
+ const m=String(e&&e.message||"");
+ if(/invalid login|invalid_credentials/i.test(m+(e&&e.code)))return "Correo o contraseña incorrectos.";
+ if(/not confirmed|email_not_confirmed/i.test(m+(e&&e.code)))return "Confirma tu correo con el enlace que te hemos enviado y vuelve a entrar.";
+ if(/already registered|user_already_exists/i.test(m+(e&&e.code)))return "Ya hay una cuenta con ese correo: pulsa «Entrar».";
+ if(/password/i.test(m)&&/6|short|weak/i.test(m))return "La contraseña debe tener al menos 6 caracteres.";
+ if(e&&(e.status===404||/libraries|relation|schema cache/i.test(m)))return "La base de datos no está preparada (falta ejecutar supabase/schema.sql).";
+ if(e&&e.status===401)return "La sesión ha caducado. Vuelve a entrar.";
+ if(e instanceof TypeError)return "Sin conexión con la nube. Se sincronizará cuando vuelva la red.";
+ return "No se pudo sincronizar: "+m;
+}
+
+/* ---- Fusión a tres bandas: base (última versión común), local y nube ---- */
+const isObj=v=>v&&typeof v==="object"&&!Array.isArray(v);
+const sameJ=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function merge3(b,l,r,key){
+ if(sameJ(l,r))return l;
+ if(sameJ(b,l))return r;        // solo cambió la nube
+ if(sameJ(b,r))return l;        // solo cambió este dispositivo
+ if(l===undefined||r===undefined)return l===undefined?r:l;   // borrado en un lado y editado en el otro: gana el que edita
+ if(Array.isArray(l)&&Array.isArray(r)){
+  const str=x=>x.every(v=>typeof v==="string");
+  if(str(l)&&str(r)){   // conjuntos (pendientes, vistos, títulos de una lista…): se respetan altas y bajas de ambos lados
+   const B=new Set(Array.isArray(b)?b:[]),L=new Set(l),R=new Set(r),out=[],seen=new Set();
+   [...l,...r].forEach(x=>{if(seen.has(x))return;seen.add(x);if((L.has(x)&&R.has(x))||(L.has(x)&&!B.has(x))||(R.has(x)&&!B.has(x)))out.push(x);});
+   return out;
+  }
+  if(key==="lists"){   // listas: por id
+   const by=a=>new Map((Array.isArray(a)?a:[]).filter(x=>x&&x.id).map(x=>[x.id,x])),BM=by(b),LM=by(l),RM=by(r),out=[];
+   [...new Set([...LM.keys(),...RM.keys()])].forEach(id=>{const v=merge3(BM.get(id),LM.get(id),RM.get(id),"list");if(v)out.push(v);});
+   return out;
+  }
+  if(key==="activity"){const m=new Map();[...l,...r].forEach(a=>{if(a&&a.k)m.set(a.k+a.verb+a.t,a);});return [...m.values()].sort((x,y)=>y.t-x.t).slice(0,50);}
+  return l;
+ }
+ if(isObj(l)&&isObj(r)){const bb=isObj(b)?b:{},o={};new Set([...Object.keys(l),...Object.keys(r)]).forEach(k=>{const v=merge3(bb[k],l[k],r[k],k);if(v!==undefined)o[k]=v;});return o;}
+ return l;
+}
+const snapshot=()=>{const d={};SYNC_FIELDS.forEach(f=>{if(S[f]!==undefined)d[f]=S[f];});return JSON.parse(JSON.stringify(d));};
+function applyDoc(d){
+ const before=JSON.stringify(snapshot());
+ SYNC_FIELDS.forEach(f=>{if(d[f]!==undefined)S[f]=JSON.parse(JSON.stringify(d[f]));else if(f==="photo")delete S.photo;});
+ normalize();Object.values(S.items).forEach(m=>{if(m&&m.key&&!CACHE[m.key])CACHE[m.key]=m;});
+ syncQuiet=true;save();syncQuiet=false;
+ if(JSON.stringify(snapshot())!==before){   // algo ha llegado de otro dispositivo: repinta
+  if(openKey){dirty=true;renderDList(openKey);}else if(!document.querySelector(".sheet.open"))refresh();
+  document.querySelectorAll(".topbar .avatar").forEach(paintAvatar);return true;}
+ return false;
+}
+/* Guarda en la nube solo si la versión no ha cambiado (rev): si otro dispositivo se adelantó, se vuelve a fusionar */
+async function pushDoc(data,rev){
+ const uid=SY.ses.user.id,now=new Date().toISOString();
+ if(rev==null){
+  await sb("/rest/v1/libraries",{method:"POST",headers:{Prefer:"return=minimal"},body:{user_id:uid,data,rev:1,updated_at:now}});return 1;
+ }
+ const r=await sb(`/rest/v1/libraries?user_id=eq.${uid}&rev=eq.${rev}`,{method:"PATCH",headers:{Prefer:"return=representation"},body:{data,rev:rev+1,updated_at:now}});
+ return Array.isArray(r)&&r.length?rev+1:null;
+}
+async function cloudSync(){
+ if(!sbOn()||!logged())return false;
+ if(syncBusy){syncAgain=true;return false;}
+ syncBusy=true;clearTimeout(syncT);paintSyncRow();
+ try{
+  for(let n=0;n<4;n++){
+   const uid=SY.ses.user.id,rows=await sb(`/rest/v1/libraries?user_id=eq.${uid}&select=data,rev`),row=rows&&rows[0];
+   const local=snapshot();let doc,rev;
+   if(!row){doc=local;rev=await pushDoc(doc,null).catch(e=>{if(e.status===409)return null;throw e;});}
+   else if(row.rev===SY.rev&&SY.base){   // nadie más ha tocado la nube
+    if(sameJ(local,SY.base)){SY.dirty=false;break;}
+    doc=local;rev=await pushDoc(doc,row.rev);
+   }else{
+    doc=merge3(SY.base||{},local,row.data||{});applyDoc(doc);doc=snapshot();
+    rev=sameJ(doc,row.data)?row.rev:await pushDoc(doc,row.rev);
+   }
+   if(rev!=null){SY.rev=rev;SY.base=doc;SY.dirty=false;break;}
+  }
+  SY.last=Date.now();syncErr="";saveSY();return true;
+ }catch(e){syncErr=syncExplain(e);SY.dirty=true;saveSY();return false;}
+ finally{syncBusy=false;paintSyncRow();if($("csheet").classList.contains("open"))paintSyncStatus();if(syncAgain){syncAgain=false;cloudMark();}}
+}
+/* Lo llama save(): sube los cambios unos segundos después */
+function cloudMark(){if(syncQuiet||!sbOn()||!logged())return;SY.dirty=true;clearTimeout(syncT);syncT=setTimeout(cloudSync,3000);}
+document.addEventListener("visibilitychange",()=>{if(document.hidden){if(SY.dirty&&logged())cloudSync();}else if(logged()&&Date.now()-(SY.last||0)>60e3)cloudSync();});
+window.addEventListener("online",()=>{if(logged())cloudSync();});
+setInterval(()=>{if(logged()&&!document.hidden)cloudSync();},5*60e3);
+
+/* ---- Cuenta ---- */
+async function cloudAuth(mode){
+ const email=$("cEmail").value.trim(),pw=$("cPw").value;
+ if(!/^\S+@\S+\.\S+$/.test(email)){setStatus("cst","err","Escribe un correo válido.");return;}
+ if(pw.length<6){setStatus("cst","err","La contraseña debe tener al menos 6 caracteres.");return;}
+ setStatus("cst","idle",mode==="up"?"Creando la cuenta…":"Entrando…");
+ try{
+  const d=mode==="up"?await sbRaw("/auth/v1/signup",{method:"POST",auth:false,body:{email,password:pw}})
+   :await sbRaw("/auth/v1/token?grant_type=password",{method:"POST",auth:false,body:{email,password:pw}});
+  if(!d||!d.access_token){setStatus("cst","ok","Cuenta creada. Abre el enlace que te hemos enviado por correo para confirmarla y luego pulsa «Entrar».");return;}
+  setSession(d);SY.rev=null;SY.base=null;saveSY();   // primera vez en este dispositivo: se fusiona con lo que ya hay en la nube
+  setStatus("cst","idle","Sincronizando…");
+  const ok=await cloudSync();
+  paintSync();toast(ok?"Sesión iniciada y datos sincronizados":"Sesión iniciada");
+ }catch(e){setStatus("cst","err",syncExplain(e));}
+}
+async function cloudLogout(){
+ try{await sbRaw("/auth/v1/logout",{method:"POST"});}catch(e){}
+ SY={};saveSY();syncErr="";paintSync();paintSyncRow();toast("Sesión cerrada. Tus datos siguen en este dispositivo");
+}
+var delArm=false;
+async function cloudDelete(){
+ if(!delArm){delArm=true;setStatus("cst","err","Se borrará la copia de la nube (no la de este dispositivo). Pulsa otra vez para confirmar.");$("cDel").textContent="Pulsa otra vez para borrar";return;}
+ delArm=false;
+ try{await sb(`/rest/v1/libraries?user_id=eq.${SY.ses.user.id}`,{method:"DELETE"});SY.rev=null;SY.base=null;SY.dirty=false;saveSY();
+  setStatus("cst","ok","Datos de la nube borrados. Si sigues con la sesión iniciada se volverán a subir al hacer cambios; cierra sesión para dejar de sincronizar.");}
+ catch(e){setStatus("cst","err",syncExplain(e));}
+}
+
+/* ---- Interfaz ---- */
+function paintSyncRow(){
+ const row=$("btnCloud");if(!row)return;row.style.display=sbOn()?"":"none";
+ $("cloudSub").textContent=!logged()?"Sincroniza tus listas entre dispositivos":syncErr?"Error al sincronizar":syncBusy?"Sincronizando…":SY.last?"Sincronizado "+ago(SY.last):"Conectado";
+ $("cloudSub").classList.toggle("err",!!(logged()&&syncErr));
+}
+function paintSync(){
+ const b=$("cbody");delArm=false;
+ if(!logged()){
+  b.innerHTML=`<h3>Sincronizar</h3><p>Con una cuenta, tus listas, vistos, episodios, valoraciones y ajustes se mantienen iguales en la web, el móvil y el ordenador. Todo sigue funcionando sin conexión.</p>
+   <input id="cEmail" type="email" placeholder="Correo" autocomplete="email" autocapitalize="off" spellcheck="false">
+   <input id="cPw" type="password" placeholder="Contraseña (mínimo 6 caracteres)" autocomplete="current-password">
+   <div class="row"><button class="btn ghost" data-cauth="up">Crear cuenta</button><button class="btn" data-cauth="in">Entrar</button></div>
+   <div class="status idle" id="cst"></div>
+   <p class="nnote" style="margin:14px 0 0">Al entrar, lo que ya tengas en este dispositivo se junta con lo de tu cuenta: no se pierde nada.</p>`;
+  $("cPw").addEventListener("keydown",e=>{if(e.key==="Enter")cloudAuth("in");});return;
+ }
+ b.innerHTML=`<h3>Sincronizar</h3>
+  <div class="lib-group"><div class="lib-row"><div class="lic">${I.person}</div><div class="lname">${esc(SY.ses.user.email||"")}<span class="lsub" id="cWhen"></span></div></div></div>
+  <div class="row"><button class="btn" data-csync>Sincronizar ahora</button></div>
+  <div class="status idle" id="cst"></div>
+  <hr>
+  <div class="row"><button class="btn ghost" data-clogout>Cerrar sesión</button><button class="btn ghost" id="cDel" data-cdel>Borrar datos de la nube</button></div>
+  <p class="nnote" style="margin:12px 0 0">Cerrar sesión no borra nada de este dispositivo.</p>`;
+ paintSyncStatus();
+}
+function paintSyncStatus(){const w=$("cWhen");if(w)w.textContent=syncBusy?"Sincronizando…":syncErr?syncErr:SY.last?"Última sincronización: "+ago(SY.last):"Aún sin sincronizar";if(w)w.classList.toggle("err",!!syncErr);}
+$("btnCloud").onclick=()=>{paintSync();openSh("csheet");};
+document.addEventListener("click",e=>{
+ const t=e.target;let n;
+ if(n=t.closest("[data-cauth]")){cloudAuth(n.dataset.cauth);return;}
+ if(n=t.closest("[data-csync]")){setStatus("cst","idle","Sincronizando…");cloudSync().then(ok=>{setStatus("cst",ok?"ok":"err",ok?"Todo al día.":syncErr);paintSyncStatus();});return;}
+ if(n=t.closest("[data-clogout]")){cloudLogout();return;}
+ if(n=t.closest("[data-cdel]")){cloudDelete();return;}
+});
+paintSyncRow();
+
 /* ---- Widget del APK: próximos episodios ---- */
 let wLast="";
 function syncWidget(){
@@ -2960,6 +3149,7 @@ if(!FRAMED){
  renderHome(true);try{await loadRemote();}catch(e){goOff(e);}
  if(MODE==="live")await preloadAll([DATA.trending[0]&&DATA.trending[0].backdrop,...DATA.trending.map(m=>m.poster),...DATA.movies.map(m=>m.poster),...DATA.series.map(m=>m.poster)],3000);
  renderHome();animateIn($("view-home"));paintNewsBadge();
+ if(logged())cloudSync();
  if(NATIVE&&natState().crash)setTimeout(()=>toast("La app se cerró por un fallo. Tienes el detalle en Ajustes"),1200);
  if(NATIVE){syncNative();if(!S.notifAsked){S.notifAsked=true;save();setTimeout(()=>{try{NATIVE.setEnabled(true);}catch(e){}},2500);}}   // la primera vez pide permiso y las activa
  setTimeout(()=>checkNews().then(c=>{if(c)toast(`${c} novedad${c>1?"es":""} de lo que sigues`);if(cur==="activity")renderActivity();}),1500);
