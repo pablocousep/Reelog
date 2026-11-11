@@ -1,4 +1,4 @@
-package io.github.pablocousep.cinevault;
+package io.github.pablocousep.reelog;
 
 import android.app.Activity;
 import android.content.ContentValues;
@@ -64,7 +64,7 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);   // localStorage: listas, puntuaciones y episodios
         settings.setDatabaseEnabled(true);
-        web.addJavascriptInterface(new Bridge(), "CinevaultNative");
+        web.addJavascriptInterface(new Bridge(), "ReelogNative");
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -159,8 +159,8 @@ public class MainActivity extends Activity {
 
     /** Al tocar una notificación: abre la ficha de ese título. */
     private void handleIntent(Intent i) {
-        // Vuelta del inicio de sesión con Google (cinevault://auth#access_token=…)
-        if (i != null && i.getData() != null && "cinevault".equals(i.getData().getScheme())) {
+        // Vuelta del inicio de sesión con Google (reelog://auth#access_token=…)
+        if (i != null && i.getData() != null && "reelog".equals(i.getData().getScheme())) {
             pendingAuth = i.getData().toString();
             i.setData(null);
             deliverOpen();
@@ -218,7 +218,7 @@ public class MainActivity extends Activity {
                     Notifier.error(getApplicationContext(), e);
                 }
             }
-        }, "cinevault-check-now").start();
+        }, "reelog-check-now").start();
     }
 
     @Override
@@ -229,7 +229,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Puente con la app web: window.CinevaultNative */
+    /** Puente con la app web: window.ReelogNative */
     final class Bridge {
 
         /** Lo que sigues (títulos) y la clave de TMDB, para comprobarlo en segundo plano. */
@@ -332,17 +332,17 @@ public class MainActivity extends Activity {
         }
 
         /**
-         * Guarda un archivo (copia de datos, imagen de una tier list) en Descargas o Imágenes, carpeta Cinevault.
+         * Guarda un archivo (copia de datos, imagen de una tier list) en Descargas o Imágenes, carpeta Reelog.
          * Devuelve dónde se ha guardado o "error: …".
          */
         @JavascriptInterface
         public String saveFile(String base64, String name, String mime) {
             try {
                 byte[] data = Base64.decode(base64, Base64.DEFAULT);
-                String safe = name == null ? "cinevault" : name.replaceAll("[^A-Za-z0-9._-]", "_");
+                String safe = name == null ? "reelog" : name.replaceAll("[^A-Za-z0-9._-]", "_");
                 boolean image = mime != null && mime.startsWith("image/");
                 if (Build.VERSION.SDK_INT >= 29) {
-                    String dir = (image ? Environment.DIRECTORY_PICTURES : Environment.DIRECTORY_DOWNLOADS) + "/Cinevault";
+                    String dir = (image ? Environment.DIRECTORY_PICTURES : Environment.DIRECTORY_DOWNLOADS) + "/Reelog";
                     ContentValues v = new ContentValues();
                     v.put(MediaStore.MediaColumns.DISPLAY_NAME, safe);
                     v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
@@ -358,7 +358,7 @@ public class MainActivity extends Activity {
                         }
                         os.write(data);
                     }
-                    return (image ? "Imágenes" : "Descargas") + "/Cinevault";
+                    return (image ? "Imágenes" : "Descargas") + "/Reelog";
                 }
                 File dir = getExternalFilesDir(image ? Environment.DIRECTORY_PICTURES : Environment.DIRECTORY_DOWNLOADS);
                 if (dir == null) {

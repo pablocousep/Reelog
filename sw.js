@@ -1,5 +1,5 @@
-// Cinevault: caché mínima para que la app abra aunque no haya red. Los datos de TMDB siempre van por red.
-const CACHE = "cinevault-shell-v1";
+// Reelog: caché mínima para que la app abra aunque no haya red. Los datos de TMDB siempre van por red.
+const CACHE = "reelog-shell-v1";
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(["./", "manifest.webmanifest", "icon-192.png"]))); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {

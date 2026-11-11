@@ -1,4 +1,4 @@
-package io.github.pablocousep.cinevault;
+package io.github.pablocousep.reelog;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -43,7 +43,7 @@ import java.util.Locale;
  */
 final class Notifier {
 
-    static final String PREFS = "cv_notif";
+    static final String PREFS = "reelog_notif";
     static final String CHANNEL = "novedades";
     static final int JOB_ID = 4242;
     static final long PERIOD = 4L * 60 * 60 * 1000;   // cada 4 horas; Android puede retrasarlo para ahorrar batería
@@ -149,7 +149,7 @@ final class Notifier {
                     }
                     continue;
                 }
-                String name = d.optString(tv ? "name" : "title", it.optString("t", "Cinevault"));
+                String name = d.optString(tv ? "name" : "title", it.optString("t", "Reelog"));
                 List<String> msgs = new ArrayList<String>();
                 JSONObject sn = tv ? diffTv(d, old, msgs) : diffMovie(d, old, today, msgs);
                 next.put(k, sn);
@@ -242,7 +242,7 @@ final class Notifier {
     /** Notificación de ejemplo para comprobar que todo funciona. */
     static void test(Context c) {
         try {
-            show(c, "test", "Cinevault", "Así te avisaremos de los episodios nuevos, temporadas anunciadas y estrenos de lo que sigues.", "");
+            show(c, "test", "Reelog", "Así te avisaremos de los episodios nuevos, temporadas anunciadas y estrenos de lo que sigues.", "");
         } catch (Throwable e) {
             error(c, e);
         }
@@ -273,7 +273,7 @@ final class Notifier {
         }
         channel(c);
         Intent open = new Intent(c, MainActivity.class)
-                .setAction("cinevault.OPEN." + k)
+                .setAction("reelog.OPEN." + k)
                 .putExtra("open", k)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pi = PendingIntent.getActivity(c, k.hashCode(), open,

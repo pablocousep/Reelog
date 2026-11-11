@@ -11,7 +11,7 @@
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
-        android:label="Cinevault"
+        android:label="Reelog"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
 
@@ -30,7 +30,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="cinevault" android:host="auth" />
+                <data android:scheme="reelog" android:host="auth" />
             </intent-filter>
         </activity>
 
@@ -38,7 +38,7 @@
         <receiver
             android:name=".NextWidget"
             android:exported="true"
-            android:label="Cinevault · A continuación">
+            android:label="Reelog · A continuación">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

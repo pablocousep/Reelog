@@ -1,4 +1,4 @@
-package io.github.pablocousep.cinevault;
+package io.github.pablocousep.reelog;
 
 import android.app.job.JobParameters;
 import android.app.job.JobService;
@@ -20,7 +20,7 @@ public class CheckService extends JobService {
                 } catch (Throwable ignored) {
                 }
             }
-        }, "cinevault-check").start();
+        }, "reelog-check").start();
         return true;   // el trabajo sigue en el hilo
     }
 

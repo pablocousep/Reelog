@@ -1,4 +1,4 @@
--- Cinevault · sincronización entre dispositivos
+-- Reelog · sincronización entre dispositivos
 -- Ejecuta este archivo una vez en tu proyecto de Supabase: SQL Editor → New query → pegar → Run.
 -- Cada persona tiene una sola fila con toda su biblioteca (listas, vistos, episodios, valoraciones…).
 -- La seguridad la pone Row Level Security: cada usuario solo puede leer y escribir su propia fila.

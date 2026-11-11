@@ -1,4 +1,4 @@
-package io.github.pablocousep.cinevault;
+package io.github.pablocousep.reelog;
 
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
@@ -40,7 +40,7 @@ public class NextWidget extends AppWidgetProvider {
 
     private static PendingIntent open(Context c, String extra, String value, int code) {
         Intent i = new Intent(c, MainActivity.class);
-        i.setAction("io.github.pablocousep.cinevault.WIDGET_" + code);   // cada botón con su propio intent
+        i.setAction("io.github.pablocousep.reelog.WIDGET_" + code);   // cada botón con su propio intent
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         if (extra != null) {
             i.putExtra(extra, value);

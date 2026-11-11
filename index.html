@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Cinevault</title>
+<title>Reelog</title>
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -948,7 +948,7 @@
     <hr>
     <h5>Importar</h5>
     <p>Pega una copia o elige el archivo. <b style="color:#fff">Reemplaza</b> tus datos actuales.</p>
-    <textarea id="impText" placeholder='{"app":"cinevault", …}' spellcheck="false"></textarea>
+    <textarea id="impText" placeholder='{"app":"reelog", …}' spellcheck="false"></textarea>
     <input type="file" id="impFile" accept=".json,application/json" hidden>
     <div class="row">
       <button class="btn ghost" id="btnFile">Elegir archivo</button>
@@ -1038,7 +1038,7 @@
 
 <script>
 /* =========================================================================
-   Cinevault — seguimiento de pelis y series (diseño y código propios)
+   Reelog — seguimiento de pelis y series (diseño y código propios)
    Datos: API de TMDB (themoviedb.org) con tu clave; sin clave -> modo demo.
    ========================================================================= */
 const API="https://api.themoviedb.org/3", IMG="https://image.tmdb.org/t/p/", REGION="ES";
@@ -1113,7 +1113,10 @@ I.cal='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="
 /* ---- Estado persistente ---- */
 /* Clave de TMDB incluida por defecto (proyecto no comercial). Cada persona puede poner la suya en Ajustes. */
 const DEFAULT_KEY="0661f2726abec723e64f2433c5da3c22";
-const SKEY="cinevault_v3";let S;
+/* La app se llamaba Cinevault: los datos guardados en este navegador pasan a las claves nuevas */
+try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);
+ if(k&&k.startsWith("cinevault_")){const n="reelog_"+k.slice(10);if(localStorage.getItem(n)==null)localStorage.setItem(n,localStorage.getItem(k));localStorage.removeItem(k);}}}catch(e){}
+const SKEY="reelog_v3";let S;
 try{S=JSON.parse(localStorage.getItem(SKEY))||{};}catch(e){S={};}
 function normalize(){
  S.watchlist=S.watchlist||[];S.watched=S.watched||[];S.favorites=S.favorites||[];
@@ -1363,14 +1366,14 @@ const thumb=m=>`<div class="thumb">${pph(m)}${m.poster?`<img src="${esc(m.poster
 /* ---- Nota de IMDb (vía OMDb) ---- */
 /* Clave gratuita de omdbapi.com (1.000 consultas al día). Vacía = se muestra la nota de TMDB. */
 const OMDB_KEY="56f78776";
-const NATIVE=(()=>{try{return window.CinevaultNative||null;}catch(e){return null;}})();   // puente con el APK: notificaciones del sistema
+const NATIVE=(()=>{try{return window.ReelogNative||null;}catch(e){return null;}})();   // puente con el APK: notificaciones del sistema
 let natTimer=0,natLast="";
 const BDSIZE=matchMedia("(min-width:1000px)").matches?"w1280":"w780";   // fondos más nítidos en pantallas grandes
-const RKEY="cinevault_imdb",IMDB_TTL=7*864e5;
+const RKEY="reelog_imdb",IMDB_TTL=7*864e5;
 let IR={};try{IR=JSON.parse(localStorage.getItem(RKEY))||{};}catch(e){IR={};}
 let omdbOff=!OMDB_KEY,irTimer;
 /* Cupo diario de OMDb (1.000 consultas por clave): tope local de 900 y parada hasta mañana si se agota */
-const QKEY="cinevault_omdb_day",OMDB_DAILY=900;let Q={d:TODAY,n:0,stop:false};
+const QKEY="reelog_omdb_day",OMDB_DAILY=900;let Q={d:TODAY,n:0,stop:false};
 try{const x=JSON.parse(localStorage.getItem(QKEY));if(x&&x.d===TODAY)Q=x;}catch(e){}
 function saveQ(){try{localStorage.setItem(QKEY,JSON.stringify(Q));}catch(e){}}
 if(Q.stop||Q.n>=OMDB_DAILY)omdbOff=true;
@@ -1471,7 +1474,7 @@ function srow(m,i){
 }
 
 /* ---- Novedades de lo que sigues (se comprueban al abrir la app) ---- */
-const NKEY="cinevault_news";let NW;try{NW=JSON.parse(localStorage.getItem(NKEY))||{};}catch(e){NW={};}
+const NKEY="reelog_news";let NW;try{NW=JSON.parse(localStorage.getItem(NKEY))||{};}catch(e){NW={};}
 NW.snap=NW.snap||{};NW.items=Array.isArray(NW.items)?NW.items:[];NW.last=NW.last||0;NW.col=NW.col||{};
 function saveNW(){try{localStorage.setItem(NKEY,JSON.stringify(NW));}catch(e){NW.items=NW.items.slice(0,40);try{localStorage.setItem(NKEY,JSON.stringify(NW));}catch(e2){}}}
 const unreadNews=()=>NW.items.filter(x=>!x.read).length;
@@ -2296,7 +2299,7 @@ const INAPP=/; wv\)/.test(navigator.userAgent);   // dentro del APK (WebView de 
 if(INAPP)document.documentElement.classList.add("inapp");
 const FRAMED=INAPP||(()=>{try{return window.self!==window.top;}catch(e){return true;}})();
 function exportText(){const d={};["watchlist","watched","watchedAt","favorites","lists","ratings","activity","items","eps","epv","prefs","home"].forEach(f=>d[f]=S[f]);
- return JSON.stringify({app:"cinevault",version:5,exported:new Date().toISOString(),data:d});}
+ return JSON.stringify({app:"reelog",version:5,exported:new Date().toISOString(),data:d});}
 function openData(){$("impText").value="";setStatus("dstatus","idle","");setStatus("xstatus","idle","");$("btnDownload").style.display=FRAMED&&!canNativeSave()?"none":"";openSh("dsheet");}
 $("btnData").onclick=openData;
 $("btnCopy").onclick=async()=>{
@@ -2304,7 +2307,7 @@ $("btnCopy").onclick=async()=>{
  catch(e){$("impText").value=exportText();$("impText").select();setStatus("dstatus","idle","No se pudo copiar automáticamente: el texto está en el cuadro, cópialo a mano.");}
 };
 $("btnDownload").onclick=async()=>{
- const r=await saveBlob(new Blob([exportText()],{type:"application/json"}),"cinevault-"+TODAY+".json");
+ const r=await saveBlob(new Blob([exportText()],{type:"application/json"}),"reelog-"+TODAY+".json");
  setStatus("dstatus",r?"ok":"err",r||"No se pudo guardar el archivo.");
 };
 $("btnFile").onclick=()=>$("impFile").click();
@@ -2312,9 +2315,9 @@ $("impFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new Fil
  r.onload=()=>{$("impText").value=r.result;setStatus("dstatus","idle","Archivo cargado. Pulsa Importar para reemplazar tus datos.");};r.readAsText(f);e.target.value="";};
 $("btnImport").onclick=()=>{
  let o;try{o=JSON.parse($("impText").value);}catch(e){setStatus("dstatus","err","Eso no es una copia válida (JSON incorrecto).");return;}
- const d=o&&o.app==="cinevault"&&o.data;
+ const d=o&&(o.app==="reelog"||o.app==="cinevault")&&o.data;
  const ok=d&&["watchlist","watched","favorites"].every(f=>Array.isArray(d[f])&&d[f].every(x=>typeof x==="string"))&&d.ratings&&typeof d.ratings==="object"&&d.items&&typeof d.items==="object";
- if(!ok){setStatus("dstatus","err","El archivo no es una copia de Cinevault.");return;}
+ if(!ok){setStatus("dstatus","err","El archivo no es una copia de Reelog.");return;}
  ["watchlist","watched","favorites","ratings","items"].forEach(f=>S[f]=d[f]);
  S.activity=Array.isArray(d.activity)?d.activity:[];S.eps=d.eps&&typeof d.eps==="object"?d.eps:{};
  const strs=a=>Array.isArray(a)&&a.every(x=>typeof x==="string");
@@ -2412,7 +2415,7 @@ const parseRt=s=>{if(!s)return 0;const h=/(\d+)\s*h/.exec(s),m=/(\d+)\s*m/.exec(
 const canNativeSave=()=>!!(NATIVE&&typeof NATIVE.saveFile==="function");
 const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/&/g," and ").replace(/[^a-z0-9]+/g," ").trim();
 function blobB64(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]||"");r.onerror=rej;r.readAsDataURL(b);});}
-/* Guarda un archivo. APK: Descargas o Imágenes (carpeta Cinevault). Web: descarga normal. Devuelve el texto para mostrar o null si falla */
+/* Guarda un archivo. APK: Descargas o Imágenes (carpeta Reelog). Web: descarga normal. Devuelve el texto para mostrar o null si falla */
 async function saveBlob(blob,name){
  if(canNativeSave()){
   try{const r=NATIVE.saveFile(await blobB64(blob),name,blob.type||"application/octet-stream");return r&&!/^error/i.test(r)?`Guardado en ${r}.`:null;}catch(e){return null;}
@@ -2565,7 +2568,7 @@ function savePoll(){
 }
 
 /* ---- Check-in «Viendo ahora»: cuenta atrás y hora a la que acaba ---- */
-const NOWKEY="cinevault_now";
+const NOWKEY="reelog_now";
 let CHK=null;try{CHK=JSON.parse(localStorage.getItem(NOWKEY))||null;}catch(e){CHK=null;}
 if(CHK&&(!CHK.k||!CHK.dur))CHK=null;
 function saveChk(){try{CHK?localStorage.setItem(NOWKEY,JSON.stringify(CHK)):localStorage.removeItem(NOWKEY);}catch(e){}}
@@ -2718,7 +2721,7 @@ async function drawTier(L,withImgs){
    x.restore();});
   x.textAlign="left";y+=h+6;
  });
- x.fillStyle="#6e6e73";x.font="600 22px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";x.textAlign="right";x.textBaseline="alphabetic";x.fillText("Hecho con Cinevault",W-pad,H-28);
+ x.fillStyle="#6e6e73";x.font="600 22px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";x.textAlign="right";x.textBaseline="alphabetic";x.fillText("Hecho con Reelog",W-pad,H-28);
  return new Promise((res,rej)=>{try{cv.toBlob(b=>b?res(b):rej(new Error("blob")),"image/png");}catch(e){rej(e);}});
 }
 let XBLOB=null,XURL=null;
@@ -2727,7 +2730,7 @@ async function exportTier(L){
  toast("Creando imagen…");
  let b;try{b=await drawTier(L,true);}catch(e){try{b=await drawTier(L,false);}catch(e2){toast("No se pudo crear la imagen");return;}}
  XBLOB=b;if(XURL)URL.revokeObjectURL(XURL);XURL=URL.createObjectURL(b);
- const file=typeof File==="function"?new File([b],`tierlist-${norm(L.name).replace(/ /g,"-")||"cinevault"}.png`,{type:"image/png"}):null;
+ const file=typeof File==="function"?new File([b],`tierlist-${norm(L.name).replace(/ /g,"-")||"reelog"}.png`,{type:"image/png"}):null;
  const canShare=!!(file&&navigator.canShare&&navigator.canShare({files:[file]}));
  $("xbody").innerHTML=`<img class="ximg" src="${XURL}" alt="Tier list">
   <div class="row">${canShare?`<button class="btn ghost" data-xshare>Compartir</button>`:""}${canNativeSave()||!FRAMED?`<button class="btn" data-xsave>Guardar imagen</button>`:""}</div>
@@ -2890,7 +2893,7 @@ function extractCSV(name,txt,out){
 }
 function extractJSON(name,o,out){
  const n=name.toLowerCase();
- if(o&&o.app==="cinevault"){out.cv=true;return;}
+ if(o&&(o.app==="reelog"||o.app==="cinevault")){out.cv=true;return;}
  const arr=Array.isArray(o)?o:Array.isArray(o&&o.shows)?o.shows:Array.isArray(o&&o.movies)?o.movies:Array.isArray(o&&o.items)?o.items:null;if(!arr)return;
  let any=false;
  arr.forEach(x=>{
@@ -2973,7 +2976,7 @@ $("xFile").onchange=async e=>{
     else extractCSV(x.name.split("/").pop(),x.text,out);});
   }
  }catch(err){setStatus("xstatus","err",err&&err.message==="nodeflate"?"Este navegador no puede abrir archivos .zip. Descomprímelo y elige los .csv de dentro.":"No se pudo leer el archivo. Comprueba que es la exportación de la app (.csv, .zip o .json).");return;}
- if(!out.recs.length){setStatus("xstatus","err",out.cv?"Eso es una copia de Cinevault: usa «Importar» más abajo.":"No se ha reconocido ningún título en ese archivo.");return;}
+ if(!out.recs.length){setStatus("xstatus","err",out.cv?"Eso es una copia de Reelog: usa «Importar» más abajo.":"No se ha reconocido ningún título en ese archivo.");return;}
  setStatus("xstatus","idle","");
  runImport(groupRecs(out.recs),[...out.src],names);
 };
@@ -3049,7 +3052,7 @@ function applyImport(){
 /* Datos del proyecto (Supabase → Project Settings → API). La clave anon/publishable es pública por diseño:
    lo que protege los datos son las reglas RLS del esquema. Nunca pongas aquí la clave service_role. */
 const SB_URL="https://dyxuvlfmzaoeezchatlv.supabase.co",SB_KEY="sb_publishable_ik6VjA27fGUEToDn7c3nsw_hYrDJTl-";
-const SBKEY="cinevault_sync",SYNC_FIELDS=["watchlist","watched","watchedAt","favorites","lists","ratings","activity","items","eps","epv","prefs","home","photo"];
+const SBKEY="reelog_sync",SYNC_FIELDS=["watchlist","watched","watchedAt","favorites","lists","ratings","activity","items","eps","epv","prefs","home","photo"];
 var SY={};try{SY=JSON.parse(localStorage.getItem(SBKEY))||{};}catch(e){SY={};}
 var syncT=0,syncBusy=false,syncQuiet=false,syncErr="",syncAgain=false;
 const sbOn=()=>!!(SB_URL&&SB_KEY);
@@ -3191,10 +3194,10 @@ function authConfig(){   // qué proveedores tiene activados el proyecto (el bot
 }
 const inApk=()=>!!(NATIVE&&typeof NATIVE.openAuth==="function");
 function googleLogin(){
- const back=inApk()?"cinevault://auth":location.origin+location.pathname;
+ const back=inApk()?"reelog://auth":location.origin+location.pathname;
  const url=SB_URL.replace(/\/$/,"")+"/auth/v1/authorize?provider=google&redirect_to="+encodeURIComponent(back);
- try{localStorage.setItem("cinevault_authpend",String(Date.now()));}catch(e){}
- if(inApk()){NATIVE.openAuth(url);toast("Termina de entrar en el navegador y vuelve a Cinevault");return;}
+ try{localStorage.setItem("reelog_authpend",String(Date.now()));}catch(e){}
+ if(inApk()){NATIVE.openAuth(url);toast("Termina de entrar en el navegador y vuelve a Reelog");return;}
  if(INAPP){toast("Actualiza la app para entrar con Google");return;}
  location.href=url;
 }
@@ -3275,7 +3278,7 @@ paintSyncRow();
    Introducción (primera vez): bienvenida → cuenta → importar → lo que ya
    has visto → ajustes finales. Se puede volver a ver desde Ajustes.
    ========================================================================= */
-const OBKEY="cinevault_ob";
+const OBKEY="reelog_ob";
 var OB={step:0,email:false,picks:new Set()};
 const OB_STEPS=["hola","cuenta","importar","visto","listo"];
 function obFresh(){return !S.watched.length&&!S.watchlist.length&&!Object.keys(S.eps).length&&!S.lists.length&&!Object.keys(S.ratings).length;}
@@ -3354,7 +3357,7 @@ function obPaint(){
     <div class="lib-row" data-obpoll><div class="lic">${I.spark}</div><div class="lname">Valorar cada episodio<span class="lsub">Reacción rápida y MVP al marcarlo</span></div><div class="tgl ${S.prefs.epPoll?"on":""}"><i></i></div></div>
     ${nat?`<div class="lib-row" data-obnotif><div class="lic">${I.bell}</div><div class="lname">Notificaciones<span class="lsub">Nuevos episodios y estrenos de lo que sigues</span></div><div class="tgl ${non?"on":""}"><i></i></div></div>`:""}
    </div>
-   <button class="btn obmain" data-obdone>Empezar a usar Cinevault</button>`;
+   <button class="btn obmain" data-obdone>Empezar a usar Reelog</button>`;
  }
  el.innerHTML=obBackdrop()+`<div class="obshade"></div><div class="obcard st-${st}">${OB.step>0?`<button class="obback" data-obback aria-label="Atrás">${I.back}</button>`:""}${obDots()}<div class="obbody">${body}</div></div>`;
  animateIn(el.querySelector(".obbody"));
@@ -3491,7 +3494,7 @@ function paintNotif(){
  note.style.display="";note.classList.toggle("warn",on&&!ok);
  note.textContent=!on?"Desactivadas. Actívalas para que el móvil te avise de lo que sigues aunque no abras la app."
   :ok?"Te avisaremos de episodios nuevos, temporadas anunciadas y estrenos de lo que sigues. Se comprueba cada pocas horas, aunque la app esté cerrada."
-  :"Android tiene bloqueadas las notificaciones de Cinevault. Toca aquí para permitirlas.";
+  :"Android tiene bloqueadas las notificaciones de Reelog. Toca aquí para permitirlas.";
  const err=s.crash||s.err||"";note.dataset.err=err;
  if(err){note.classList.add("warn");note.textContent=(s.crash?"La app se cerró por un fallo":"Algo falló con las notificaciones")+". Toca para copiar el detalle: "+err.split("\n")[0];}
 }
