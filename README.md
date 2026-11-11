@@ -30,6 +30,17 @@ Proyecto personal y no comercial.
 
 Mientras `SB_URL` esté vacío, la opción no aparece en Ajustes.
 
+### Entrar con Google
+
+El botón «Continuar con Google» aparece solo cuando el proveedor Google está activado en Supabase:
+
+1. En https://console.cloud.google.com crea un proyecto, configura la **pantalla de consentimiento OAuth** (tipo *Externo*, nombre Cinevault, tu correo) y publícala.
+2. En **APIs y servicios → Credenciales → Crear credenciales → ID de cliente de OAuth**, tipo **Aplicación web**. En *URI de redireccionamiento autorizados* pon `https://dyxuvlfmzaoeezchatlv.supabase.co/auth/v1/callback`. Copia el *ID de cliente* y el *Secreto*.
+3. En Supabase, **Authentication → Sign In / Providers → Google**: actívalo y pega el ID y el secreto.
+4. En Supabase, **Authentication → URL Configuration → Redirect URLs**, añade `https://pablocousep.github.io/cinevault/` y `cinevault://auth` (la vuelta al APK).
+
+En el APK, Google no permite iniciar sesión dentro de la app, así que se abre el navegador del móvil y, al terminar, vuelve a Cinevault con el enlace `cinevault://auth`.
+
 Sincronizar con Trakt.tv necesitaría registrar la app en Trakt (OAuth con client id/secret) y un servidor que guarde el secreto; por ahora Trakt se puede traer importando su exportación .json.
 
 ## Estructura

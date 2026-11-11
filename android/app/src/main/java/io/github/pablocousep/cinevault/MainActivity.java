@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
     private boolean pageReady = false;
     private String pendingOpen = null;
     private boolean pendingSearch = false;
+    private String pendingAuth = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -158,6 +159,12 @@ public class MainActivity extends Activity {
 
     /** Al tocar una notificación: abre la ficha de ese título. */
     private void handleIntent(Intent i) {
+        // Vuelta del inicio de sesión con Google (cinevault://auth#access_token=…)
+        if (i != null && i.getData() != null && "cinevault".equals(i.getData().getScheme())) {
+            pendingAuth = i.getData().toString();
+            i.setData(null);
+            deliverOpen();
+        }
         if (i != null && i.hasExtra("search")) {   // botón «Buscar» del widget
             i.removeExtra("search");
             pendingSearch = true;
@@ -173,6 +180,11 @@ public class MainActivity extends Activity {
     private void deliverOpen() {
         if (!pageReady) {
             return;
+        }
+        if (pendingAuth != null) {
+            String a = JSONObject.quote(pendingAuth);
+            pendingAuth = null;
+            web.evaluateJavascript("window.__authCallback&&window.__authCallback(" + a + ")", null);
         }
         if (pendingSearch) {
             pendingSearch = false;
@@ -289,6 +301,21 @@ public class MainActivity extends Activity {
                             Notifier.test(getApplicationContext());
                         }
                     }).start();
+                }
+            });
+        }
+
+        /** Inicio de sesión con Google: Google no lo permite dentro de un WebView, se abre en el navegador. */
+        @JavascriptInterface
+        public void openAuth(final String url) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                    } catch (Exception e) {
+                        Notifier.error(MainActivity.this, e);
+                    }
                 }
             });
         }

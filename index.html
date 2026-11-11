@@ -681,6 +681,7 @@
     body.hasnow .toast{bottom:110px}
   }
   .lsub.err{color:#ff6961}
+  .lic.lcov.round{border-radius:50%}
   /* Dónde ver */
   .pgrp{display:flex;align-items:center;gap:12px;margin:4px 0 10px}
   .pgrp > span{flex:0 0 84px;font-size:12.5px;color:var(--text-dim)}
@@ -784,6 +785,82 @@
   .a2t{font-size:12px;color:var(--text-faint);white-space:nowrap;align-self:flex-start;margin-top:4px}
   #actBody .lib-group{margin-bottom:6px}
   @media (min-width:700px){.nwlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}.nwhero{aspect-ratio:auto;height:clamp(240px,36vh,380px)}}
+  /* ---------- Google e introducción ---------- */
+  .gbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:22px;padding:13px;font-size:15px;font-weight:700;cursor:pointer;background:#fff;color:#1f1f1f;font-family:inherit;transition:transform .2s var(--spring)}
+  .gbtn:active{transform:scale(.96)}
+  .gbtn svg{width:20px;height:20px}
+  .orsep{display:flex;align-items:center;gap:10px;margin:14px 0 12px;font-size:12px;color:var(--text-faint)}
+  .orsep::before,.orsep::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.12)}
+  .onb{position:fixed;inset:0;z-index:66;display:none;background:#000;overflow:hidden}
+  .onb.open{display:block;animation:obin .5s var(--smooth) both}
+  .onb.closing{animation:obout .42s var(--smooth) both}
+  @keyframes obin{from{opacity:0}to{opacity:1}}
+  @keyframes obout{to{opacity:0;transform:scale(1.04)}}
+  body.obopen{overflow:hidden}
+  body.obopen .navwrap,body.obopen .nowbar{visibility:hidden}
+  .obbg{position:absolute;inset:-60px -40px;display:flex;gap:10px;transform:rotate(-8deg);opacity:.55}
+  .obbg.empty{background:radial-gradient(circle at 30% 20%,rgba(255,69,58,.35),transparent 55%),radial-gradient(circle at 80% 60%,rgba(10,132,255,.3),transparent 55%)}
+  .obcol{flex:1;display:flex;flex-direction:column;gap:10px;animation:obscroll 60s linear infinite}
+  .obcol.rev{animation-direction:reverse;margin-top:-120px}
+  .obcol img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:12px}
+  @keyframes obscroll{from{transform:translateY(0)}to{transform:translateY(-50%)}}
+  @media (prefers-reduced-motion:reduce){.obcol{animation:none}}
+  .obshade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35) 0%,rgba(0,0,0,.6) 35%,#000 72%)}
+  .obcard{position:absolute;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;max-height:100%;overflow-y:auto;padding:calc(20px + var(--sat,0px)) 22px calc(26px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column}
+  .obback{position:fixed;z-index:3;top:calc(14px + var(--sat,0px));left:16px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+  .obback svg{width:20px;height:20px}
+  .obdots{display:flex;gap:6px;justify-content:center;margin:0 0 22px}
+  .obdots i{width:7px;height:7px;border-radius:4px;background:rgba(255,255,255,.22);transition:width .4s var(--smooth),background .3s}
+  .obdots i.done{background:rgba(255,255,255,.55)}
+  .obdots i.on{width:24px;background:#fff}
+  .obbody.enter > *{animation:rise .55s var(--smooth) both}
+  .obbody.enter > *:nth-child(2){animation-delay:.07s}.obbody.enter > *:nth-child(3){animation-delay:.14s}.obbody.enter > *:nth-child(4){animation-delay:.21s}
+  .obhero{text-align:center;margin-bottom:22px}
+  .oblogo{width:84px;height:84px;border-radius:22px;box-shadow:0 12px 40px rgba(255,90,40,.35);margin-bottom:20px}
+  .obhero h1{font-size:31px;font-weight:800;letter-spacing:-.6px;line-height:1.1;margin-bottom:12px}
+  .obhero p,.obhead p{font-size:15.5px;line-height:1.5;color:#c7c7cc}
+  .obhead{text-align:center;margin-bottom:20px}
+  .obhead.tight{margin-bottom:14px}
+  .obhead h2{font-size:27px;font-weight:800;letter-spacing:-.5px;margin-bottom:10px}
+  .obhead p b{color:#fff}
+  .obicon{width:62px;height:62px;border-radius:20px;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--k) 22%,rgba(255,255,255,.04));color:var(--k);border:1px solid color-mix(in srgb,var(--k) 40%,transparent)}
+  .obicon svg{width:30px;height:30px}
+  .obfeat{display:flex;flex-direction:column;gap:10px;margin-bottom:24px}
+  .obfeat > div{display:flex;gap:14px;align-items:center;padding:13px 14px;border-radius:20px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+  .obfeat i{width:40px;height:40px;border-radius:13px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--k) 22%,transparent);color:var(--k)}
+  .obfeat i svg{width:20px;height:20px}
+  .obfeat span{font-size:13px;color:var(--text-dim);line-height:1.35}
+  .obfeat b{display:block;color:#fff;font-size:15px;margin-bottom:1px}
+  .obmain{width:100%;flex:none;padding:15px;font-size:16px;background:#fff;color:#000;box-shadow:0 8px 30px rgba(0,0,0,.45)}
+  .obacts{display:flex;flex-direction:column;gap:10px}
+  .obmail{display:flex;align-items:center;justify-content:center;gap:9px;flex:none;width:100%;padding:13px}
+  .obmail svg{width:19px;height:19px}
+  .obskip{color:var(--text-dim);text-align:center;font-size:14px;padding:12px 0 0}
+  .obform input{width:100%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:13px 14px;color:#fff;font-size:15px;outline:none;margin-bottom:10px;font-family:inherit}
+  .obform .row{display:flex;gap:9px}
+  .obapps{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 22px}
+  .obapps span{font-size:13px;font-weight:600;padding:7px 13px;border-radius:16px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}
+  .obgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+  .obpk{position:relative;aspect-ratio:2/3;border-radius:12px;overflow:hidden;cursor:pointer;background:#1a1a1d;transition:transform .25s var(--spring)}
+  .obpk:active{transform:scale(.94)}
+  .obpk img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s,filter .3s}
+  .obpk img.ld{opacity:1}
+  .obpk span{position:absolute;left:0;right:0;bottom:0;padding:18px 7px 6px;font-size:11px;font-weight:700;line-height:1.2;background:linear-gradient(180deg,transparent,rgba(0,0,0,.85));z-index:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .obpk > i{position:absolute;top:7px;right:7px;width:26px;height:26px;border-radius:50%;z-index:3;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);border:1.5px solid rgba(255,255,255,.6);color:transparent;transition:all .25s var(--spring)}
+  .obpk > i svg{width:14px;height:14px}
+  .obpk.on > i{background:#30d158;border-color:#30d158;color:#000;transform:scale(1.1)}
+  .obpk.on img{filter:brightness(.55)}
+  .obpk.on{box-shadow:0 0 0 2.5px #30d158}
+  .enter .obpk{animation:rise .5s var(--smooth) both;animation-delay:calc(min(var(--i,0),12)*30ms)}
+  .obbar{position:sticky;z-index:4;bottom:calc(-26px - env(safe-area-inset-bottom,0px));margin:0 -22px;padding:34px 22px calc(26px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.92) 45%,#000)}
+  .obset{margin:0 0 20px}
+  .obset .lib-row{min-height:66px}
+  .obset .lname{font-size:15px}
+  .obset .lsub{white-space:normal;line-height:1.3}
+  .st-visto .obdots{margin-top:6px}
+  .st-visto{top:0}
+  @media (min-width:700px){.obcard{bottom:50%;transform:translateY(50%);max-height:calc(100% - 40px);border-radius:32px;background:rgba(20,20,22,.72);border:1px solid rgba(255,255,255,.12);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);padding:28px 30px}
+   .obback{top:24px;left:24px}.obshade{background:rgba(0,0,0,.55)}.obgrid{grid-template-columns:repeat(6,minmax(0,1fr))}.obcard.st-visto{max-width:760px}}
 </style>
 </head>
 <body>
@@ -822,6 +899,7 @@
       <div class="lib-row" id="btnPoll"><div class="lic" data-ic="spark"></div><div class="lname">Valorar cada episodio al verlo</div><div class="tgl" id="pollTgl"><i></i></div></div>
     </div>
     <p class="nnote" id="spoilNote"></p>
+    <div class="lib-group"><div class="lib-row" id="btnIntro"><div class="lic" data-ic="spark"></div><div class="lname">Ver la introducción</div><div class="lchev" data-ic="chev"></div></div></div>
     <div class="lib-group" id="notifGroup" style="display:none">
       <div class="lib-row" id="btnNotif"><div class="lic" data-ic="bell"></div><div class="lname">Notificaciones</div><div class="tgl" id="notifTgl"><i></i></div></div>
       <div class="lib-row" id="btnNotifTest"><div class="lic" data-ic="play"></div><div class="lname">Probar notificación</div><div class="lchev" data-ic="chev"></div></div>
@@ -937,6 +1015,9 @@
     <div class="row"><button class="btn ghost" id="btnHomeReset">Restablecer</button><button class="btn" id="btnHomeDone">Listo</button></div>
   </div>
 
+  <!-- Introducción (primera vez) -->
+  <div class="onb" id="onb"></div>
+
   <!-- Cuenta y sincronización -->
   <div class="sheet" id="csheet"><div class="grab"></div><div id="cbody"></div></div>
 
@@ -1021,6 +1102,8 @@ I.shield='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-widt
 I.spark='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.2 6.3 6.3 2.2-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-2.2z"/><circle cx="19" cy="19" r="1.8"/></svg>';
 I.layout='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="7" rx="2"/><rect x="3.5" y="13.5" width="7.5" height="7" rx="2"/><rect x="13" y="13.5" width="7.5" height="7" rx="2"/></svg>';
 I.cloud='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18.5h10.5a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.4 12 3.3 3.3 0 0 0 7 18.5z"/><path d="M12 15.5v-5M9.8 12.6 12 10.4l2.2 2.2"/></svg>';
+I.google='<svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.8h3.6c2.1-1.9 3.3-4.8 3.3-8.1z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.8c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.9A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7H2.1a11 11 0 0 0 0 9.9z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7l3.7 2.9C6.7 7.3 9.1 5.4 12 5.4z"/></svg>';
+I.mail='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg>';
 I.image='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-8.5 8.5"/></svg>';
 document.querySelectorAll("[data-ic]").forEach(e=>e.innerHTML=I[e.dataset.ic]||"");
 I.cal='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
@@ -2978,7 +3061,9 @@ async function sbRaw(path,o){
  const t=await r.text();let d=null;try{d=t?JSON.parse(t):null;}catch(e){d=t;}
  if(!r.ok)throw sbError(d,r.status);return d;
 }
-function setSession(d){SY.ses={access_token:d.access_token,refresh_token:d.refresh_token,expires_at:d.expires_at||Math.floor(Date.now()/1000)+(d.expires_in||3600),user:{id:d.user.id,email:d.user.email}};saveSY();}
+function setSession(d){const md=d.user.user_metadata||{},old=(SY.ses&&SY.ses.user)||{};
+ SY.ses={access_token:d.access_token,refresh_token:d.refresh_token,expires_at:d.expires_at||Math.floor(Date.now()/1000)+(d.expires_in||3600),
+  user:{id:d.user.id,email:d.user.email,name:md.full_name||md.name||old.name||"",avatar:md.avatar_url||md.picture||old.avatar||""}};saveSY();}
 async function sbFresh(){
  if(!logged())throw sbError({msg:"Sin sesión"},401);
  if(SY.ses.expires_at-60>Date.now()/1000)return;
@@ -3073,21 +3158,63 @@ window.addEventListener("online",()=>{if(logged())cloudSync();});
 setInterval(()=>{if(logged()&&!document.hidden)cloudSync();},5*60e3);
 
 /* ---- Cuenta ---- */
-async function cloudAuth(mode){
- const email=$("cEmail").value.trim(),pw=$("cPw").value;
- if(!/^\S+@\S+\.\S+$/.test(email)){setStatus("cst","err","Escribe un correo válido.");return;}
- if(pw.length<6){setStatus("cst","err","La contraseña debe tener al menos 6 caracteres.");return;}
- setStatus("cst","idle",mode==="up"?"Creando la cuenta…":"Entrando…");
+async function cloudAuth(mode,px){
+ px=px||"c";const st=px+"st",email=$(px+"Email").value.trim(),pw=$(px+"Pw").value;
+ if(!/^\S+@\S+\.\S+$/.test(email)){setStatus(st,"err","Escribe un correo válido.");return false;}
+ if(pw.length<6){setStatus(st,"err","La contraseña debe tener al menos 6 caracteres.");return false;}
+ setStatus(st,"idle",mode==="up"?"Creando la cuenta…":"Entrando…");
  try{
   const d=mode==="up"?await sbRaw("/auth/v1/signup",{method:"POST",auth:false,body:{email,password:pw}})
    :await sbRaw("/auth/v1/token?grant_type=password",{method:"POST",auth:false,body:{email,password:pw}});
-  if(!d||!d.access_token){setStatus("cst","ok","Cuenta creada. Abre el enlace que te hemos enviado por correo para confirmarla y luego pulsa «Entrar».");return;}
-  setSession(d);SY.rev=null;SY.base=null;saveSY();   // primera vez en este dispositivo: se fusiona con lo que ya hay en la nube
-  setStatus("cst","idle","Sincronizando…");
-  const ok=await cloudSync();
-  paintSync();toast(ok?"Sesión iniciada y datos sincronizados":"Sesión iniciada");
- }catch(e){setStatus("cst","err",syncExplain(e));}
+  if(!d||!d.access_token){setStatus(st,"ok","Cuenta creada. Abre el enlace que te hemos enviado por correo para confirmarla y luego pulsa «Entrar».");return false;}
+  setSession(d);await afterLogin();if(px==="c")paintSync();return true;
+ }catch(e){setStatus(st,"err",syncExplain(e));return false;}
 }
+/* Tras entrar (correo o Google): primera vez en este dispositivo, se fusiona con lo que ya hay en la nube */
+async function afterLogin(){
+ SY.rev=null;SY.base=null;saveSY();
+ const u=SY.ses.user;if(!S.photo&&u.avatar){S.photo=u.avatar;save();document.querySelectorAll(".topbar .avatar").forEach(paintAvatar);}
+ const ok=await cloudSync();paintSyncRow();
+ toast(ok?`¡Hola${u.name?", "+u.name.split(" ")[0]:""}! Tus datos están sincronizados`:"Sesión iniciada");
+ if(typeof obAfterLogin==="function")obAfterLogin();
+ return ok;
+}
+
+/* ---- Iniciar sesión con Google (proveedor OAuth de Supabase) ---- */
+var AUTHCFG=null;
+function authConfig(){   // qué proveedores tiene activados el proyecto (el botón de Google solo sale si lo está)
+ if(!sbOn())return Promise.resolve({});
+ if(AUTHCFG)return Promise.resolve(AUTHCFG);
+ return sbRaw("/auth/v1/settings",{auth:false}).then(d=>{AUTHCFG=(d&&d.external)||{};return AUTHCFG;}).catch(()=>({}));
+}
+const inApk=()=>!!(NATIVE&&typeof NATIVE.openAuth==="function");
+function googleLogin(){
+ const back=inApk()?"cinevault://auth":location.origin+location.pathname;
+ const url=SB_URL.replace(/\/$/,"")+"/auth/v1/authorize?provider=google&redirect_to="+encodeURIComponent(back);
+ try{localStorage.setItem("cinevault_authpend",String(Date.now()));}catch(e){}
+ if(inApk()){NATIVE.openAuth(url);toast("Termina de entrar en el navegador y vuelve a Cinevault");return;}
+ if(INAPP){toast("Actualiza la app para entrar con Google");return;}
+ location.href=url;
+}
+/* Supabase vuelve con #access_token=…&refresh_token=… (o #error_description=…) */
+async function finishOAuth(frag){
+ const p=new URLSearchParams(String(frag||"").replace(/^[^#]*#/,""));
+ if(p.get("error")||p.get("error_description")){toast("No se pudo entrar con Google: "+(p.get("error_description")||p.get("error")).replace(/\+/g," "));return false;}
+ const at=p.get("access_token");if(!at)return false;
+ try{
+  const u=await sbRaw("/auth/v1/user",{auth:false,headers:{Authorization:"Bearer "+at}});
+  const md=u.user_metadata||{};
+  SY.ses={access_token:at,refresh_token:p.get("refresh_token"),expires_at:+p.get("expires_at")||Math.floor(Date.now()/1000)+(+p.get("expires_in")||3600),
+   user:{id:u.id,email:u.email,name:md.full_name||md.name||"",avatar:md.avatar_url||md.picture||""}};
+  saveSY();await afterLogin();
+  if($("csheet").classList.contains("open"))paintSync();
+  return true;
+ }catch(e){toast(syncExplain(e));return false;}
+}
+window.__authCallback=u=>{finishOAuth(u);};
+/* En la web: al volver de Google la dirección trae los datos de la sesión tras «#» */
+const OAUTH_HASH=/access_token=|error_description=/.test(location.hash)?location.hash:"";
+if(OAUTH_HASH){try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}}
 async function cloudLogout(){
  try{await sbRaw("/auth/v1/logout",{method:"POST"});}catch(e){}
  SY={};saveSY();syncErr="";paintSync();paintSyncRow();toast("Sesión cerrada. Tus datos siguen en este dispositivo");
@@ -3111,15 +3238,18 @@ function paintSync(){
  const b=$("cbody");delArm=false;
  if(!logged()){
   b.innerHTML=`<h3>Sincronizar</h3><p>Con una cuenta, tus listas, vistos, episodios, valoraciones y ajustes se mantienen iguales en la web, el móvil y el ordenador. Todo sigue funcionando sin conexión.</p>
+   <button class="gbtn" data-google style="display:none">${I.google}<span>Continuar con Google</span></button>
+   <div class="orsep" style="display:none"><span>o con tu correo</span></div>
    <input id="cEmail" type="email" placeholder="Correo" autocomplete="email" autocapitalize="off" spellcheck="false">
    <input id="cPw" type="password" placeholder="Contraseña (mínimo 6 caracteres)" autocomplete="current-password">
    <div class="row"><button class="btn ghost" data-cauth="up">Crear cuenta</button><button class="btn" data-cauth="in">Entrar</button></div>
    <div class="status idle" id="cst"></div>
    <p class="nnote" style="margin:14px 0 0">Al entrar, lo que ya tengas en este dispositivo se junta con lo de tu cuenta: no se pierde nada.</p>`;
-  $("cPw").addEventListener("keydown",e=>{if(e.key==="Enter")cloudAuth("in");});return;
+  $("cPw").addEventListener("keydown",e=>{if(e.key==="Enter")cloudAuth("in");});
+  authConfig().then(c=>{if(c.google)b.querySelectorAll("[data-google],.orsep").forEach(x=>x.style.display="");});return;
  }
  b.innerHTML=`<h3>Sincronizar</h3>
-  <div class="lib-group"><div class="lib-row"><div class="lic">${I.person}</div><div class="lname">${esc(SY.ses.user.email||"")}<span class="lsub" id="cWhen"></span></div></div></div>
+  <div class="lib-group"><div class="lib-row"><div class="lic ${SY.ses.user.avatar?"lcov round":""}">${SY.ses.user.avatar?`<img src="${esc(SY.ses.user.avatar)}" alt="" onerror="this.remove()">`:I.person}</div><div class="lname">${esc(SY.ses.user.name||SY.ses.user.email||"")}${SY.ses.user.name?`<span class="lsub">${esc(SY.ses.user.email||"")}</span>`:""}<span class="lsub" id="cWhen"></span></div></div></div>
   <div class="row"><button class="btn" data-csync>Sincronizar ahora</button></div>
   <div class="status idle" id="cst"></div>
   <hr>
@@ -3131,12 +3261,125 @@ function paintSyncStatus(){const w=$("cWhen");if(w)w.textContent=syncBusy?"Sincr
 $("btnCloud").onclick=()=>{paintSync();openSh("csheet");};
 document.addEventListener("click",e=>{
  const t=e.target;let n;
- if(n=t.closest("[data-cauth]")){cloudAuth(n.dataset.cauth);return;}
+ if(n=t.closest("[data-cauth]")){cloudAuth(n.dataset.cauth,n.dataset.px);return;}
+ if(n=t.closest("[data-google]")){googleLogin();return;}
  if(n=t.closest("[data-csync]")){setStatus("cst","idle","Sincronizando…");cloudSync().then(ok=>{setStatus("cst",ok?"ok":"err",ok?"Todo al día.":syncErr);paintSyncStatus();});return;}
  if(n=t.closest("[data-clogout]")){cloudLogout();return;}
  if(n=t.closest("[data-cdel]")){cloudDelete();return;}
 });
 paintSyncRow();
+
+/* =========================================================================
+   Introducción (primera vez): bienvenida → cuenta → importar → lo que ya
+   has visto → ajustes finales. Se puede volver a ver desde Ajustes.
+   ========================================================================= */
+const OBKEY="cinevault_ob";
+var OB={step:0,email:false,picks:new Set()};
+const OB_STEPS=["hola","cuenta","importar","visto","listo"];
+function obFresh(){return !S.watched.length&&!S.watchlist.length&&!Object.keys(S.eps).length&&!S.lists.length&&!Object.keys(S.ratings).length;}
+function obOpen(step){
+ OB.step=step||0;OB.email=false;
+ try{localStorage.setItem(OBKEY,String(OB.step));}catch(e){}
+ const el=$("onb");el.classList.add("open");document.body.classList.add("obopen");
+ obPaint();
+}
+function obClose(){
+ S.onboarded=true;save();try{localStorage.removeItem(OBKEY);}catch(e){}
+ const el=$("onb");el.classList.add("closing");
+ setTimeout(()=>{el.classList.remove("open","closing");document.body.classList.remove("obopen");el.innerHTML="";},420);
+ refresh();
+}
+/* Fondo: mosaico de carátulas en movimiento lento */
+function obBackdrop(){
+ const ps=[...DATA.trending,...DATA.movies,...DATA.series].map(m=>m.poster).filter(Boolean);
+ const uniq=[...new Set(ps)].slice(0,24);
+ const cols=[0,1,2,3].map(c=>uniq.filter((_,i)=>i%4===c));
+ return uniq.length?`<div class="obbg">${cols.map((c,i)=>`<div class="obcol ${i%2?"rev":""}">${[...c,...c].map(u=>`<img src="${esc(u)}" alt="" onerror="this.remove()">`).join("")}</div>`).join("")}</div>`:`<div class="obbg empty"></div>`;
+}
+function obDots(){return `<div class="obdots">${OB_STEPS.map((_,i)=>`<i class="${i===OB.step?"on":i<OB.step?"done":""}"></i>`).join("")}</div>`;}
+function obPaint(){
+ const el=$("onb"),st=OB_STEPS[OB.step];
+ try{localStorage.setItem(OBKEY,String(OB.step));}catch(e){}
+ let body="";
+ if(st==="hola"){
+  body=`<div class="obhero"><img class="oblogo" src="icon-192.png" alt="" onerror="this.remove()"><h1>Tu cine y tus series,<br>en un solo sitio</h1>
+   <p>Lleva la cuenta de lo que ves, descubre dónde verlo y no te pierdas ni un episodio.</p></div>
+   <div class="obfeat">
+    <div><i class="k-ep">${I.tv}</i><span><b>Sigue tus series</b>Episodio a episodio, con aviso cuando salen nuevos</span></div>
+    <div><i class="k-soon">${I.play}</i><span><b>Sabe dónde verlo</b>Netflix, Prime Video, Disney+, HBO Max y más</span></div>
+    <div><i class="k-watched">${I.shield}</i><span><b>Sin spoilers ni anuncios</b>Gratis, sin anuncios y sin destripes</span></div>
+   </div>
+   <button class="btn obmain" data-obnext>Empezar</button>`;
+ }else if(st==="cuenta"){
+  if(logged()){const u=SY.ses.user;
+   body=`<div class="obhead"><div class="obicon k-watched">${I.check}</div><h2>¡Hola${u.name?", "+esc(u.name.split(" ")[0]):""}!</h2>
+    <p>Has entrado como <b>${esc(u.email||"")}</b>. Tu biblioteca se guardará en la nube y estará igual en todos tus dispositivos.</p></div>
+    <button class="btn obmain" data-obnext>Continuar</button>`;
+  }else if(!sbOn()){OB.step++;return obPaint();}
+  else{
+   body=`<div class="obhead"><div class="obicon k-soon">${I.cloud}</div><h2>Guarda tu biblioteca</h2>
+    <p>Con una cuenta tus listas, episodios y valoraciones se sincronizan entre el móvil, la web y el ordenador. Si cambias de móvil, no pierdes nada.</p></div>
+    <div class="obacts">
+     <button class="gbtn" data-google style="display:none">${I.google}<span>Continuar con Google</span></button>
+     ${OB.email?`<div class="obform"><input id="oEmail" type="email" placeholder="Correo" autocomplete="email" autocapitalize="off" spellcheck="false">
+      <input id="oPw" type="password" placeholder="Contraseña (mínimo 6 caracteres)" autocomplete="current-password">
+      <div class="row"><button class="btn ghost" data-cauth="up" data-px="o">Crear cuenta</button><button class="btn" data-cauth="in" data-px="o">Entrar</button></div>
+      <div class="status idle" id="ost"></div></div>`
+     :`<button class="btn ghost obmail" data-obemail>${I.mail}<span>Continuar con correo</span></button>`}
+     <button class="linkbtn obskip" data-obnext>Ahora no, usar solo en este dispositivo</button>
+    </div>`;
+   authConfig().then(c=>{if(c.google&&OB_STEPS[OB.step]==="cuenta")el.querySelectorAll("[data-google]").forEach(x=>x.style.display="");});
+  }
+ }else if(st==="importar"){
+  const apps=["Letterboxd","IMDb","TV Time","Trakt","Simkl","SeriesGuide","Moviebase"];
+  body=`<div class="obhead"><div class="obicon k-season">${I.data}</div><h2>¿Vienes de otra app?</h2>
+   <p>Trae tu historial en un momento: exporta tus datos desde la otra app y elige aquí el archivo (.csv, .zip o .json). Antes de añadir nada verás un resumen.</p></div>
+   <div class="obapps">${apps.map(a=>`<span>${a}</span>`).join("")}</div>
+   <div class="obacts"><button class="btn obmain" data-obimport>Importar mis datos</button>
+    <button class="linkbtn obskip" data-obnext>Empiezo de cero</button></div>`;
+ }else if(st==="visto"){
+  const pool=[...DATA.trending,...DATA.series,...DATA.movies].filter((m,i,a)=>m.poster&&a.findIndex(x=>x.key===m.key)===i).slice(0,18);
+  if(!pool.length){OB.step++;return obPaint();}
+  const n=OB.picks.size;
+  body=`<div class="obhead tight"><h2>¿Qué has visto ya?</h2><p>Toca las que hayas visto. Así «Para ti» te recomienda mejor desde el primer día.</p></div>
+   <div class="obgrid">${pool.map((m,i)=>`<div class="obpk ${OB.picks.has(m.key)||has(S.watched,m.key)?"on":""}" data-obpick="${m.key}" style="--i:${i}">${pph(m)}${img(m.poster)}<i>${I.check}</i><span>${esc(m.title)}</span></div>`).join("")}</div>
+   <div class="obbar"><button class="btn obmain" data-obnext>${n?`Continuar · ${n} vista${n>1?"s":""}`:"Continuar"}</button></div>`;
+ }else{
+  const nat=NATIVE&&typeof NATIVE.setEnabled==="function",non=nat&&(()=>{try{return natState().enabled;}catch(e){return false;}})();
+  body=`<div class="obhead"><div class="obicon k-rated">${I.spark}</div><h2>Últimos detalles</h2><p>Puedes cambiarlos cuando quieras en Ajustes.</p></div>
+   <div class="lib-group obset">
+    <div class="lib-row" data-obspoil><div class="lic">${I.shield}</div><div class="lname">Escudo anti-spoilers<span class="lsub">Difumina los títulos de episodios que no has visto</span></div><div class="tgl ${S.prefs.spoil?"on":""}"><i></i></div></div>
+    <div class="lib-row" data-obpoll><div class="lic">${I.spark}</div><div class="lname">Valorar cada episodio<span class="lsub">Reacción rápida y MVP al marcarlo</span></div><div class="tgl ${S.prefs.epPoll?"on":""}"><i></i></div></div>
+    ${nat?`<div class="lib-row" data-obnotif><div class="lic">${I.bell}</div><div class="lname">Notificaciones<span class="lsub">Nuevos episodios y estrenos de lo que sigues</span></div><div class="tgl ${non?"on":""}"><i></i></div></div>`:""}
+   </div>
+   <button class="btn obmain" data-obdone>Empezar a usar Cinevault</button>`;
+ }
+ el.innerHTML=obBackdrop()+`<div class="obshade"></div><div class="obcard st-${st}">${OB.step>0?`<button class="obback" data-obback aria-label="Atrás">${I.back}</button>`:""}${obDots()}<div class="obbody">${body}</div></div>`;
+ animateIn(el.querySelector(".obbody"));
+}
+/* Tras entrar con Google o correo durante la introducción */
+function obAfterLogin(){if($("onb").classList.contains("open")&&OB_STEPS[OB.step]==="cuenta")obPaint();}
+function obSavePicks(){
+ OB.picks.forEach(k=>{if(!has(S.watched,k)){remember(k);S.watched.push(k);const i=S.watchlist.indexOf(k);if(i>=0)S.watchlist.splice(i,1);logAct(k,"watched");}});
+ OB.picks.clear();save();
+}
+document.addEventListener("click",e=>{
+ const t=e.target;if(!t.closest("#onb"))return;let n;
+ if(n=t.closest("[data-obnext]")){if(OB_STEPS[OB.step]==="visto")obSavePicks();OB.step=Math.min(OB.step+1,OB_STEPS.length-1);OB.email=false;obPaint();return;}
+ if(n=t.closest("[data-obback]")){OB.step=Math.max(0,OB.step-1);OB.email=false;obPaint();return;}
+ if(n=t.closest("[data-obemail]")){OB.email=true;obPaint();setTimeout(()=>{const i=$("oEmail");if(i)i.focus();},350);return;}
+ if(n=t.closest("[data-obimport]")){openData();setTimeout(()=>$("xFile").click(),50);return;}
+ if(n=t.closest("[data-obpick]")){const k=n.dataset.obpick;if(has(S.watched,k))return;OB.picks.has(k)?OB.picks.delete(k):OB.picks.add(k);n.classList.toggle("on",OB.picks.has(k));
+  const b=$("onb").querySelector(".obbar .btn"),c=OB.picks.size;if(b)b.textContent=c?`Continuar · ${c} vista${c>1?"s":""}`:"Continuar";return;}
+ if(n=t.closest("[data-obspoil]")){S.prefs.spoil=!S.prefs.spoil;save();n.querySelector(".tgl").classList.toggle("on",S.prefs.spoil);return;}
+ if(n=t.closest("[data-obpoll]")){S.prefs.epPoll=!S.prefs.epPoll;save();n.querySelector(".tgl").classList.toggle("on",S.prefs.epPoll);return;}
+ if(n=t.closest("[data-obnotif]")){const on=!natState().enabled;S.notifAsked=true;save();syncNative();try{NATIVE.setEnabled(on);}catch(err){}n.querySelector(".tgl").classList.toggle("on",on);return;}
+ if(n=t.closest("[data-obdone]")){obClose();toast("¡Todo listo! Busca una serie o película para empezar");return;}
+});
+$("btnIntro").onclick=()=>{closeSheets();setTimeout(()=>obOpen(0),300);};
+/* Al terminar de importar durante la introducción, se pasa al siguiente paso */
+const _applyImport=applyImport;
+applyImport=function(){_applyImport();if($("onb").classList.contains("open")&&OB_STEPS[OB.step]==="importar"){OB.step++;obPaint();}};
 
 /* ---- Widget del APK: próximos episodios ---- */
 let wLast="";
@@ -3217,6 +3460,11 @@ if(NATIVE){
 
 /* Botón «atrás» de Android (lo llama el APK) */
 window.__back=function(){
+ if($("onb").classList.contains("open")){
+  if(document.querySelector(".sheet.open")){closeSheets();return true;}
+  if(OB.step>0){OB.step--;OB.email=false;obPaint();return true;}
+  return false;
+ }
  if(document.querySelector(".sheet.open")){closeSheets();return true;}
  if(openKey){closeDetail();return true;}
  if(cur==="library"&&libList){libList=null;renderLibrary();return true;}
@@ -3227,7 +3475,7 @@ window.__back=function(){
 
 /* En la web: el botón «atrás» del móvil/navegador (y Esc) hace lo mismo que en el APK */
 if(!FRAMED){
- const canBack=()=>!!(document.querySelector(".sheet.open")||openKey||(cur==="library"&&libList)||(cur==="home"&&exploring())||cur!=="home");
+ const canBack=()=>!!(document.querySelector(".sheet.open")||($("onb").classList.contains("open")&&OB.step>0)||openKey||(cur==="library"&&libList)||(cur==="home"&&exploring())||cur!=="home");
  let armed=false,skip=false;
  const sync=()=>{
   if(canBack()){if(!armed){history.pushState({cv:1},"");armed=true;}}
@@ -3245,9 +3493,12 @@ if(!FRAMED){
  renderHome(true);try{await loadRemote();}catch(e){goOff(e);}
  if(MODE==="live")await preloadAll([DATA.trending[0]&&DATA.trending[0].backdrop,...DATA.trending.map(m=>m.poster),...DATA.movies.map(m=>m.poster),...DATA.series.map(m=>m.poster)],3000);
  renderHome();animateIn($("view-home"));paintNewsBadge();
- if(logged())cloudSync();
+ const obAt=(()=>{try{const v=localStorage.getItem(OBKEY);return v==null?null:+v;}catch(e){return null;}})();
+ if(!S.onboarded&&!obFresh()){S.onboarded=true;save();}           // quien ya usaba la app no ve la introducción
+ if(!S.onboarded)obOpen(obAt!=null?obAt:0);
+ if(OAUTH_HASH)finishOAuth(OAUTH_HASH);else if(logged())cloudSync();
  if(NATIVE&&natState().crash)setTimeout(()=>toast("La app se cerró por un fallo. Tienes el detalle en Ajustes"),1200);
- if(NATIVE){syncNative();if(!S.notifAsked){S.notifAsked=true;save();setTimeout(()=>{try{NATIVE.setEnabled(true);}catch(e){}},2500);}}   // la primera vez pide permiso y las activa
+ if(NATIVE){syncNative();if(!S.notifAsked&&(S.onboarded||!obFresh())){S.notifAsked=true;save();setTimeout(()=>{try{NATIVE.setEnabled(true);}catch(e){}},2500);}}   // la primera vez pide permiso y las activa
  setTimeout(()=>checkNews().then(c=>{if(c)toast(`${c} novedad${c>1?"es":""} de lo que sigues`);if(cur==="activity")renderActivity();}),1500);
 })();
 
