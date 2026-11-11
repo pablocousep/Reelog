@@ -731,6 +731,59 @@
   .imiss{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
   .imiss span{font-size:11.5px;color:var(--text-dim);background:rgba(255,255,255,.06);border-radius:10px;padding:4px 8px}
   .isticky{position:sticky;bottom:-28px;padding:12px 0 6px;margin-top:6px;background:linear-gradient(180deg,rgba(28,28,31,0),rgba(28,28,31,.95) 30%)}
+  /* ---------- Actividad (rediseño) ---------- */
+  .k-ep{--k:#ff453a}.k-today{--k:#ff9f0a}.k-soon{--k:#0a84ff}.k-season{--k:#bf5af2}.k-saga{--k:#64d2ff}.k-off{--k:#8e8e93}.k-info{--k:#8e8e93}
+  .k-watched{--k:#30d158}.k-rated{--k:#f5c518}.k-fav{--k:#ff375f}.k-added{--k:#0a84ff}.k-list{--k:#bf5af2}
+  .pillbtn.sm{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:13px;padding:7px 13px}
+  .pillbtn.sm svg{width:14px;height:14px}
+  .nwhero{margin:0 16px 6px;border-radius:24px;overflow:hidden;position:relative;aspect-ratio:16/9;display:flex;align-items:flex-end;cursor:pointer;transition:transform .25s var(--smooth)}
+  .nwhero:active{transform:scale(.98)}
+  .nwhero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s}
+  .nwhero img.ld{opacity:1}
+  .nwhero .scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 25%,rgba(0,0,0,.88))}
+  .nwhb{position:relative;z-index:2;padding:16px 18px 16px}
+  .nwht{font-size:19px;font-weight:600;line-height:1.3;color:#e5e5ea;margin:8px 0 4px;letter-spacing:-.2px}
+  .nwht b,.nwt b{color:#fff;font-weight:800}
+  .nwhm{font-size:12.5px;color:#c7c7cc}
+  .nwk{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--k)}
+  .nwk svg{width:13px;height:13px}
+  .nwk.solid{background:var(--k);color:#000;padding:5px 10px;border-radius:12px}
+  .nwk.solid.k-today,.nwk.solid.k-saga,.nwk.solid.k-off,.nwk.solid.k-info{color:#000}
+  .nwk.solid.k-ep,.nwk.solid.k-soon,.nwk.solid.k-season{color:#fff}
+  .nwlist{display:flex;flex-direction:column;gap:10px;padding:0 16px}
+  .nw{display:flex;gap:13px;align-items:center;padding:10px 14px 10px 10px;border-radius:22px;cursor:pointer;position:relative;
+    background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.09);transition:transform .2s var(--smooth)}
+  .nw:active{transform:scale(.98)}
+  .nw.unread{background:linear-gradient(90deg,rgba(255,69,58,.10),rgba(255,255,255,.055) 55%);border-color:rgba(255,69,58,.35)}
+  .nw.unread::after{content:"";position:absolute;top:12px;right:12px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+  .nwp.aposter{width:56px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+  .nwb{flex:1;min-width:0}
+  .nwt{font-size:14.5px;line-height:1.38;color:#c7c7cc;margin:4px 0 6px}
+  .nwm{display:flex;gap:10px;align-items:center;font-size:12px;color:var(--text-faint)}
+  .nwd{display:inline-flex;align-items:center;gap:5px;color:#fff;background:rgba(255,255,255,.1);border-radius:9px;padding:3px 8px;font-weight:600}
+  .nwd svg{width:12px;height:12px}
+  .enter .nw,.enter .wk,.enter .nwhero{animation:rise .55s var(--smooth) both;animation-delay:calc(min(var(--i,0),12)*42ms)}
+  .wkrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 16px 4px}
+  .wk{border-radius:20px;padding:12px 6px 11px;text-align:center;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.09)}
+  .wk i{width:30px;height:30px;border-radius:50%;margin:0 auto 7px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--k) 22%,transparent);color:var(--k)}
+  .wk i svg{width:16px;height:16px}
+  .wk b{display:block;font-size:21px;font-weight:800;line-height:1}
+  .wk span{display:block;font-size:11px;color:var(--text-dim);margin-top:4px}
+  .act.a2{padding:10px 16px 10px 14px;gap:14px}
+  .act.a2 + .act.a2::before{left:74px}
+  .a2 .aposter{width:44px;overflow:visible}
+  .a2 .aposter img,.a2 .aposter .pph{border-radius:8px}
+  .a2 .aposter > img{border-radius:8px}
+  .a2i{position:absolute;right:-7px;bottom:-5px;width:22px;height:22px;border-radius:50%;background:var(--k);color:#000;display:flex;align-items:center;justify-content:center;z-index:3;box-shadow:0 0 0 2.5px #111}
+  .a2i svg{width:12px;height:12px}
+  .a2i.k-ep,.a2i.k-added,.a2i.k-list,.a2i.k-fav{color:#fff}
+  .a2b{flex:1;min-width:0}
+  .a2b b{display:block;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .a2b span{display:block;font-size:13px;color:var(--text-dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .a2s{font-style:normal;color:var(--star);letter-spacing:1px}
+  .a2t{font-size:12px;color:var(--text-faint);white-space:nowrap;align-self:flex-start;margin-top:4px}
+  #actBody .lib-group{margin-bottom:6px}
+  @media (min-width:700px){.nwlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}.nwhero{aspect-ratio:auto;height:clamp(240px,36vh,380px)}}
 </style>
 </head>
 <body>
@@ -1665,23 +1718,66 @@ function setFilter(f,v){
 
 /* ---- ACTIVIDAD ---- */
 let actTab="news";
-function newsHTML(){
- const rows=NW.items.map((x,i)=>{const m=item(x.k);
-  return `<div class="act news ${x.read?"":"unread"}" ${m?`data-open="${x.k}"`:""} style="--i:${i}">
-   ${m?`<div class="aposter">${pph(m)}${img(m.poster)}</div>`:`<div class="aposter"></div>`}
-   <div class="atext">${esc(S.prefs.spoil?x.text.replace(/ «[^»]*»/g,""):x.text)}<div class="nwhen">${ago(x.t)}</div></div></div>`;}).join("");
- return `<div class="subhead"><span>De lo que sigues</span><button class="linkbtn" data-newscheck style="padding:0">Buscar ahora</button></div>
-  ${rows?`<div class="lib-group">${rows}</div>`:empty(I.bell,"Aquí verás nuevos episodios y temporadas, fechas de estreno,<br>cambios de estado y secuelas de lo que sigues.")}`;
+/* Tipo de cada novedad (sale del id con que se guardó): etiqueta, color e icono */
+const FRESH=new Set();   // novedades que estaban sin leer al abrir la pestaña: siguen resaltadas en esta sesión
+const isNew=x=>!x.read||FRESH.has(x.id);
+function newsKind(x){
+ const id=x.id||"",sub=id.slice(id.indexOf(":")+1);
+ if(id.startsWith("col:"))return ["saga","Saga",I.folder];
+ if(/^ep\d/.test(sub))return ["ep","Nuevo episodio",I.tv];
+ if(/^today/.test(sub))return ["today","Se emite hoy",I.play];
+ if(/^ne\d/.test(sub))return ["soon","Próximo episodio",I.cal];
+ if(/^s\d/.test(sub))return ["season","Nueva temporada",I.spark];
+ if(/^rd/.test(sub))return ["soon","Estreno",I.cal];
+ if(sub==="rel")return ["ep","Ya disponible",I.clap];
+ if(sub==="cancel")return ["off","Cancelada",I.x];
+ return ["info","Novedad",I.bell];
 }
+/* El título de la serie o película en blanco y negrita dentro de la frase */
+function hlTitle(text,title){const t=esc(text);if(!title)return t;const e=esc(title),i=t.indexOf(e);return i<0?t:t.slice(0,i)+`<b>${e}</b>`+t.slice(i+e.length);}
+const longDate=d=>cap(new Date(d+"T12:00:00").toLocaleDateString("es-ES",{weekday:"short",day:"numeric",month:"short"}).replace(/\./g,""));
+function dayLabel(t){
+ const d=iso(new Date(t));if(d===TODAY)return "Hoy";if(d===plusDays(-1))return "Ayer";
+ return cap(new Date(t).toLocaleDateString("es-ES",Date.now()-t<6*864e5?{weekday:"long"}:{day:"numeric",month:"long"}));
+}
+function newsHTML(){
+ const head=`<div class="subhead"><span>De lo que sigues</span><button class="pillbtn sm" data-newscheck>${I.search}Buscar ahora</button></div>`;
+ if(!NW.items.length)return head+empty(I.bell,"Aquí verás nuevos episodios y temporadas, fechas de estreno,<br>cambios de estado y secuelas de lo que sigues.");
+ const txt=x=>S.prefs.spoil?x.text.replace(/ «[^»]*»/g,""):x.text;
+ const card=(x,i)=>{const m=item(x.k),[kc,kl,ki]=newsKind(x),fut=x.when&&x.when>=TODAY;
+  return `<div class="nw ${isNew(x)?"unread":""}" ${m?`data-open="${x.k}"`:""} style="--i:${i}">
+   <div class="aposter nwp">${m?pph(m)+img(m.poster):""}</div>
+   <div class="nwb"><div class="nwk k-${kc}">${ki}<span>${kl}</span></div>
+    <div class="nwt">${hlTitle(txt(x),m&&m.title)}</div>
+    <div class="nwm">${fut?`<span class="nwd">${I.cal}${x.when===TODAY?"Hoy":esc(longDate(x.when))}</span>`:""}<span>${ago(x.t)}</span></div></div></div>`;};
+ /* La más reciente sin leer, en grande con su imagen de fondo */
+ const f=NW.items.find(x=>isNew(x)&&item(x.k)&&item(x.k).backdrop),rest=NW.items.filter(x=>x!==f);
+ let h=head;
+ if(f){const m=item(f.k),[kc,kl,ki]=newsKind(f);
+  h+=`<div class="nwhero" data-open="${f.k}" style="background:${grad(f.k)}">${img(m.backdrop)}<div class="scrim"></div>
+   <div class="nwhb"><div class="nwk k-${kc} solid">${ki}<span>${kl}</span></div><div class="nwht">${hlTitle(txt(f),m.title)}</div><div class="nwhm">${ago(f.t)}</div></div></div>`;}
+ const groups=[["Hoy",x=>iso(new Date(x.t))===TODAY],["Esta semana",x=>Date.now()-x.t<7*864e5],["Antes",()=>true]],used=new Set();
+ let i=0;
+ groups.forEach(([t,fn])=>{const l=rest.filter(x=>!used.has(x)&&fn(x));l.forEach(x=>used.add(x));
+  if(l.length)h+=`<div class="ghead">${t}</div><div class="nwlist">${l.map(x=>card(x,i++)).join("")}</div>`;});
+ return h;
+}
+const VERB={ep:["ep","Viste",I.tv],watched:["watched","Vista",I.checks],rated:["rated","Puntuada",I.star],fav:["fav","Favorita",I.heartF],added:["added","Añadida a pendientes",I.bookmark],list:["list","Añadida a una lista",I.list],col:["list","Añadida a tu colección",I.folder]};
 function mineHTML(){
- const verb={added:"Añadiste a pendientes",watched:"Marcaste como vista",rated:"Puntuaste",fav:"Marcaste como favorita",col:"Añadiste a tu colección"};
- const rows=S.activity.map((a,i)=>{const m=item(a.k);if(!m)return"";
-  const txt=a.verb==="ep"?`Viste ${esc(a.x)} de`:a.verb==="list"?`Añadiste a «${esc(a.x)}»`:(verb[a.verb]||"Actualizaste");
-  return `<div class="act" data-open="${m.key}" style="--i:${i}">
-   <div class="aposter">${pph(m)}${img(m.poster)}</div>
-   <div class="atext"><span>${txt}</span> <b>${esc(m.title)}</b></div>
-   ${a.verb==="rated"&&S.ratings[m.key]?`<div class="abadge">★ ${S.ratings[m.key]}</div>`:""}</div>`;}).join("");
- return rows?`<div class="lib-group">${rows}</div>`:empty(I.bell,"Aún no hay actividad.<br>Añade, puntúa o marca títulos como vistos<br>y aparecerán aquí.");
+ const acts=S.activity.filter(a=>item(a.k));
+ if(!acts.length)return empty(I.bell,"Aún no hay actividad.<br>Añade, puntúa o marca títulos como vistos<br>y aparecerán aquí.");
+ /* Resumen de los últimos 7 días */
+ const wk=acts.filter(a=>Date.now()-a.t<7*864e5),c=v=>wk.filter(a=>a.verb===v).length;
+ const tile=(n,l,ic,cl)=>`<div class="wk k-${cl}"><i>${ic}</i><b>${n}</b><span>${l}</span></div>`;
+ let h=`<div class="ghead">Últimos 7 días</div><div class="wkrow">${tile(c("ep"),c("ep")===1?"episodio":"episodios",I.tv,"ep")}${tile(c("watched"),c("watched")===1?"vista":"vistas",I.checks,"watched")}${tile(c("rated"),c("rated")===1?"valorada":"valoradas",I.star,"rated")}${tile(c("added")+c("fav")+c("list"),"guardadas",I.bookmark,"added")}</div>`;
+ const days=[];acts.forEach(a=>{const l=dayLabel(a.t),g=days.find(d=>d.l===l);g?g.a.push(a):days.push({l,a:[a]});});
+ let i=0;
+ days.forEach(d=>{h+=`<div class="ghead">${esc(d.l)}</div><div class="lib-group">${d.a.map(a=>{const m=item(a.k),[vc,vl,vi]=VERB[a.verb]||["list","Actualizada",I.list];
+  const what=a.verb==="ep"?`Viste ${esc(a.x)}`:a.verb==="list"?`Añadida a «${esc(a.x)}»`:a.verb==="rated"&&S.ratings[a.k]?`Puntuada <em class="a2s">${"★".repeat(S.ratings[a.k])}</em>`:vl;
+  const hr=new Date(a.t).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
+  return `<div class="act a2" data-open="${m.key}" style="--i:${i++}"><div class="aposter">${pph(m)}${img(m.poster)}<i class="a2i k-${vc}">${vi}</i></div>
+   <div class="a2b"><b>${esc(m.title)}</b><span>${what}</span></div><div class="a2t">${Date.now()-a.t<864e5?ago(a.t):hr}</div></div>`;}).join("")}</div>`;});
+ return h;
 }
 function renderActivity(){
  const u=unreadNews();
@@ -1690,7 +1786,7 @@ function renderActivity(){
   <button class="${actTab==="news"?"active":""}" data-atab="news">Novedades${u?` · ${u}`:""}</button>
   <button class="${actTab==="mine"?"active":""}" data-atab="mine">Tu actividad</button></div>
  <div id="actBody">${actTab==="news"?newsHTML():mineHTML()}</div>`;
- if(actTab==="news"&&u){NW.items.forEach(x=>x.read=true);saveNW();setTimeout(paintNewsBadge,500);}
+ if(actTab==="news"&&u){NW.items.forEach(x=>{if(!x.read)FRESH.add(x.id);x.read=true;});saveNW();setTimeout(paintNewsBadge,500);}
 }
 
 /* ---- BIBLIOTECA ---- */
