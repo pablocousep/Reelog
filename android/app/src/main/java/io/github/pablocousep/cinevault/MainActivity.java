@@ -1,12 +1,16 @@
 package io.github.pablocousep.cinevault;
 
 import android.app.Activity;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
 import android.provider.Settings;
 import android.view.View;
 import android.view.Window;
@@ -21,6 +25,10 @@ import android.webkit.WebViewClient;
 
 import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+
 /** Envoltorio: muestra la app web (incluida en assets) a pantalla completa y le da notificaciones del sistema. */
 public class MainActivity extends Activity {
 
@@ -32,6 +40,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private boolean pageReady = false;
     private String pendingOpen = null;
+    private boolean pendingSearch = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -149,6 +158,11 @@ public class MainActivity extends Activity {
 
     /** Al tocar una notificación: abre la ficha de ese título. */
     private void handleIntent(Intent i) {
+        if (i != null && i.hasExtra("search")) {   // botón «Buscar» del widget
+            i.removeExtra("search");
+            pendingSearch = true;
+            deliverOpen();
+        }
         if (i != null && i.hasExtra("open")) {
             pendingOpen = i.getStringExtra("open");
             i.removeExtra("open");
@@ -157,7 +171,14 @@ public class MainActivity extends Activity {
     }
 
     private void deliverOpen() {
-        if (!pageReady || pendingOpen == null) {
+        if (!pageReady) {
+            return;
+        }
+        if (pendingSearch) {
+            pendingSearch = false;
+            web.evaluateJavascript("window.__search&&window.__search()", null);
+        }
+        if (pendingOpen == null) {
             return;
         }
         String k = pendingOpen.replaceAll("[^a-z0-9]", "");
@@ -270,6 +291,60 @@ public class MainActivity extends Activity {
                     }).start();
                 }
             });
+        }
+
+        /** Próximos episodios para el widget de la pantalla de inicio. */
+        @JavascriptInterface
+        public void widget(String json) {
+            Notifier.prefs(MainActivity.this).edit().putString("widget", json).apply();
+            try {
+                NextWidget.refresh(getApplicationContext());
+            } catch (Throwable e) {
+                Notifier.error(getApplicationContext(), e);
+            }
+        }
+
+        /**
+         * Guarda un archivo (copia de datos, imagen de una tier list) en Descargas o Imágenes, carpeta Cinevault.
+         * Devuelve dónde se ha guardado o "error: …".
+         */
+        @JavascriptInterface
+        public String saveFile(String base64, String name, String mime) {
+            try {
+                byte[] data = Base64.decode(base64, Base64.DEFAULT);
+                String safe = name == null ? "cinevault" : name.replaceAll("[^A-Za-z0-9._-]", "_");
+                boolean image = mime != null && mime.startsWith("image/");
+                if (Build.VERSION.SDK_INT >= 29) {
+                    String dir = (image ? Environment.DIRECTORY_PICTURES : Environment.DIRECTORY_DOWNLOADS) + "/Cinevault";
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.MediaColumns.DISPLAY_NAME, safe);
+                    v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+                    v.put(MediaStore.MediaColumns.RELATIVE_PATH, dir);
+                    Uri coll = image ? MediaStore.Images.Media.EXTERNAL_CONTENT_URI : MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+                    Uri uri = getContentResolver().insert(coll, v);
+                    if (uri == null) {
+                        return "error: no se pudo crear el archivo";
+                    }
+                    try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                        if (os == null) {
+                            return "error: no se pudo escribir";
+                        }
+                        os.write(data);
+                    }
+                    return (image ? "Imágenes" : "Descargas") + "/Cinevault";
+                }
+                File dir = getExternalFilesDir(image ? Environment.DIRECTORY_PICTURES : Environment.DIRECTORY_DOWNLOADS);
+                if (dir == null) {
+                    dir = getFilesDir();
+                }
+                File f = new File(dir, safe);
+                try (FileOutputStream os = new FileOutputStream(f)) {
+                    os.write(data);
+                }
+                return f.getAbsolutePath();
+            } catch (Throwable e) {
+                return "error: " + e.getMessage();
+            }
         }
 
         /** Abre los ajustes de notificaciones de Android para esta app. */

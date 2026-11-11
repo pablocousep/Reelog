@@ -27,6 +27,19 @@
             </intent-filter>
         </activity>
 
+        <!-- Widget: próximos episodios y acceso rápido a la búsqueda -->
+        <receiver
+            android:name=".NextWidget"
+            android:exported="true"
+            android:label="Cinevault · A continuación">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_next_info" />
+        </receiver>
+
         <!-- Comprueba en segundo plano si lo que sigues tiene novedades -->
         <service
             android:name=".CheckService"

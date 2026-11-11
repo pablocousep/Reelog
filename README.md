@@ -7,6 +7,20 @@ App para llevar el seguimiento de películas y series: pendientes, vistas (con f
 
 Proyecto personal y no comercial.
 
+## Qué incluye (todo gratis y sin anuncios)
+
+- **Importar desde otras apps** (Ajustes → Exportar / importar datos → *Traer desde otra app*): Letterboxd (.zip o .csv), IMDb (valoraciones, watchlist y listas), TV Time (exportación de datos), Trakt (.json), Simkl, SeriesGuide, Moviebase u otra hoja CSV con título/año o ids de TMDB, IMDb o TVDB. Antes de añadir nada se muestra la lista de coincidencias para revisarla; no borra lo que ya tienes.
+- **Escudo anti-spoilers**: los títulos de los episodios que no has visto aparecen difuminados (y las novedades no dicen cómo se llaman). Se desactiva en Ajustes o con «Mostrar» en cada serie.
+- **Inicio a tu gusto**: reordena (arrastrando) y oculta los bloques de Inicio en Ajustes → Personalizar Inicio. Incluye el bloque «Para ti», con recomendaciones a partir de lo que ves y valoras.
+- **Viendo ahora (check-in)**: en la ficha, «Viendo ahora» abre una barra con cuenta atrás, hora a la que acaba, pausa y ✓ para marcarlo como visto (película o siguiente episodio).
+- **Listas**: orden manual arrastrando, **tier lists** (S/A/B/C/D, arrastrar o tocar y elegir fila) con exportación a imagen PNG, y portada personalizada (una carátula o una foto propia).
+- **Dónde ver**: plataformas en España en cada ficha y filtros de Explorar por plataforma y duración máxima, combinables con género, año y nota.
+- **Valorar cada episodio**: al marcar un episodio, reacción rápida y MVP (personaje) del episodio; se ven en la lista de episodios y en Estadísticas.
+- **Estadísticas**: horas y días vistos, actividad de los últimos 12 meses, reparto de tus puntuaciones, géneros y tus MVP.
+- **APK**: widget «A continuación» con el siguiente episodio de tus series y botón de búsqueda; la copia de datos y las tier lists se guardan en Descargas / Imágenes (carpeta Cinevault).
+
+Sincronizar con Trakt.tv necesitaría registrar la app en Trakt (OAuth con client id/secret) y un servidor que guarde el secreto; por ahora Trakt se puede traer importando su exportación .json.
+
 ## Estructura
 
 ```
@@ -18,8 +32,10 @@ icon-*.png               Iconos
 android/                 Proyecto de Android Studio (Java, sin librerías externas)
   app/src/main/java/io/github/pablocousep/cinevault/
     MainActivity.java    WebView a pantalla completa, botón atrás, selector de archivos
-                         y puente JavaScript ↔ Android (window.CinevaultNative)
+                         y puente JavaScript ↔ Android (window.CinevaultNative): notificaciones,
+                         widget y guardar archivos en Descargas / Imágenes
     Notifier.java        Comprueba en TMDB lo que sigues y muestra las notificaciones
+    NextWidget.java      Widget de la pantalla de inicio: siguiente episodio y búsqueda
     CheckService.java    Tarea periódica del sistema (JobScheduler), cada ~4 horas
   app/cinevault.keystore Clave de firma compartida (misma firma en todas las versiones)
 .github/workflows/       Compila el APK en GitHub Actions y lo publica en Releases
