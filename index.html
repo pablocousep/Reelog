@@ -681,6 +681,8 @@
     body.hasnow .toast{bottom:110px}
   }
   .lsub.err{color:#ff6961}
+  .sheet.dragging-down,.overlay.dragging-down{will-change:transform}
+  .sheet .grab{cursor:grab;padding:8px 0;margin-top:-8px;margin-bottom:8px;background-clip:content-box;height:21px}
   .lic.lcov.round{border-radius:50%}
   /* Dónde ver */
   .pgrp{display:flex;align-items:center;gap:12px;margin:4px 0 10px}
@@ -3417,6 +3419,52 @@ document.addEventListener("click",e=>{
  if(n=t.closest("[data-impgo]")){applyImport();return;}
 });
 paintNow();
+
+/* ---- Deslizar hacia abajo para cerrar: hojas (Ajustes, Sincronizar, filtros…) y la ficha ---- */
+(function(){
+ const bottomSheets=()=>!matchMedia("(min-width:700px)").matches;   // en pantallas anchas son ventanas centradas
+ let d=null;
+ document.addEventListener("touchstart",e=>{
+  if(e.touches.length!==1||!bottomSheets()){d=null;return;}
+  const t=e.target,sh=t.closest(".sheet.open"),ov=!sh&&t.closest("#overlay.open");
+  const el=sh||ov;if(!el||closing)return;
+  if(t.closest(".grip,.tcard,.rail,.covers,.mvps,.seasons,input,textarea"))return;   // asas, carruseles y campos de texto van a lo suyo
+  const p=e.touches[0];d={el,sheet:!!sh,x0:p.clientX,y0:p.clientY,on:false,dy:0,t:0,ly:p.clientY,lt:Date.now(),v:0};
+ },{passive:true});
+ document.addEventListener("touchmove",e=>{
+  if(!d)return;const p=e.touches[0],dx=p.clientX-d.x0,dy=p.clientY-d.y0;
+  if(!d.on){
+   if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)){d=null;return;}   // gesto horizontal
+   if(dy<10)return;
+   if(d.el.scrollTop>0){d=null;return;}                           // primero se desplaza el contenido hasta arriba
+   d.on=true;d.y0=p.clientY;d.el.style.transition="none";d.el.classList.add("dragging-down");
+  }
+  const y=Math.max(0,p.clientY-d.y0),now=Date.now();
+  if(e.cancelable)e.preventDefault();
+  d.v=(p.clientY-d.ly)/Math.max(1,now-d.lt);d.ly=p.clientY;d.lt=now;d.dy=y;
+  d.el.style.transform=`translateY(${y}px)`;
+  if(d.sheet)$("shade").style.opacity=String(Math.max(0,1-y/Math.max(240,d.el.offsetHeight)));
+ },{passive:false});
+ const end=()=>{
+  if(!d)return;const {el,sheet,on,dy,v}=d;d=null;if(!on)return;
+  el.classList.remove("dragging-down");
+  const h=el.offsetHeight||innerHeight,go=dy>Math.min(150,h*.28)||(dy>30&&v>.5);
+  if(sheet){
+   el.style.transition="";$("shade").style.opacity="";
+   el.style.transform="";
+   if(go){closeSheets();document.dispatchEvent(new Event("change"));}   // «change» actualiza el historial del botón atrás en la web
+  }else if(go){
+   /* ficha: termina de bajar y se cierra */
+   const a=el.animate([{transform:`translateY(${dy}px)`},{transform:"translateY(100%)"}],{duration:260,easing:"cubic-bezier(.4,0,1,1)",fill:"forwards"});
+   a.onfinish=()=>{const k=openKey;el.style.transform="";el.style.transition="";el.style.visibility="hidden";
+    openKey=null;el.classList.remove("open");a.cancel();setTimeout(()=>el.style.visibility="",50);hideSnack();if(dirty){dirty=false;refresh();}document.dispatchEvent(new Event("change"));};
+  }else{
+   el.style.transition="transform .35s cubic-bezier(.22,1,.36,1)";el.style.transform="";
+   setTimeout(()=>{el.style.transition="";},360);
+  }
+ };
+ document.addEventListener("touchend",end);document.addEventListener("touchcancel",end);
+})();
 
 /* ---- Instalación como app (PWA) ---- */
 let installEvt=null;
