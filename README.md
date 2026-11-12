@@ -4,7 +4,7 @@
 
 App para llevar el seguimiento de películas y series: pendientes, vistas (con fecha), favoritos, listas, valoraciones, progreso por episodios, calendario de estrenos y novedades de lo que sigues. Datos en tiempo real de TMDB y notas de IMDb (vía OMDb).
 
-- **Web:** https://pablocousep.github.io/cinevault/
+- **Web:** https://reelog.netlify.app/ (publicada con Netlify desde `main`; `netlify.toml` sube solo la web, sin la carpeta `android/`)
 - **Android:** APK con la misma app dentro de un WebView, más notificaciones del sistema.
 
 Proyecto personal y no comercial.
@@ -28,7 +28,7 @@ Proyecto personal y no comercial.
 1. Crea un proyecto gratis en https://supabase.com.
 2. En **SQL Editor → New query**, pega el contenido de `supabase/schema.sql` y pulsa **Run**.
 3. En **Project Settings → API** copia la *Project URL* y la clave **anon / publishable** y ponlas en `index.html` (`const SB_URL="…",SB_KEY="…";`). Esa clave es pública por diseño (los datos los protegen las reglas RLS del esquema). **Nunca** pongas la clave `service_role`.
-4. En **Authentication → URL Configuration**, pon `https://pablocousep.github.io/cinevault/` como *Site URL* (adonde lleva el enlace de confirmación del correo).
+4. En **Authentication → URL Configuration**, pon `https://reelog.netlify.app/` como *Site URL* (adonde lleva el enlace de confirmación del correo).
 
 Mientras `SB_URL` esté vacío, la opción no aparece en Ajustes.
 
@@ -39,7 +39,7 @@ El botón «Continuar con Google» aparece solo cuando el proveedor Google está
 1. En https://console.cloud.google.com crea un proyecto, configura la **pantalla de consentimiento OAuth** (tipo *Externo*, nombre Reelog, tu correo) y publícala.
 2. En **APIs y servicios → Credenciales → Crear credenciales → ID de cliente de OAuth**, tipo **Aplicación web**. En *URI de redireccionamiento autorizados* pon `https://dyxuvlfmzaoeezchatlv.supabase.co/auth/v1/callback`. Copia el *ID de cliente* y el *Secreto*.
 3. En Supabase, **Authentication → Sign In / Providers → Google**: actívalo y pega el ID y el secreto.
-4. En Supabase, **Authentication → URL Configuration → Redirect URLs**, añade `https://pablocousep.github.io/cinevault/` y `reelog://auth` (la vuelta al APK).
+4. En Supabase, **Authentication → URL Configuration → Redirect URLs**, añade `https://reelog.netlify.app/` y `reelog://auth` (la vuelta al APK).
 
 En el APK, Google no permite iniciar sesión dentro de la app, así que se abre el navegador del móvil y, al terminar, vuelve a Reelog con el enlace `reelog://auth`.
 
@@ -70,7 +70,7 @@ tools/                   Scripts para reempaquetar y firmar el APK sin Android S
 
 1. Clona el repositorio:
    ```
-   git clone https://github.com/pablocousep/cinevault.git
+   git clone https://github.com/pablocousep/Reelog.git
    ```
 2. En Android Studio: **File → Open** y elige la carpeta **`android`** (no la raíz del repositorio).
 3. Espera a que termine el *Gradle sync* (la primera vez descarga Gradle 8.9 y el plugin de Android). Si Android Studio propone actualizar el plugin de Android (AGP), puedes aceptarlo.
