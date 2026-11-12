@@ -879,6 +879,76 @@
   .segmented button:focus-visible,.chip:focus-visible{outline-offset:-2px}
   input:focus-visible,textarea:focus-visible{outline:none}  /* los campos ya marcan el foco con su borde */
   @media (min-width:1000px){.nav button{border-radius:24px}}   /* igual que la burbuja de la barra lateral */
+  /* ================= Ventanas (hojas) — estética común, móvil y escritorio ================= */
+  .shade{background:rgba(0,0,0,.55);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .sheet{background:#161618;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid rgba(255,255,255,.08);border-bottom:0;
+    border-radius:28px 28px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.55);padding:6px 18px calc(22px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow-y:auto;overscroll-behavior:contain}
+  .sheet::before{display:none}
+  /* Las ventanas cerradas esperan bajo la pantalla: ocultas del todo (su sombra oscurecía la ventana abierta y el tabulador entraba en ellas) */
+  .sheet{visibility:hidden;transition:transform .45s var(--smooth),visibility 0s linear .45s}
+  .sheet.open{visibility:visible;transition:transform .45s var(--smooth),visibility 0s}
+  .sheet:not(.open){box-shadow:none}
+  .sheet .grab{width:36px;height:5px;padding:0;margin:4px auto 6px;background:#4a4a4f;border-radius:3px;height:5px;box-sizing:content-box}
+  .shx{position:sticky;top:0;float:right;z-index:6;width:34px;height:34px;margin:2px -4px 0 12px;border:0;border-radius:50%;background:#2a2a2d;color:#c7c7cc;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .2s,transform .2s var(--spring)}
+  .shx svg{width:15px;height:15px}
+  .shx:active{transform:scale(.88)}
+  .sheet h3{font-size:20px;font-weight:700;letter-spacing:-.3px;line-height:1.2;margin:8px 44px 16px 2px}
+  .sheet p{font-size:14px;line-height:1.5;color:#a1a1a6;margin:0 2px 12px}
+  .sheet h5{font-size:11.5px;letter-spacing:.8px;color:#8e8e93;margin:20px 6px 8px}
+  .sheet hr{border-top:1px solid rgba(255,255,255,.08);margin:20px 0 4px}
+  .sheet .nnote{font-size:12.5px;color:#8e8e93;margin:-4px 8px 16px}
+  /* grupos y filas */
+  .sheet .lib-group{background:#1f1f22;border:0;box-shadow:none;border-radius:16px;margin:0 0 14px;overflow:hidden}
+  .sheet .lib-row{min-height:52px;padding:0 14px;gap:12px}
+  .sheet .lib-row:active{background:#2a2a2d}
+  .sheet .lib-row + .lib-row::before{left:56px;background:rgba(255,255,255,.07)}
+  .sheet .lname{font-size:15px;font-weight:500;line-height:1.25;padding:10px 0}
+  .sheet .lname .lsub{font-size:12.5px;font-weight:400;color:#8e8e93;margin-top:2px}
+  .sheet .lcount{font-size:14px}
+  .sheet .lchev svg{width:16px;height:16px;color:#5a5a5f}
+  .sheet .lib-row > .lic{width:30px;height:30px;flex:0 0 30px;border-radius:9px;background:var(--tile,#3a3a3d);color:#fff;display:flex;align-items:center;justify-content:center}
+  .sheet .lib-row > .lic svg{width:17px;height:17px}
+  .sheet .lib-row > .lic.lcov{background:#2a2a2d}
+  #btnCloud .lic{--tile:#0a84ff} #btnData .lic{--tile:#30a46c} #btnInstall .lic{--tile:#636366}
+  #btnHome .lic{--tile:#5e5ce6} #btnSpoil .lic{--tile:#32ade6} #btnPoll .lic{--tile:#ff9f0a} #btnIntro .lic{--tile:#bf5af2}
+  #btnNotif .lic{--tile:#ff375f} #btnNotifTest .lic{--tile:#ff6482}
+  .sheet .lib-row.danger{justify-content:center}
+  .sheet .lib-row.danger .lic{--tile:rgba(255,105,97,.16);color:#ff6961}
+  .sheet .lib-row.danger .lname{color:#ff6961;flex:0 1 auto}
+  /* perfil */
+  .prof{display:flex;align-items:center;gap:14px;margin:0 0 16px;padding:14px;background:#1f1f22;border-radius:18px}
+  .prof .avatar.big{width:60px;height:60px;flex:0 0 60px;box-shadow:0 0 0 2px #2c2c2f}
+  .profi{flex:1;min-width:0}
+  .profi b{display:block;font-size:16px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .profi > span{display:block;font-size:12.5px;color:#8e8e93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+  .profb{display:flex;gap:6px;margin-top:9px}
+  .mini{border:0;border-radius:10px;background:#2c2c2f;color:#fff;font-family:inherit;font-size:12.5px;font-weight:600;line-height:1;padding:8px 11px;cursor:pointer;white-space:nowrap;transition:background .2s}
+  .mini:active{background:#3a3a3d}
+  /* botones, campos y chips */
+  .sheet .btn{min-height:46px;border-radius:14px;font-size:15px;padding:12px 14px;box-shadow:none}
+  .sheet .btn.ghost{background:#2a2a2d;border:0;color:#fff}
+  .sheet .btn.ghost.danger{color:#ff6961}
+  .sheet .row{gap:8px}
+  .sheet input,.sheet textarea{background:#0f0f11;border:1px solid #2c2c2f;border-radius:12px;font-size:15px}
+  .sheet input{min-height:46px;padding:12px 14px}
+  .sheet input:focus,.sheet textarea:focus{border-color:#6e6e73}
+  .sheet .chip{background:#26262a;border:1px solid transparent;font-size:13.5px;padding:8px 14px}
+  .sheet .chip.active{background:#fff;color:#000;border-color:#fff}
+  .sheet .gbtn{min-height:46px;border-radius:14px}
+  .sheet .stat{background:#1f1f22;border:0;box-shadow:none;border-radius:16px}
+  .sheet .status{margin:10px 4px 0}
+  .sheet .status:empty{display:none}
+  .sheet .fine{font-size:11.5px;line-height:1.55;color:#6e6e73;margin:6px 4px 0}
+  @media (max-width:699px){
+    .sheet .grab{display:block}
+  }
+  @media (min-width:700px){
+    .sheet{width:min(520px,calc(100vw - 48px));border-radius:24px;border-bottom:1px solid rgba(255,255,255,.08);max-height:min(86vh,780px);padding:18px 22px 22px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+    .sheet .grab{display:none}
+    .sheet h3{font-size:21px;margin-top:4px}
+    .shx{margin-top:0}
+    .sheet .lib-row:hover{background:#26262a}
+  }
 </style>
 </head>
 <body>
@@ -900,13 +970,12 @@
     <h3>Ajustes</h3>
     <div class="prof">
       <label class="avatar big" id="profAv" for="photoFile" aria-label="Cambiar foto"></label>
-      <div class="row" style="flex:1">
-        <label class="btn ghost" id="btnPhoto" for="photoFile">Cambiar foto</label>
-        <button class="btn ghost" id="btnPhotoDel" style="display:none">Quitar</button>
+      <div class="profi">
+        <b id="acctName">Tu perfil</b><span id="acctMail">Sin cuenta: todo se guarda en este dispositivo</span>
+        <div class="profb"><label class="mini" id="btnPhoto" for="photoFile">Cambiar foto</label><button class="mini" id="btnPhotoDel" style="display:none">Quitar</button></div>
       </div>
     </div>
     <input type="file" id="photoFile" class="vh" accept="image/*">
-    <div class="acct" id="acct" style="display:none"><b id="acctName"></b><span id="acctMail"></span></div>
     <div class="lib-group">
       <div class="lib-row" id="btnCloud" style="display:none"><div class="lic" data-ic="cloud"></div><div class="lname">Sincronizar entre dispositivos<span class="lsub" id="cloudSub"></span></div><div class="lchev" data-ic="chev"></div></div>
       <div class="lib-row" id="btnData"><div class="lic" data-ic="data"></div><div class="lname">Exportar / importar datos</div><div class="lchev" data-ic="chev"></div></div>
@@ -918,8 +987,8 @@
       <div class="lib-row" id="btnPoll"><div class="lic" data-ic="spark"></div><div class="lname">Valorar cada episodio al verlo</div><div class="tgl" id="pollTgl"><i></i></div></div>
     </div>
     <p class="nnote" id="spoilNote"></p>
-    <div class="lib-group"><div class="lib-row" id="btnIntro"><div class="lic" data-ic="spark"></div><div class="lname">Ver la introducción</div><div class="lchev" data-ic="chev"></div></div>
-    <div class="lib-group" id="logoutGroup" style="display:none"><div class="lib-row danger" data-clogout><div class="lic" data-ic="logout"></div><div class="lname">Cerrar sesión</div></div></div></div>
+    <div class="lib-group"><div class="lib-row" id="btnIntro"><div class="lic" data-ic="spark"></div><div class="lname">Ver la introducción</div><div class="lchev" data-ic="chev"></div></div></div>
+    <div class="lib-group" id="logoutGroup" style="display:none"><div class="lib-row danger" data-clogout><div class="lic" data-ic="logout"></div><div class="lname">Cerrar sesión</div></div></div>
     <div class="lib-group" id="notifGroup" style="display:none">
       <div class="lib-row" id="btnNotif"><div class="lic" data-ic="bell"></div><div class="lname">Notificaciones</div><div class="tgl" id="notifTgl"><i></i></div></div>
       <div class="lib-row" id="btnNotifTest"><div class="lic" data-ic="play"></div><div class="lname">Probar notificación</div><div class="lchev" data-ic="chev"></div></div>
@@ -3263,8 +3332,9 @@ async function cloudDelete(){
 /* ---- Interfaz ---- */
 function paintSyncRow(){
  const row=$("btnCloud");if(!row)return;row.style.display=sbOn()?"":"none";
- const u=logged()?SY.ses.user:null;$("acct").style.display=u?"":"none";$("logoutGroup").style.display=u?"":"none";
- if(u){$("acctName").textContent=u.name||"Sesión iniciada";$("acctMail").textContent=u.email||"";}
+ const u=logged()?SY.ses.user:null;$("logoutGroup").style.display=u?"":"none";
+ $("acctName").textContent=u?(u.name||"Sesión iniciada"):"Tu perfil";
+ $("acctMail").textContent=u?(u.email||""):(sbOn()?"Sin cuenta: todo se guarda en este dispositivo":"");
  $("fineStore").textContent=u?"Tus listas se guardan en este dispositivo y en tu cuenta, para tenerlas en todos tus dispositivos.":"Tus listas se guardan solo en este dispositivo.";
  $("cloudSub").textContent=!logged()?"Sincroniza tus listas entre dispositivos":syncErr?"Error al sincronizar":syncBusy?"Sincronizando…":SY.last?"Sincronizado "+ago(SY.last):"Conectado";
  $("cloudSub").classList.toggle("err",!!(logged()&&syncErr));
@@ -3296,8 +3366,11 @@ function paintSync(){
 }
 function paintSyncStatus(){const w=$("cWhen");if(w)w.textContent=syncBusy?"Sincronizando…":syncErr?syncErr:SY.last?"Última sincronización: "+ago(SY.last):"Aún sin sincronizar";if(w)w.classList.toggle("err",!!syncErr);}
 $("btnCloud").onclick=()=>{paintSync();openSh("csheet");};
+document.querySelectorAll(".sheet").forEach(sh=>{const b=document.createElement("button");b.className="shx";b.setAttribute("data-shclose","");b.setAttribute("aria-label","Cerrar");b.innerHTML=I.x;
+ const g=sh.querySelector(".grab");g?g.after(b):sh.prepend(b);});
 document.addEventListener("click",e=>{
  const t=e.target;let n;
+ if(n=t.closest("[data-shclose]")){closeSheets();document.dispatchEvent(new Event("change"));return;}
  if(n=t.closest("[data-cauth]")){cloudAuth(n.dataset.cauth,n.dataset.px);return;}
  if(n=t.closest("[data-google]")){googleLogin();return;}
  if(n=t.closest("[data-csync]")){setStatus("cst","idle","Sincronizando…");cloudSync().then(ok=>{setStatus("cst",ok?"ok":"err",ok?"Todo al día.":syncErr);paintSyncStatus();});return;}
