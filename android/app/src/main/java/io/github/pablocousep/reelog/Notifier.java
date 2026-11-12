@@ -279,7 +279,7 @@ final class Notifier {
         PendingIntent pi = PendingIntent.getActivity(c, k.hashCode(), open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CHANNEL) : new Notification.Builder(c);
-        b.setSmallIcon(Icon.createWithBitmap(smallIcon()))
+        b.setSmallIcon(R.drawable.ic_stat_reelog)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text))
@@ -301,25 +301,6 @@ final class Notifier {
     }
 
     /** Icono de la barra de estado: silueta blanca (un «play» dentro de un marco redondeado). */
-    private static Bitmap smallIcon() {
-        int s = 96;
-        Bitmap bm = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
-        Canvas cv = new Canvas(bm);
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setColor(Color.WHITE);
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(8);
-        cv.drawRoundRect(new RectF(10, 10, 86, 86), 22, 22, p);
-        p.setStyle(Paint.Style.FILL);
-        Path t = new Path();
-        t.moveTo(39, 30);
-        t.lineTo(68, 48);
-        t.lineTo(39, 66);
-        t.close();
-        cv.drawPath(t, p);
-        return bm;
-    }
-
     private static JSONObject get(String url, String key) throws Exception {
         boolean bearer = key.length() > 60;
         if (!bearer) {
