@@ -3314,9 +3314,24 @@ window.__authCallback=u=>{finishOAuth(u);};
 /* En la web: al volver de Google la dirección trae los datos de la sesión tras «#» */
 const OAUTH_HASH=/access_token=|error_description=/.test(location.hash)?location.hash:"";
 if(OAUTH_HASH){try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}}
-async function cloudLogout(){
+var logoutArm=0;
+async function cloudLogout(btn){
+ const lbl=btn&&(btn.querySelector(".lname")||btn);
+ if(Date.now()-logoutArm>4000){   // primer toque: avisa de lo que va a pasar
+  logoutArm=Date.now();if(lbl){lbl.dataset.t=lbl.dataset.t||lbl.textContent;lbl.textContent="Pulsa otra vez para cerrar sesión";
+   setTimeout(()=>{if(lbl.dataset.t)lbl.textContent=lbl.dataset.t;},4000);}
+  toast("Se borrarán los datos de este dispositivo; seguirán en tu cuenta");return;}
+ logoutArm=0;if(lbl&&lbl.dataset.t)lbl.textContent="Guardando en tu cuenta…";
+ /* Antes de borrar nada, todo lo pendiente tiene que estar en la nube */
+ const ok=await cloudSync();
+ if(!ok||SY.dirty){if(lbl&&lbl.dataset.t)lbl.textContent=lbl.dataset.t;toast("No se pudo guardar en tu cuenta. Conéctate a internet y vuelve a intentarlo");return;}
  try{await sbRaw("/auth/v1/logout",{method:"POST"});}catch(e){}
- SY={};saveSY();syncErr="";paintSync();paintSyncRow();toast("Sesión cerrada. Tus datos siguen en este dispositivo");
+ /* Borra la biblioteca de este dispositivo y vuelve a la pantalla de iniciar sesión */
+ try{const keep=["reelog_imdb","reelog_omdb_day"];
+  for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith("reelog_")&&!keep.includes(k))localStorage.removeItem(k);}
+  localStorage.setItem(OBKEY,"1");}catch(e){}
+ if(NATIVE){try{NATIVE.sync(JSON.stringify({key:S.apiKey,items:[]}));}catch(e){}try{NATIVE.widget&&NATIVE.widget("[]");}catch(e){}}
+ location.reload();
 }
 var delArm=false;
 async function cloudDelete(){
@@ -3360,7 +3375,7 @@ function paintSync(){
   <div class="status idle" id="cst"></div>
   <hr>
   <div class="row"><button class="btn ghost" data-clogout>Cerrar sesión</button><button class="btn ghost danger" id="cDel" data-cdel>Eliminar mi cuenta</button></div>
-  <p class="nnote" style="margin:12px 0 0">Cerrar sesión no borra nada de este dispositivo. Eliminar la cuenta borra para siempre la cuenta y sus datos de la nube.</p>
+  <p class="nnote" style="margin:12px 0 0">Al cerrar sesión tus datos se guardan en tu cuenta y se borran de este dispositivo. Eliminar la cuenta borra para siempre la cuenta y sus datos de la nube.</p>
   <p class="nnote legal">${legalLinks()}</p>`;
  paintSyncStatus();
 }
@@ -3374,7 +3389,7 @@ document.addEventListener("click",e=>{
  if(n=t.closest("[data-cauth]")){cloudAuth(n.dataset.cauth,n.dataset.px);return;}
  if(n=t.closest("[data-google]")){googleLogin();return;}
  if(n=t.closest("[data-csync]")){setStatus("cst","idle","Sincronizando…");cloudSync().then(ok=>{setStatus("cst",ok?"ok":"err",ok?"Todo al día.":syncErr);paintSyncStatus();});return;}
- if(n=t.closest("[data-clogout]")){cloudLogout();return;}
+ if(n=t.closest("[data-clogout]")){cloudLogout(n);return;}
  if(n=t.closest("[data-cdel]")){cloudDelete();return;}
 });
 paintSyncRow();
@@ -3646,13 +3661,15 @@ if(!FRAMED){
 }
 
 /* ---- Arranque ---- */
+try{history.scrollRestoration="manual";}catch(e){}
+window.scrollTo(0,0);
 (async function boot(){
  $("appVer").textContent="versión "+APP_VERSION;
  $("fineLegal").innerHTML=legalLinks();
  syncNav();
  renderHome(true);try{await loadRemote();}catch(e){goOff(e);}
  if(MODE==="live")await preloadAll([DATA.trending[0]&&DATA.trending[0].backdrop,...DATA.trending.map(m=>m.poster),...DATA.movies.map(m=>m.poster),...DATA.series.map(m=>m.poster)],3000);
- renderHome();animateIn($("view-home"));paintNewsBadge();
+ renderHome();animateIn($("view-home"));paintNewsBadge();window.scrollTo(0,0);
  const obAt=(()=>{try{const v=localStorage.getItem(OBKEY);return v==null?null:+v;}catch(e){return null;}})();
  if(!S.onboarded&&!obFresh()){S.onboarded=true;save();}           // quien ya usaba la app no ve la introducción
  if(!S.onboarded)obOpen(obAt!=null?obAt:0);
