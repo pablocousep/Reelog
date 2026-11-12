@@ -124,6 +124,8 @@ final class Notifier {
             if (key.isEmpty() || items == null) {
                 return 0;
             }
+            JSONArray prov = follow.optJSONArray("prov");   // plataformas que paga el usuario
+            boolean wantProv = prov != null && prov.length() > 0;
             JSONObject snaps = new JSONObject(p.getString("snaps", "{}"));
             JSONObject next = new JSONObject();
             String today = today();
@@ -142,7 +144,9 @@ final class Notifier {
                 JSONObject old = snaps.optJSONObject(k);
                 JSONObject d;
                 try {
-                    d = get("https://api.themoviedb.org/3/" + (tv ? "tv/" : "movie/") + k.substring(1) + "?language=es-ES", key);
+                    boolean pend = wantProv && it.optInt("w", 0) == 1;
+                    d = get("https://api.themoviedb.org/3/" + (tv ? "tv/" : "movie/") + k.substring(1) + "?language=es-ES"
+                            + (pend ? "&append_to_response=watch/providers" : ""), key);
                 } catch (Exception e) {
                     if (old != null) {
                         next.put(k, old);   // sin red o error puntual: se conserva lo que había
@@ -152,6 +156,9 @@ final class Notifier {
                 String name = d.optString(tv ? "name" : "title", it.optString("t", "Reelog"));
                 List<String> msgs = new ArrayList<String>();
                 JSONObject sn = tv ? diffTv(d, old, msgs) : diffMovie(d, old, today, msgs);
+                if (wantProv && it.optInt("w", 0) == 1) {
+                    diffProv(d, old, sn, prov, msgs);
+                }
                 next.put(k, sn);
                 if (!msgs.isEmpty() && canShow) {
                     show(c, k, name, join(msgs), d.optString("poster_path", ""));
@@ -237,6 +244,43 @@ final class Notifier {
         }
         sn.put("rel", rel);
         return sn;
+    }
+
+    /** Algo pendiente ha llegado a una de las plataformas del usuario (incluido en la suscripción, gratis o con anuncios). */
+    private static void diffProv(JSONObject d, JSONObject old, JSONObject sn, JSONArray prov, List<String> msgs) throws Exception {
+        JSONObject wp = d.optJSONObject("watch/providers");
+        JSONObject es = wp == null ? null : wp.optJSONObject("results");
+        es = es == null ? null : es.optJSONObject("ES");
+        JSONArray now = new JSONArray();
+        java.util.Map<Integer, String> names = new java.util.HashMap<Integer, String>();
+        if (es != null) {
+            for (String t : new String[]{"flatrate", "free", "ads"}) {
+                JSONArray a = es.optJSONArray(t);
+                for (int i = 0; a != null && i < a.length(); i++) {
+                    JSONObject o = a.optJSONObject(i);
+                    if (o == null || names.containsKey(o.optInt("provider_id"))) {
+                        continue;
+                    }
+                    names.put(o.optInt("provider_id"), o.optString("provider_name", ""));
+                    now.put(o.optInt("provider_id"));
+                }
+            }
+        }
+        sn.put("pv", now);
+        JSONArray before = old == null ? null : old.optJSONArray("pv");
+        if (before == null) {
+            return;   // primera vez: solo se apunta cómo está
+        }
+        java.util.Set<Integer> had = new java.util.HashSet<Integer>();
+        for (int i = 0; i < before.length(); i++) {
+            had.add(before.optInt(i));
+        }
+        for (int i = 0; i < prov.length(); i++) {
+            int id = prov.optInt(i);
+            if (names.containsKey(id) && !had.contains(id)) {
+                msgs.add("Ya está en " + names.get(id));
+            }
+        }
     }
 
     /** Notificación de ejemplo para comprobar que todo funciona. */
