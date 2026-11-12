@@ -949,6 +949,54 @@
     .shx{margin-top:0}
     .sheet .lib-row:hover{background:#26262a}
   }
+  /* ---------- Episodios: burbuja de cristal y tarjeta ---------- */
+  .epnav{display:flex;align-items:center;justify-content:space-between;gap:4px;max-width:340px;margin:14px auto 14px;padding:6px;border-radius:999px;
+    background:rgba(30,30,34,.42);-webkit-backdrop-filter:blur(28px) saturate(1.5) brightness(.82);backdrop-filter:blur(28px) saturate(1.5) brightness(.82);
+    border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 30px rgba(0,0,0,.45)}
+  .epnb{width:46px;height:46px;flex:0 0 46px;border-radius:50%;border:0;background:transparent;color:#a1a1a6;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .2s,color .2s,transform .2s var(--spring)}
+  .epnb svg{width:22px;height:22px}
+  .epnb:active{transform:scale(.86);background:rgba(255,255,255,.1)}
+  .epnb[disabled]{opacity:.25;pointer-events:none}
+  .epnc{flex:1;height:46px;border:0;border-radius:23px;background:transparent;color:#fff;font-family:inherit;font-weight:800;font-size:21px;line-height:1;letter-spacing:.3px;font-variant-numeric:tabular-nums;cursor:pointer;transition:background .2s}
+  .epnc i{font-style:normal;font-weight:400;color:#8e8e93;margin:0 4px}
+  .epnc:active{background:rgba(255,255,255,.1)}
+  @media (hover:hover){.epnb:hover,.epnc:hover{background:rgba(255,255,255,.08);color:#fff}}
+  .epcard{border-radius:22px;overflow:hidden;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.09)}
+  .epstill{aspect-ratio:16/9;position:relative;overflow:hidden;background:#1a1a1d}
+  .epstill img{width:100%;height:100%;object-fit:cover;display:block;transition:filter .3s}
+  .epstill.spo img{filter:blur(18px) brightness(.7);transform:scale(1.1)}
+  .epcb{padding:14px 16px 4px}
+  .epck{font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#8e8e93}
+  .epname{display:block;font-size:19px;line-height:1.25;margin:4px 0 4px;letter-spacing:-.2px}
+  .epname.spo,.epov.spo{filter:blur(6px);opacity:.75;user-select:none}
+  .epcm{font-size:13px;color:#a1a1a6}
+  .epov{font-size:14px;line-height:1.5;color:#c7c7cc;margin:10px 0 4px}
+  .spob{display:inline-flex;align-items:center;gap:6px;padding:8px 0 4px}
+  .spob svg{width:15px;height:15px}
+  .epbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 24px);margin:10px 12px 12px;min-height:48px;border:0;border-radius:16px;background:#fff;color:#000;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;transition:transform .2s var(--spring),background .2s}
+  .epbtn svg{width:18px;height:18px}
+  .epbtn:active{transform:scale(.97)}
+  .epbtn.done{background:rgba(48,209,88,.16);color:#30d158}
+  .epbtn.future{background:rgba(255,255,255,.08);color:#8e8e93;cursor:default}
+  .eplinks{text-align:center;margin-top:4px}
+  .epnone{color:var(--text-faint);font-size:13px;padding:12px 0;text-align:center}
+  .calday.epd.done{background:rgba(48,209,88,.18);color:#30d158;font-weight:700}
+  .calday.epd.fut{color:rgba(255,255,255,.35)}
+  .calday.epd.on{background:#fff;color:#000}
+  .calyr.epall{border-color:rgba(48,209,88,.5);color:#30d158}
+  .calyr.epall.on{color:#000}
+  .epileg{display:flex;justify-content:center;gap:16px;font-size:12px;color:#8e8e93;margin:10px 0 2px}
+  .epileg span{display:inline-flex;align-items:center;gap:6px}
+  .lg{width:10px;height:10px;border-radius:50%;display:inline-block}
+  .lg.done{background:#30d158}.lg.fut{background:rgba(255,255,255,.25)}.lg.on{background:#fff}
+  @media (min-width:700px){
+    .epcard{display:grid;grid-template-columns:minmax(220px,40%) 1fr;grid-template-rows:1fr auto}
+    .epstill{grid-row:1 / 3;aspect-ratio:auto;min-height:200px}
+    .epcb{padding:18px 20px 4px}
+    .epbtn{width:auto;margin:10px 20px 18px;justify-self:start;padding:0 26px}
+    .epcard:not(:has(.epstill)){display:block}
+  }
+  #epiCal .calt{font-size:16.5px;font-weight:700;margin:0 auto;padding:0}
 </style>
 </head>
 <body>
@@ -1112,6 +1160,9 @@
 
   <!-- Valorar episodio -->
   <div class="sheet" id="epsheet"><div class="grab"></div><div id="epbody"></div></div>
+
+  <!-- Elegir temporada y episodio -->
+  <div class="sheet" id="episheet"><div class="grab"></div><h3>Elegir episodio</h3><div class="cal2" id="epiCal"></div></div>
 
   <!-- Imagen exportada (tier list) -->
   <div class="sheet" id="xsheet"><div class="grab"></div><h3>Tu tier list</h3><div id="xbody"></div></div>
@@ -1326,7 +1377,7 @@ async function loadSeason(m,n){
  const se=(m.seasons||[]).find(s=>s.n===n);let eps;
  if(m.tmdb&&MODE==="live"){
   const d=await api(`/tv/${m.tmdb}/season/${n}`);
-  eps=(d.episodes||[]).map(e=>({n:e.episode_number,name:e.name||`Episodio ${e.episode_number}`,date:e.air_date||"",rt:e.runtime||0}));
+  eps=(d.episodes||[]).map(e=>({n:e.episode_number,name:e.name||`Episodio ${e.episode_number}`,date:e.air_date||"",rt:e.runtime||0,ov:e.overview||"",still:e.still_path?IMG+"w500"+e.still_path:null}));
  }else{
   const last=m.seasons&&m.seasons[m.seasons.length-1].n===n&&!m.tmdb;
   eps=Array.from({length:se?se.count:0},(_,i)=>({n:i+1,name:`Episodio ${i+1}`,date:last?plusDays((i+1-6)*7+3):""}));
@@ -2042,7 +2093,7 @@ $("btnLsDel").onclick=()=>{
 };
 
 /* ---- DETALLE ---- */
-let openKey=null,dirty=false,curSeason=1;
+let openKey=null,dirty=false,curSeason=1,curEp=1;
 function actionsHTML(k){
  const wl=has(S.watchlist,k),wd=has(S.watched,k),fav=has(S.favorites,k),r=S.ratings[k]||0;
  const nl=S.lists.filter(L=>L.items.includes(k)).length;
@@ -2071,9 +2122,11 @@ function bodyHTML(m){
  h+=provHTML(m);
  if(m.type==="serie"&&m.seasons&&m.seasons.length){
   h+=`<div class="dblock"><div id="epProg">${epProgHTML(m)}</div>
-   <div class="seasons">${m.seasons.map(s=>`<div class="chip ${s.n===curSeason?"active":""}" data-season="${s.n}">T${s.n}</div>`).join("")}</div>
+   <div class="epnav"><button class="epnb" data-epstep="-1" aria-label="Episodio anterior">${I.back}</button>
+    <button class="epnc" data-eppick aria-label="Elegir temporada y episodio"><span id="epLbl">${epLabel(curSeason,curEp)}</span></button>
+    <button class="epnb" data-epstep="1" aria-label="Episodio siguiente">${I.chev}</button></div>
    <div id="epList"><div class="spin"></div></div>
-   <button class="linkbtn" data-season-all>Marcar / desmarcar temporada</button></div>`;
+   <div class="eplinks"><button class="linkbtn" data-season-all>Marcar / desmarcar la temporada ${curSeason}</button></div></div>`;
  }else if(m.type==="serie"&&m.tmdb&&MODE==="live"&&!m._full)h+=`<div class="dblock"><h4>Episodios</h4><div class="spin"></div></div>`;
  if(m.cast&&m.cast.length)h+=`<div class="dblock flush"><h4>Reparto</h4><div class="rail">${m.cast.map((c,i)=>`<div class="person" style="--i:${i}"><div class="pface">${esc((c.name||"?").charAt(0))}${c.photo?`<img src="${esc(c.photo)}" alt="" loading="lazy" onerror="this.remove()">`:""}</div><div class="pn">${esc(c.name)}</div><div class="pc">${esc(c.role)}</div></div>`).join("")}</div></div>`;
  const sim=(m.similar||[]).map(item).filter(Boolean);
@@ -2082,29 +2135,75 @@ function bodyHTML(m){
 }
 function epMeta(ep,w){const fut=ep.date&&ep.date>TODAY;
  return `${ep.date?esc(shortDate(ep.date)):""}${fut?" · sin emitir":""}${typeof w==="string"?` · visto ${esc(shortW(w))}`:""}`;}
-function updRow(m,s,e){if(curSeason!==s)return;const r=document.querySelector(`#epList .ep[data-ep="${e}"]`);if(!r)return;
- const w=epsOf(m.key)[s+"x"+e],ep=(SEAS[m.key+":"+s]||[]).find(x=>x.n===e)||{};
- r.classList.toggle("done",!!w);const sp=r.querySelector(".ept span");if(sp)sp.innerHTML=epMeta(ep,w)+epvBadge(m.key,s,e);
- const b=r.querySelector(".ept b");if(b)b.classList.toggle("spo",spoilOn(m.key)&&!w);}
+function updRow(m,s,e){if(curSeason===s&&curEp===e&&$("epList"))renderEpisodes(m);}
+const epLabel=(s,e)=>`T${String(s).padStart(2,"0")} <i>|</i> E${e}`;
+function epBounds(m){const ss=m.seasons||[],i=ss.findIndex(x=>x.n===curSeason);
+ return {prev:i>0||curEp>1,next:i>=0&&(i<ss.length-1||curEp<(ss[i].count||0))};}
 function renderEpisodes(m){
  const box=$("epList");if(!box)return;const k=m.key,n=curSeason;
+ const paintNav=()=>{const l=$("epLbl");if(l)l.innerHTML=epLabel(curSeason,curEp);const b=epBounds(m);
+  document.querySelectorAll("[data-epstep]").forEach(x=>x.disabled=!(+x.dataset.epstep<0?b.prev:b.next));
+  const sa=document.querySelector("[data-season-all]");if(sa)sa.textContent=`Marcar / desmarcar la temporada ${curSeason}`;};
+ paintNav();
  loadSeason(m,n).then(eps=>{
   if(openKey!==k||curSeason!==n||!$("epList"))return;
-  const e=epsOf(k);
-  const hide=spoilOn(k);
-  $("epList").innerHTML=(eps.length&&hide?`<div class="spohint">${I.shield}<span>Títulos ocultos hasta que veas cada episodio</span><button class="linkbtn" data-sporeveal="${k}">Mostrar</button></div>`:"")+(eps.length?eps.map((ep,i)=>{const fut=ep.date&&ep.date>TODAY,w=e[n+"x"+ep.n];
-   return `<div class="ep ${w?"done":""} ${fut?"future":""}" data-ep="${ep.n}" style="--i:${i}"><div class="epn">${ep.n}</div>
-    <div class="ept"><b class="${hide&&!w?"spo":""}">${esc(ep.name)}</b><span>${epMeta(ep,w)}${epvBadge(k,n,ep.n)}</span></div><div class="epc">${I.check}</div></div>`;}).join("")
-   :`<p style="color:var(--text-faint);font-size:13px;padding:8px 0">Sin episodios en esta temporada.</p>`);
+  if(!eps.length){$("epList").innerHTML=`<p class="epnone">Sin episodios en esta temporada.</p>`;return;}
+  if(!eps.some(x=>x.n===curEp))curEp=eps[0].n;paintNav();
+  const ep=eps.find(x=>x.n===curEp),w=epsOf(k)[n+"x"+ep.n],fut=ep.date&&ep.date>TODAY,hide=spoilOn(k)&&!w;
+  $("epList").innerHTML=`<div class="epcard ${w?"done":""} ${fut?"future":""}">
+   ${ep.still?`<div class="epstill ${hide?"spo":""}"><img src="${esc(ep.still)}" alt="" onerror="this.parentNode.remove()"></div>`:""}
+   <div class="epcb"><div class="epck">Episodio ${ep.n}${ep.rt?` · ${ep.rt} min`:""}</div>
+    <b class="epname ${hide?"spo":""}">${esc(ep.name)}</b>
+    <div class="epcm">${epMeta(ep,w)}${epvBadge(k,n,ep.n)}</div>
+    ${ep.ov?`<p class="epov ${hide?"spo":""}">${esc(ep.ov)}</p>`:""}
+    ${hide&&(ep.ov||ep.still||ep.name)?`<button class="linkbtn spob" data-sporeveal="${k}">${I.shield}Mostrar título y sinopsis</button>`:""}
+   </div>
+   <button class="ep epbtn ${w?"done":""} ${fut?"future":""}" data-ep="${ep.n}">${fut?`${I.clock}<span>Aún no se ha emitido</span>`:w?`${I.checks}<span>Visto${typeof w==="string"?" · "+esc(shortW(w)):""}</span>`:`${I.check}<span>Marcar como visto</span>`}</button>
+  </div>`;
   animateIn($("epList"));
- }).catch(()=>{if($("epList"))$("epList").innerHTML=`<p style="color:var(--text-faint);font-size:13px;padding:8px 0">No se pudieron cargar los episodios.</p>`;});
+ }).catch(()=>{if($("epList"))$("epList").innerHTML=`<p class="epnone">No se pudieron cargar los episodios.</p>`;});
 }
+function epStep(d){
+ const m=item(openKey);if(!m||!m.seasons)return;const ss=m.seasons,i=ss.findIndex(x=>x.n===curSeason);let s=curSeason,e=curEp+d;
+ if(e<1){if(i<=0)return;s=ss[i-1].n;e=ss[i-1].count;}
+ else if(i>=0&&e>ss[i].count){if(i>=ss.length-1)return;s=ss[i+1].n;e=1;}
+ curSeason=s;curEp=e;hideSnack();renderEpisodes(m);
+}
+/* Selector de temporada y episodio con el aspecto del calendario */
+let EPI={s:1,mode:"eps",dir:0};
+function openEpiPicker(){const m=item(openKey);if(!m||!m.seasons)return;EPI={s:curSeason,mode:"eps",dir:0};drawEpi();openSh("episheet");}
+function drawEpi(){
+ const m=item(openKey),el=$("epiCal");if(!m||!el)return;const ss=m.seasons,k=m.key,w=epsOf(k);
+ if(EPI.mode==="seasons"){
+  el.innerHTML=`<div class="calh"><span class="calt">Elige la temporada</span></div><div class="calyears">${ss.map(x=>{
+   const seen=Object.keys(w).filter(z=>z.startsWith(x.n+"x")).length,all=x.count&&seen>=x.count;
+   return `<button class="calyr ${x.n===EPI.s?"on":""} ${all?"epall":""}" data-epis="${x.n}">T${x.n}</button>`;}).join("")}</div>`;
+  const on=el.querySelector(".calyr.on");if(on)on.scrollIntoView({block:"center"});return;}
+ const i=ss.findIndex(x=>x.n===EPI.s),se=ss[i]||{count:0},eps=SEAS[k+":"+EPI.s];
+ let g="";for(let e=1;e<=se.count;e++){const ep=eps&&eps.find(x=>x.n===e),fut=ep&&ep.date&&ep.date>TODAY,done=!!w[EPI.s+"x"+e];
+  g+=`<button class="calday epd ${EPI.s===curSeason&&e===curEp?"on":""} ${done?"done":""} ${fut?"fut":""}" data-epie="${e}">${e}</button>`;}
+ el.innerHTML=`<div class="calh"><button class="caln" ${i>0?`data-episs="-1"`:"disabled"} aria-label="Temporada anterior">${I.back}</button>
+  <button class="caltb" data-epimode="seasons">Temporada ${EPI.s} ${I.down}</button>
+  <button class="caln" ${i<ss.length-1?`data-episs="1"`:"disabled"} aria-label="Temporada siguiente">${I.chev}</button></div>
+  <div class="caldays ${EPI.dir>0?"sl":EPI.dir<0?"sr":""}">${g||`<p class="epnone">Sin episodios.</p>`}</div>
+  <div class="epileg"><span><i class="lg done"></i>Visto</span><span><i class="lg fut"></i>Sin emitir</span><span><i class="lg on"></i>Seleccionado</span></div>`;
+ if(!eps)loadSeason(m,EPI.s).then(()=>{if($("episheet").classList.contains("open")&&EPI.mode==="eps")drawEpi();}).catch(()=>{});
+}
+document.addEventListener("click",e=>{
+ const t=e.target;let n;
+ if(n=t.closest("[data-epstep]")){epStep(+n.dataset.epstep);return;}
+ if(n=t.closest("[data-eppick]")){openEpiPicker();return;}
+ if(n=t.closest("[data-episs]")){const m=item(openKey),ss=m.seasons,i=ss.findIndex(x=>x.n===EPI.s)+(+n.dataset.episs);if(ss[i]){EPI.s=ss[i].n;EPI.dir=+n.dataset.episs;drawEpi();}return;}
+ if(n=t.closest("[data-epimode]")){EPI.mode="seasons";drawEpi();return;}
+ if(n=t.closest("[data-epis]")){EPI.s=+n.dataset.epis;EPI.mode="eps";EPI.dir=0;drawEpi();return;}
+ if(n=t.closest("[data-epie]")){curSeason=EPI.s;curEp=+n.dataset.epie;closeSheets();const m=item(openKey);if(m)renderEpisodes(m);return;}
+});
 function fillDetail(m){
  $("dSub").innerHTML=subHTML(m);$("dBody").innerHTML=bodyHTML(m);renderEpisodes(m);
 }
 function openDetail(k,from){
  const m=item(k);if(!m)return;const wasOpen=$("overlay").classList.contains("open")&&!closing;openKey=k;
- const n=nextEp(m);curSeason=n?n.s:(m.seasons&&m.seasons.length?m.seasons[0].n:1);
+ const n=nextEp(m);curSeason=n?n.s:(m.seasons&&m.seasons.length?m.seasons[0].n:1);curEp=n?n.e:1;
  const ov=$("overlay");
  ov.innerHTML=`
  <button class="back-btn" data-close>${I.down}</button>
@@ -2118,7 +2217,7 @@ function openDetail(k,from){
  ov.scrollTop=0;ov.classList.add("open");ov.classList.remove("enter");void ov.offsetWidth;ov.classList.add("enter");
  animOpen(from,k,wasOpen);
  (m._full?Promise.resolve():ensureFull(m)).then(()=>wantImdb(k,true));
- if(!m._full)ensureFull(m).then(()=>{if(openKey===k&&m._full){const n2=nextEp(m);curSeason=n2?n2.s:(m.seasons&&m.seasons.length?m.seasons[0].n:1);fillDetail(m);}});
+ if(!m._full)ensureFull(m).then(()=>{if(openKey===k&&m._full){const n2=nextEp(m);curSeason=n2?n2.s:(m.seasons&&m.seasons.length?m.seasons[0].n:1);curEp=n2?n2.e:1;fillDetail(m);}});
 }
 const EASE="cubic-bezier(.22,1,.36,1)",RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
 const canAnim=()=>!RM&&!!document.body.animate;
