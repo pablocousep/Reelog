@@ -9,6 +9,11 @@
   status = 200
 
 [[redirects]]
+  from = "/eliminar-cuenta"
+  to = "/privacidad.html#eliminar-cuenta"
+  status = 301
+
+[[redirects]]
   from = "/condiciones"
   to = "/condiciones.html"
   status = 200

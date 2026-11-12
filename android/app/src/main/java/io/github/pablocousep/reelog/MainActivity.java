@@ -13,6 +13,8 @@ import android.provider.MediaStore;
 import android.util.Base64;
 import android.provider.Settings;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -59,6 +61,22 @@ public class MainActivity extends Activity {
         web.setBackgroundColor(Color.BLACK);
         web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
         setContentView(web);
+        // Android 15 dibuja las apps de borde a borde: la web queda por encima de la barra de gestos/navegación,
+        // como en versiones anteriores (arriba, la barra de estado sigue siendo transparente y la web la respeta).
+        if (Build.VERSION.SDK_INT >= 35) {
+            web.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+                @Override
+                public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+                    int bottom = insets.getInsets(WindowInsets.Type.navigationBars() | WindowInsets.Type.ime()).bottom;
+                    ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) v.getLayoutParams();
+                    if (lp != null && lp.bottomMargin != bottom) {
+                        lp.bottomMargin = bottom;
+                        v.setLayoutParams(lp);
+                    }
+                    return insets;
+                }
+            });
+        }
 
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);

@@ -4,12 +4,12 @@ plugins {
 
 android {
     namespace 'io.github.pablocousep.reelog'
-    compileSdk 34
+    compileSdk 35
 
     defaultConfig {
         applicationId 'io.github.pablocousep.reelog'
         minSdk 24
-        targetSdk 34
+        targetSdk 35
         // Versión visible: 1.0 hasta que se publique la app.
         // Número interno (versionCode): minutos desde el 1-1-2026, así cada compilación (GitHub o Android Studio)
         // es mayor que la anterior y se instala encima sin perder datos.
