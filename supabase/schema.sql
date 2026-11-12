@@ -26,3 +26,18 @@ create policy "borrar la propia" on public.libraries for delete using (auth.uid(
 -- Solo los usuarios con sesión iniciada pueden tocar la tabla (nunca el rol anónimo).
 revoke all on public.libraries from anon;
 grant select, insert, update, delete on public.libraries to authenticated;
+
+-- Eliminar mi cuenta (Ajustes → Sincronizar → Eliminar mi cuenta): borra la biblioteca y el usuario.
+-- Solo puede borrarse a sí mismo quien tiene la sesión iniciada.
+create or replace function public.delete_my_account() returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Sin sesión';
+  end if;
+  delete from public.libraries where user_id = auth.uid();
+  delete from auth.users where id = auth.uid();
+end;
+$$;
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Política de privacidad · Reelog</title>
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--bg:#000;--text:#fff;--dim:#a1a1a6;--faint:#6e6e73;--line:rgba(255,255,255,.1);--accent:#ff6a2b}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
+  body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at 15% 0%,rgba(255,106,43,.18),transparent 45%),radial-gradient(circle at 90% 10%,rgba(10,132,255,.14),transparent 45%)}
+  .wrap{max-width:760px;margin:0 auto;padding:28px 20px 80px}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:36px}
+  header img{width:44px;height:44px;border-radius:12px;box-shadow:0 6px 20px rgba(255,90,40,.3)}
+  header a{color:var(--text);text-decoration:none;font-weight:800;font-size:20px;letter-spacing:-.3px}
+  header nav{margin-left:auto;display:flex;gap:16px;font-size:14px}
+  header nav a{font-weight:600;font-size:14px;color:var(--dim)}
+  header nav a.on{color:var(--text)}
+  h1{font-size:34px;line-height:1.15;letter-spacing:-.6px;margin-bottom:8px}
+  .upd{color:var(--faint);font-size:14px;margin-bottom:28px}
+  .card{background:rgba(255,255,255,.055);border:1px solid var(--line);border-radius:22px;padding:18px 20px;margin:0 0 24px;color:#d1d1d6}
+  h2{font-size:20px;margin:34px 0 10px;letter-spacing:-.2px}
+  p,li{color:#d1d1d6;font-size:16px}
+  p{margin-bottom:12px}
+  ul{margin:0 0 14px 22px}
+  li{margin-bottom:6px}
+  b{color:#fff}
+  a{color:var(--accent)}
+  table{width:100%;border-collapse:collapse;margin:6px 0 16px;font-size:15px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;color:#d1d1d6}
+  th{color:#fff;font-weight:700}
+  footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);color:var(--faint);font-size:14px}
+  footer a{color:var(--dim)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><img src="icon-192.png" alt=""><a href="./">Reelog</a>
+ <nav><a href="./">Abrir la app</a><a href="privacidad.html" class="on">Privacidad</a><a href="condiciones.html" class="">Condiciones</a></nav></header>
+<h1>Política de privacidad</h1>
+<div class="upd">Última actualización: 12 de noviembre de 2026</div>
+
+<div class="card"><b>En resumen:</b> Reelog es una app gratuita, sin anuncios y sin rastreo. Si no creas una cuenta, todo se guarda solo en tu dispositivo. Si creas una, tu biblioteca se guarda en la nube únicamente para sincronizarla entre tus dispositivos. No vendemos ni compartimos tus datos con nadie para publicidad.</div>
+
+<h2>1. Quién es el responsable</h2>
+<p>Reelog es un proyecto personal y no comercial para llevar el seguimiento de películas y series. Para cualquier cuestión sobre tus datos puedes escribir a <a href="mailto:CORREO_CONTACTO">CORREO_CONTACTO</a>.</p>
+
+<h2>2. Qué datos tratamos</h2>
+<table>
+ <tr><th>Dato</th><th>Cuándo</th><th>Para qué</th></tr>
+ <tr><td>Tu biblioteca: pendientes, vistos (con fecha), episodios, valoraciones, listas, favoritos, reacciones a episodios y ajustes de la app</td><td>Siempre, en tu dispositivo. En la nube solo si inicias sesión</td><td>Que la app funcione y, con cuenta, sincronizarla entre tus dispositivos</td></tr>
+ <tr><td>Correo electrónico</td><td>Si creas una cuenta (con correo o con Google)</td><td>Identificar tu cuenta e iniciar sesión</td></tr>
+ <tr><td>Nombre y foto de perfil de Google</td><td>Solo si entras con Google</td><td>Saludarte por tu nombre y usar tu foto como avatar dentro de la app</td></tr>
+ <tr><td>Foto de perfil que subas tú</td><td>Si eliges una en Ajustes</td><td>Mostrarla como tu avatar</td></tr>
+</table>
+<p>No recogemos tu ubicación, tus contactos, identificadores publicitarios ni datos de uso o analítica. La app no contiene anuncios ni herramientas de rastreo.</p>
+
+<h2>3. Uso de los datos de tu cuenta de Google</h2>
+<p>Si inicias sesión con Google, Reelog solo solicita los permisos básicos <b>openid</b>, <b>email</b> y <b>profile</b>, es decir: tu dirección de correo, tu nombre y tu foto de perfil. No accedemos a tu Gmail, tus contactos, tu calendario, tus archivos ni a ningún otro dato de tu cuenta de Google.</p>
+<p>Usamos estos datos exclusivamente para crear e identificar tu cuenta de Reelog y mostrar tu nombre y foto dentro de la app. No los usamos para publicidad, no los vendemos, no los transferimos a terceros (salvo al proveedor que aloja la cuenta, indicado abajo) y no los usamos para entrenar modelos de inteligencia artificial.</p>
+<p>El uso que hace Reelog de la información recibida de las API de Google cumple la <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Política de datos de usuario de los servicios de API de Google</a>, incluidos los requisitos de uso limitado.</p>
+
+<h2>4. Dónde se guardan y con quién se comparten</h2>
+<ul>
+ <li><b>Supabase</b>: aloja las cuentas y la copia en la nube de tu biblioteca. Cada usuario solo puede leer y modificar sus propios datos.</li>
+ <li><b>Google</b>: solo si eliges «Continuar con Google», para iniciar sesión.</li>
+ <li><b>The Movie Database (TMDB)</b>: de aquí salen los datos de películas y series (títulos, carátulas, episodios, dónde verlas). La app le pide información de los títulos que consultas; no le enviamos tu cuenta ni tu biblioteca.</li>
+ <li><b>OMDb</b>: para mostrar la nota de IMDb de un título. Solo se envía el identificador del título.</li>
+ <li><b>Netlify</b> y <b>GitHub</b>: alojan la web y las descargas de la app.</li>
+</ul>
+<p>Como en cualquier web o app, estos servicios pueden ver tu dirección IP al responder a las peticiones, conforme a sus propias políticas de privacidad.</p>
+
+<h2>5. Cuánto tiempo los conservamos y cómo borrarlos</h2>
+<ul>
+ <li>Los datos de tu dispositivo se quedan ahí hasta que desinstales la app o borres los datos del navegador.</li>
+ <li>Los datos de la nube se conservan mientras tengas una cuenta.</li>
+ <li>Puedes <b>eliminar tu cuenta y todos sus datos</b> en cualquier momento desde <b>Ajustes → Sincronizar entre dispositivos → Eliminar mi cuenta</b>. El borrado es inmediato y definitivo. También puedes pedirlo escribiendo a <a href="mailto:CORREO_CONTACTO">CORREO_CONTACTO</a>.</li>
+ <li>Puedes exportar tu biblioteca cuando quieras desde <b>Ajustes → Exportar / importar datos</b>.</li>
+</ul>
+
+<h2>6. Tus derechos</h2>
+<p>De acuerdo con el Reglamento General de Protección de Datos (RGPD) puedes acceder a tus datos, rectificarlos, suprimirlos, oponerte o limitar su tratamiento y pedir su portabilidad escribiendo a <a href="mailto:CORREO_CONTACTO">CORREO_CONTACTO</a>. Si crees que no hemos atendido bien tu solicitud, puedes reclamar ante la <a href="https://www.aepd.es" target="_blank" rel="noopener">Agencia Española de Protección de Datos</a>.</p>
+<p>La base para tratar tus datos es la prestación del servicio que nos pides al crear una cuenta y, en el caso del inicio de sesión con Google, tu consentimiento.</p>
+
+<h2>7. Menores</h2>
+<p>Reelog no está dirigida a menores de 14 años. Si eres menor de esa edad, no crees una cuenta.</p>
+
+<h2>8. Cambios en esta política</h2>
+<p>Si cambiamos esta política, actualizaremos la fecha de arriba. Si el cambio es importante, lo avisaremos dentro de la app.</p>
+<footer>Reelog · Proyecto personal y no comercial · <a href="privacidad.html">Privacidad</a> · <a href="condiciones.html">Condiciones</a></footer>
+</div>
+</body>
+</html>

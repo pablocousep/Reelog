@@ -681,6 +681,9 @@
     body.hasnow .toast{bottom:110px}
   }
   .lsub.err{color:#ff6961}
+  .btn.danger{color:#ff6961}
+  .nnote.legal,.oblegal{font-size:12px;color:var(--text-faint);text-align:center;margin:12px 0 0}
+  .nnote.legal a,.oblegal a,#fineLegal a{color:var(--text-dim);text-decoration:underline}
   .sheet.dragging-down,.overlay.dragging-down{will-change:transform}
   .sheet .grab{cursor:grab;padding:8px 0;margin-top:-8px;margin-bottom:8px;background-clip:content-box;height:21px}
   .lic.lcov.round{border-radius:50%}
@@ -915,7 +918,7 @@
       <input id="keyInput" class="mono" type="text" placeholder="Clave de TMDB" autocomplete="off" autocapitalize="off" spellcheck="false">
       <div class="row"><button class="btn" id="btnConnect">Conectar</button></div>
     </div>
-    <div class="fine">Tus listas se guardan solo en este dispositivo. Datos de películas y series: TMDB. Este producto utiliza la API de TMDB pero no está avalado ni certificado por TMDB.<span id="fineImdb" style="display:none"> Notas de IMDb obtenidas a través de OMDb.</span></div>
+    <div class="fine">Tus listas se guardan solo en este dispositivo. Datos de películas y series: TMDB. Este producto utiliza la API de TMDB pero no está avalado ni certificado por TMDB.<span id="fineImdb" style="display:none"> Notas de IMDb obtenidas a través de OMDb.</span><br><span id="fineLegal"></span></div>
   </div>
 
   <!-- Filtros -->
@@ -3052,6 +3055,11 @@ function applyImport(){
 /* Datos del proyecto (Supabase → Project Settings → API). La clave anon/publishable es pública por diseño:
    lo que protege los datos son las reglas RLS del esquema. Nunca pongas aquí la clave service_role. */
 const SB_URL="https://dyxuvlfmzaoeezchatlv.supabase.co",SB_KEY="sb_publishable_ik6VjA27fGUEToDn7c3nsw_hYrDJTl-";
+/* Web pública de Reelog (política de privacidad y condiciones). Desde el APK se abren en el navegador. */
+const SITE="https://reelog.netlify.app/";
+const legal=p=>(INAPP?SITE:"")+p;
+const legalAccept=pre=>`${pre} la <a href="${legal("privacidad.html")}" target="_blank" rel="noopener">política de privacidad</a> y las <a href="${legal("condiciones.html")}" target="_blank" rel="noopener">condiciones de uso</a>.`;
+const legalLinks=()=>`<a href="${legal("privacidad.html")}" target="_blank" rel="noopener">Política de privacidad</a> · <a href="${legal("condiciones.html")}" target="_blank" rel="noopener">Condiciones de uso</a>`;
 const SBKEY="reelog_sync",SYNC_FIELDS=["watchlist","watched","watchedAt","favorites","lists","ratings","activity","items","eps","epv","prefs","home","photo"];
 var SY={};try{SY=JSON.parse(localStorage.getItem(SBKEY))||{};}catch(e){SY={};}
 var syncT=0,syncBusy=false,syncQuiet=false,syncErr="",syncAgain=false;
@@ -3226,11 +3234,13 @@ async function cloudLogout(){
 }
 var delArm=false;
 async function cloudDelete(){
- if(!delArm){delArm=true;setStatus("cst","err","Se borrará la copia de la nube (no la de este dispositivo). Pulsa otra vez para confirmar.");$("cDel").textContent="Pulsa otra vez para borrar";return;}
- delArm=false;
- try{await sb(`/rest/v1/libraries?user_id=eq.${SY.ses.user.id}`,{method:"DELETE"});SY.rev=null;SY.base=null;SY.dirty=false;saveSY();
-  setStatus("cst","ok","Datos de la nube borrados. Si sigues con la sesión iniciada se volverán a subir al hacer cambios; cierra sesión para dejar de sincronizar.");}
- catch(e){setStatus("cst","err",syncExplain(e));}
+ if(!delArm){delArm=true;setStatus("cst","err","Se eliminarán tu cuenta y todos sus datos de la nube, para siempre. Lo que hay en este dispositivo se queda. Pulsa otra vez para confirmar.");$("cDel").textContent="Pulsa otra vez para eliminar";return;}
+ delArm=false;setStatus("cst","idle","Eliminando la cuenta…");
+ try{
+  await sb("/rest/v1/rpc/delete_my_account",{method:"POST",body:{}});
+  clearTimeout(syncT);SY={};saveSY();syncErr="";paintSync();paintSyncRow();
+  toast("Cuenta eliminada. Tus datos siguen en este dispositivo");
+ }catch(e){setStatus("cst","err",e&&e.status===404?"No se pudo eliminar: falta actualizar la base de datos (supabase/schema.sql). Escríbenos y la borramos a mano.":syncExplain(e));}
 }
 
 /* ---- Interfaz ---- */
@@ -3249,7 +3259,8 @@ function paintSync(){
    <input id="cPw" type="password" placeholder="Contraseña (mínimo 6 caracteres)" autocomplete="current-password">
    <div class="row"><button class="btn ghost" data-cauth="up">Crear cuenta</button><button class="btn" data-cauth="in">Entrar</button></div>
    <div class="status idle" id="cst"></div>
-   <p class="nnote" style="margin:14px 0 0">Al entrar, lo que ya tengas en este dispositivo se junta con lo de tu cuenta: no se pierde nada.</p>`;
+   <p class="nnote" style="margin:14px 0 0">Al entrar, lo que ya tengas en este dispositivo se junta con lo de tu cuenta: no se pierde nada.</p>
+   <p class="nnote legal">${legalAccept("Al crear una cuenta aceptas")}</p>`;
   $("cPw").addEventListener("keydown",e=>{if(e.key==="Enter")cloudAuth("in");});
   authConfig().then(c=>{if(c.google)b.querySelectorAll("[data-google],.orsep").forEach(x=>x.style.display="");});return;
  }
@@ -3258,8 +3269,9 @@ function paintSync(){
   <div class="row"><button class="btn" data-csync>Sincronizar ahora</button></div>
   <div class="status idle" id="cst"></div>
   <hr>
-  <div class="row"><button class="btn ghost" data-clogout>Cerrar sesión</button><button class="btn ghost" id="cDel" data-cdel>Borrar datos de la nube</button></div>
-  <p class="nnote" style="margin:12px 0 0">Cerrar sesión no borra nada de este dispositivo.</p>`;
+  <div class="row"><button class="btn ghost" data-clogout>Cerrar sesión</button><button class="btn ghost danger" id="cDel" data-cdel>Eliminar mi cuenta</button></div>
+  <p class="nnote" style="margin:12px 0 0">Cerrar sesión no borra nada de este dispositivo. Eliminar la cuenta borra para siempre la cuenta y sus datos de la nube.</p>
+  <p class="nnote legal">${legalLinks()}</p>`;
  paintSyncStatus();
 }
 function paintSyncStatus(){const w=$("cWhen");if(w)w.textContent=syncBusy?"Sincronizando…":syncErr?syncErr:SY.last?"Última sincronización: "+ago(SY.last):"Aún sin sincronizar";if(w)w.classList.toggle("err",!!syncErr);}
@@ -3314,7 +3326,8 @@ function obPaint(){
     <div><i class="k-soon">${I.play}</i><span><b>Sabe dónde verlo</b>Netflix, Prime Video, Disney+, HBO Max y más</span></div>
     <div><i class="k-watched">${I.shield}</i><span><b>Sin spoilers ni anuncios</b>Gratis, sin anuncios y sin destripes</span></div>
    </div>
-   <button class="btn obmain" data-obnext>Empezar</button>`;
+   <button class="btn obmain" data-obnext>Empezar</button>
+   <p class="oblegal">${legalLinks()}</p>`;
  }else if(st==="cuenta"){
   if(logged()){const u=SY.ses.user;
    body=`<div class="obhead"><div class="obicon k-watched">${I.check}</div><h2>¡Hola${u.name?", "+esc(u.name.split(" ")[0]):""}!</h2>
@@ -3332,6 +3345,7 @@ function obPaint(){
       <div class="status idle" id="ost"></div></div>`
      :`<button class="btn ghost obmail" data-obemail>${I.mail}<span>Continuar con correo</span></button>`}
      <button class="linkbtn obskip" data-obnext>Ahora no, usar solo en este dispositivo</button>
+     <p class="oblegal">${legalAccept("Al continuar aceptas")}</p>
     </div>`;
    authConfig().then(c=>{if(c.google&&OB_STEPS[OB.step]==="cuenta")el.querySelectorAll("[data-google]").forEach(x=>x.style.display="");});
   }
@@ -3540,6 +3554,7 @@ if(!FRAMED){
 
 /* ---- Arranque ---- */
 (async function boot(){
+ $("fineLegal").innerHTML=legalLinks();
  syncNav();
  renderHome(true);try{await loadRemote();}catch(e){goOff(e);}
  if(MODE==="live")await preloadAll([DATA.trending[0]&&DATA.trending[0].backdrop,...DATA.trending.map(m=>m.poster),...DATA.movies.map(m=>m.poster),...DATA.series.map(m=>m.poster)],3000);
