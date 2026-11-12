@@ -586,7 +586,7 @@
     .navwrap{top:14px;bottom:14px;left:14px;transform:none}
     .nav{height:100%;justify-content:center;align-items:center;gap:clamp(4px,calc((100vh - 640px) / 8),40px);padding:12px 8px;border-radius:36px}   /* más aire entre iconos cuanto más alta es la pantalla */
     .nav .nlogo{display:flex;margin-bottom:auto;padding:6px 0 10px}
-    .nav .nlogo img{width:46px;height:46px;border-radius:13px;box-shadow:0 6px 18px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.08)}
+    .nav .nlogo img{width:40px;height:44px;object-fit:contain;filter:drop-shadow(0 4px 12px rgba(0,0,0,.5))}
     .nav .nset{display:flex;margin-top:auto}
     .topbar .iconbtn[data-settings]{display:none}
   }
@@ -822,7 +822,7 @@
   .obbody.enter > *{animation:rise .55s var(--smooth) both}
   .obbody.enter > *:nth-child(2){animation-delay:.07s}.obbody.enter > *:nth-child(3){animation-delay:.14s}.obbody.enter > *:nth-child(4){animation-delay:.21s}
   .obhero{text-align:center;margin-bottom:22px}
-  .oblogo{width:84px;height:84px;border-radius:22px;box-shadow:0 12px 40px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08);margin-bottom:20px}
+  .oblogo{width:78px;height:86px;object-fit:contain;filter:drop-shadow(0 10px 30px rgba(0,0,0,.6));margin-bottom:22px}
   .obhero h1{font-size:31px;font-weight:800;letter-spacing:-.6px;line-height:1.1;margin-bottom:12px}
   .obhero p,.obhead p{font-size:15.5px;line-height:1.5;color:#c7c7cc}
   .obhead{text-align:center;margin-bottom:20px}
@@ -2339,7 +2339,7 @@ $("btnImport").onclick=()=>{
 const TABS=[["home","Inicio",I.home],["progress","Series",I.tv],["movies","Películas",I.clap],["activity","Actividad",I.people],["library","Biblioteca",I.lib]];
 const RENDER={home:()=>renderHome(),progress:renderProgress,movies:renderMovies,activity:renderActivity,library:renderLibrary};
 let cur="home";
-$("nav").innerHTML=`<div class="ind" id="ind"></div><div class="nlogo" aria-hidden="true"><img src="icon.svg" alt="" onerror="this.parentNode.remove()"></div>`+TABS.map(([v,l,ic])=>`<button data-nav="${v}" aria-label="${l}" title="${l}">${ic}<span class="nl">${l}</span>${v==="activity"?`<span class="nb" id="navBadge"></span>`:""}</button>`).join("")+`<button class="nset" data-settings aria-label="Ajustes" title="Ajustes">${I.gear}<span class="nl">Ajustes</span></button>`;
+$("nav").innerHTML=`<div class="ind" id="ind"></div><div class="nlogo" aria-hidden="true"><img src="logo-r.svg" alt="" onerror="this.parentNode.remove()"></div>`+TABS.map(([v,l,ic])=>`<button data-nav="${v}" aria-label="${l}" title="${l}">${ic}<span class="nl">${l}</span>${v==="activity"?`<span class="nb" id="navBadge"></span>`:""}</button>`).join("")+`<button class="nset" data-settings aria-label="Ajustes" title="Ajustes">${I.gear}<span class="nl">Ajustes</span></button>`;
 function syncNav(){
  const b=document.querySelector(`.nav button[data-nav="${cur}"]`),ind=$("ind"),nav=$("nav");
  if(b){
@@ -3321,7 +3321,7 @@ function obPaint(){
  try{localStorage.setItem(OBKEY,String(OB.step));}catch(e){}
  let body="";
  if(st==="hola"){
-  body=`<div class="obhero"><img class="oblogo" src="icon.svg" alt="" onerror="this.remove()"><h1>Tu cine y tus series,<br>en un solo sitio</h1>
+  body=`<div class="obhero"><img class="oblogo" src="logo-r.svg" alt="" onerror="this.remove()"><h1>Tu cine y tus series,<br>en un solo sitio</h1>
    <p>Lleva la cuenta de lo que ves, descubre dónde verlo y no te pierdas ni un episodio.</p></div>
    <div class="obfeat">
     <div><i class="k-ep">${I.tv}</i><span><b>Sigue tus series</b>Episodio a episodio, con aviso cuando salen nuevos</span></div>
