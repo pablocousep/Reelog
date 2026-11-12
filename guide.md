@@ -28,7 +28,8 @@ Reelog es una app para llevar la cuenta de películas y series: web + APK de And
 
 ## Tareas
 
-### 1. Supabase: plantillas de correo
+### 1. Supabase: plantillas de correo — ❌ no se pudo
+> Supabase ya no deja editar el asunto ni el cuerpo con el correo de serie: pide configurar antes un **SMTP propio** (Authentication → Emails → SMTP Settings, p. ej. Brevo o Resend). Eso requiere una clave/contraseña del proveedor, así que lo tienes que hacer tú; luego se pegan las plantillas.
 Supabase → proyecto `dyxuvlfmzaoeezchatlv` → **Authentication → Emails → Templates**.
 
 En cada plantilla de `supabase/correos.md`:
@@ -38,22 +39,26 @@ En cada plantilla de `supabase/correos.md`:
 
 Las plantillas son: Confirm signup, Reset Password, Change Email Address, Magic Link e Invite user. No toques las variables `{{ .ConfirmationURL }}`, `{{ .Email }}` y `{{ .NewEmail }}`.
 
-### 2. Supabase: URLs de redirección
+### 2. Supabase: URLs de redirección — ✅ hecha
+> Site URL cambiada a `https://reelog.netlify.app` (sin barra final). Añadida `https://reelog.netlify.app/**`. Se conservan `reelog://auth` y `https://reelog.netlify.app/`.
 **Authentication → URL Configuration**:
 - **Site URL:** `https://reelog.netlify.app`
 - **Redirect URLs:** deben estar `reelog://auth` y `https://reelog.netlify.app/**`. Añade la que falte, sin borrar las demás.
 
-### 3. Supabase: contraseñas filtradas
+### 3. Supabase: contraseñas filtradas — ⚠️ no activada (es de pago)
+> «Prevent use of leaked passwords» solo está en el plan Pro; no se ha activado. Advisors: seguridad → el aviso intencionado de `delete_my_account` y el de contraseñas filtradas; rendimiento → sin avisos.
 **Authentication → Sign In / Providers** (o **Attack Protection**): activa «Leaked password protection» si existe en el plan actual. Si es de pago, no lo actives y avísame.
 
 Después, en **Advisors**, revisa los avisos de seguridad y de rendimiento. Es normal que salga uno sobre la función `delete_my_account` (SECURITY DEFINER): es intencionado, no lo cambies.
 
-### 4. Google Search Console
+### 4. Google Search Console — ✅ hecha
+> El archivo carga (200) y la propiedad `https://reelog.netlify.app/` quedó verificada con el método «Archivo HTML» (cuenta pablocousep@gmail.com). No borres ese archivo.
 https://search.google.com/search-console → propiedad `https://reelog.netlify.app/` → **Verificar**.
 
 El archivo de verificación `google20a04cb3b36e8004.html` ya está publicado en la web. Comprueba antes que https://reelog.netlify.app/google20a04cb3b36e8004.html carga.
 
-### 5. Google Cloud: publicar la app y verificar la marca
+### 5. Google Cloud: publicar la app y verificar la marca — ⚠️ a medias
+> Branding (proyecto `reelog-app`): todos los datos coinciden (logo ya subido; dominios `reelog.netlify.app` y `dyxuvlfmzaoeezchatlv.supabase.co`). App pasada a **En producción**. La verificación de la marca se envió y **falló** por: (1) la página principal no constaba como tuya (se verificó en Search Console minutos antes; Google pide esperar 24 h) y (2) el nombre «Reelog» no se encontró en la página principal: la web es una SPA y el HTML estático no muestra el nombre ni un enlace a la privacidad. Ya está añadido en `index.html` (bloque estático con «Reelog», descripción y enlaces a privacidad, condiciones y eliminar cuenta, más metadatos; el onboarding muestra también el nombre «Reelog» bajo el logo). Falta desplegarlo y reintentar «Verificar la marca» a partir del 13-nov por la tarde.
 Proyecto **Reelog** → **Google Auth Platform**.
 
 En **Branding**, comprueba estos datos y corrige los que no coincidan:
@@ -70,22 +75,25 @@ Luego:
 - En **Audience**, pasa la app de «Testing» a **In production** (pídeme confirmación).
 - En **Verification Center**, envía la verificación de la marca (pídeme confirmación). Solo se usan los permisos básicos (email, profile, openid), así que no debería pedir revisión de permisos sensibles.
 
-### 6. Google Cloud: borrar el proyecto antiguo
+### 6. Google Cloud: borrar el proyecto antiguo — ✅ hecha
+> Client ID de Supabase empieza por `1769914864-` = número del proyecto `reelog-app`. `cinevault-514418` (que aparecía con el nombre «Reelog») no tiene clientes OAuth y ya está en «Recursos pendientes de eliminación».
 Antes de borrar nada:
 - Comprueba en Supabase → Authentication → Providers → Google que el Client ID empieza por `1769914864-`. Si es así, el proyecto nuevo es el que se usa.
 - Comprueba que `cinevault-514418` no es el proyecto Reelog.
 
 Después: **IAM y administración → Configuración → Cerrar** el proyecto `cinevault-514418` (pídeme confirmación antes de cerrarlo).
 
-### 7. GitHub: releases antiguas
+### 7. GitHub: releases antiguas — ✅ nada que borrar
+> Solo quedan `v1.0-build23`, `v1.0-build24` y `v1.0-build25` (todas Reelog). Ninguna de Cinevault.
 https://github.com/pablocousep/Reelog/releases: borra las releases cuyo nombre o archivos sean de **Cinevault**, por ejemplo `cinevault.apk`. Conserva las de Reelog (`v1.0-build…`) y enséñame la lista antes de borrar.
 
-### 8. Netlify: token temporal
+### 8. Netlify: token temporal — ⏸️ pendiente de tu decisión
+> No existe «Claude Reelog»; hay uno llamado «Claude» (creado el 12-nov a las 9:21) y «Antigravity-cli». No se ha borrado ninguno. Último deploy (`main@75d2be3`) publicado en verde y la web carga (200).
 https://app.netlify.com/user/applications → **Personal access tokens** → borra «Claude Reelog» (pídeme confirmación).
 
 De paso, en el sitio `reelog`, comprueba que el último deploy está en verde y que https://reelog.netlify.app carga.
 
-### 9. Google Play Console (cuando tenga la cuenta)
+### 9. Google Play Console (cuando tenga la cuenta) — ⏳ pendiente (falta la cuenta de desarrollador)
 La cuenta de desarrollador (25 $ y verificación de identidad) la creo yo. Después:
 
 1. Crea la app «Reelog»: idioma español (España), app, gratuita.

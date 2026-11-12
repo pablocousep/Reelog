@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Reelog</title>
+<meta name="application-name" content="Reelog">
+<meta name="description" content="Reelog: lleva la cuenta de las películas y series que ves, descubre dónde verlas y no te pierdas ni un episodio. Gratis y sin anuncios.">
+<meta property="og:site_name" content="Reelog">
+<meta property="og:title" content="Reelog">
+<meta property="og:description" content="Lleva la cuenta de tus películas y series, descubre dónde verlas y no te pierdas ni un episodio.">
+<meta property="og:url" content="https://reelog.netlify.app/">
+<meta property="og:image" content="https://reelog.netlify.app/icon-512.png">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -827,6 +834,11 @@
   .obbody.enter > *{animation:rise .55s var(--smooth) both}
   .obbody.enter > *:nth-child(2){animation-delay:.07s}.obbody.enter > *:nth-child(3){animation-delay:.14s}.obbody.enter > *:nth-child(4){animation-delay:.21s}
   .obhero{text-align:center;margin-bottom:22px}
+  .obname{font-size:15px;font-weight:800;letter-spacing:.2px;color:#fff;margin:-10px 0 18px}
+  .seo{padding:56px 24px;text-align:center;color:var(--text-dim);font-size:15px;line-height:1.5}
+  .seo h1{color:var(--text);font-size:32px;font-weight:800;margin-bottom:10px}
+  .seo p{margin-bottom:12px}
+  .seo a{color:var(--text-dim);text-decoration:underline}
   .oblogo{width:78px;height:86px;object-fit:contain;filter:drop-shadow(0 10px 30px rgba(0,0,0,.6));margin-bottom:22px}
   .obhero h1{font-size:31px;font-weight:800;letter-spacing:-.6px;line-height:1.1;margin-bottom:12px}
   .obhero p,.obhead p{font-size:15.5px;line-height:1.5;color:#c7c7cc}
@@ -1079,7 +1091,15 @@
 </head>
 <body>
 <div id="app">
-  <div class="view active" id="view-home"></div>
+  <div class="view active" id="view-home">
+    <!-- Contenido estático para buscadores y verificación de Google; renderHome() lo sustituye al arrancar -->
+    <header class="seo">
+      <h1>Reelog</h1>
+      <p>Reelog es una app gratuita y sin anuncios para llevar la cuenta de las películas y series que ves, saber en qué plataforma verlas y no perderte ni un episodio. Disponible en la web y en Android.</p>
+      <p><a href="/privacidad">Política de privacidad</a> · <a href="/condiciones">Condiciones de uso</a> · <a href="/eliminar-cuenta">Eliminar cuenta</a></p>
+      <p>Contacto: <a href="mailto:pablocousep@gmail.com">pablocousep@gmail.com</a></p>
+    </header>
+  </div>
   <div class="view" id="view-progress"></div>
   <div class="view" id="view-movies"></div>
   <div class="view" id="view-activity"></div>
@@ -3660,7 +3680,7 @@ function obPaint(){
  try{localStorage.setItem(OBKEY,String(OB.step));}catch(e){}
  let body="";
  if(st==="hola"){
-  body=`<div class="obhero"><img class="oblogo" src="logo-r.svg" alt="" onerror="this.remove()"><h1>Tu cine y tus series,<br>en un solo sitio</h1>
+  body=`<div class="obhero"><img class="oblogo" src="logo-r.svg" alt="Reelog" onerror="this.remove()"><div class="obname">Reelog</div><h1>Tu cine y tus series,<br>en un solo sitio</h1>
    <p>Lleva la cuenta de lo que ves, descubre dónde verlo y no te pierdas ni un episodio.</p></div>
    <div class="obfeat">
     <div><i class="k-ep">${I.tv}</i><span><b>Sigue tus series</b>Episodio a episodio, con aviso cuando salen nuevos</span></div>
