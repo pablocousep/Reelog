@@ -10,9 +10,12 @@ android {
         applicationId 'io.github.pablocousep.reelog'
         minSdk 24
         targetSdk 34
-        // +100: siempre por encima de las versiones ya instaladas (1.0.x, versionCode 2)
-        versionCode(((System.getenv('GITHUB_RUN_NUMBER') ?: '0') as Integer) + 100)
-        versionName '2.1.' + (System.getenv('GITHUB_RUN_NUMBER') ?: 'dev')
+        // Versión visible: 1.0 hasta que se publique la app.
+        // Número interno (versionCode): minutos desde el 1-1-2026, así cada compilación (GitHub o Android Studio)
+        // es mayor que la anterior y se instala encima sin perder datos.
+        versionCode((int) ((System.currentTimeMillis() - 1767225600000L).intdiv(60000L)) + 1000)
+        versionName '1.0'
+
     }
 
     // Clave de firma compartida en el repositorio: mantiene la misma firma entre compilaciones,

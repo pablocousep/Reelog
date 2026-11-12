@@ -1,6 +1,7 @@
 {
   "name": "Reelog",
   "short_name": "Reelog",
+  "version": "1.0",
   "description": "Seguimiento de películas y series",
   "lang": "es",
   "start_url": "./",

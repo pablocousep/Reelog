@@ -38,6 +38,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v2.1.${{ github.run_number }}" reelog.apk \
-            --title "Reelog 2.1.${{ github.run_number }}" \
+          gh release create "v1.0-build${{ github.run_number }}" reelog.apk \
+            --title "Reelog 1.0 (compilación ${{ github.run_number }})" \
             --notes "APK para Android. Descarga reelog.apk e instálalo (hay que permitir «instalar apps desconocidas»)."
