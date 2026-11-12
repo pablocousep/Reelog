@@ -2,6 +2,7 @@
 -- Ejecuta este archivo una vez en tu proyecto de Supabase: SQL Editor → New query → pegar → Run.
 -- Cada persona tiene una sola fila con toda su biblioteca (listas, vistos, episodios, valoraciones…).
 -- La seguridad la pone Row Level Security: cada usuario solo puede leer y escribir su propia fila.
+-- (select auth.uid()) en vez de auth.uid(): Postgres lo calcula una vez por consulta y no por fila.
 
 create table if not exists public.libraries (
   user_id    uuid primary key references auth.users (id) on delete cascade,
@@ -18,10 +19,10 @@ drop policy if exists "crear la propia"  on public.libraries;
 drop policy if exists "editar la propia" on public.libraries;
 drop policy if exists "borrar la propia" on public.libraries;
 
-create policy "leer la propia"   on public.libraries for select using (auth.uid() = user_id);
-create policy "crear la propia"  on public.libraries for insert with check (auth.uid() = user_id);
-create policy "editar la propia" on public.libraries for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
-create policy "borrar la propia" on public.libraries for delete using (auth.uid() = user_id);
+create policy "leer la propia"   on public.libraries for select using ((select auth.uid()) = user_id);
+create policy "crear la propia"  on public.libraries for insert with check ((select auth.uid()) = user_id);
+create policy "editar la propia" on public.libraries for update using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "borrar la propia" on public.libraries for delete using ((select auth.uid()) = user_id);
 
 -- Solo los usuarios con sesión iniciada pueden tocar la tabla (nunca el rol anónimo).
 revoke all on public.libraries from anon;
