@@ -682,6 +682,10 @@
     body.hasnow .toast{bottom:110px}
   }
   .lsub.err{color:#ff6961}
+  .acct{text-align:center;margin:-4px 0 16px;line-height:1.35}
+  .acct b{display:block;font-size:17px}
+  .acct span{font-size:13px;color:var(--text-dim)}
+  .lib-row.danger,.lib-row.danger .lic{color:#ff6961}
   .btn.danger{color:#ff6961}
   .nnote.legal,.oblegal{font-size:12px;color:var(--text-faint);text-align:center;margin:12px 0 0}
   .nnote.legal a,.oblegal a,#fineLegal a{color:var(--text-dim);text-decoration:underline}
@@ -902,6 +906,7 @@
       </div>
     </div>
     <input type="file" id="photoFile" class="vh" accept="image/*">
+    <div class="acct" id="acct" style="display:none"><b id="acctName"></b><span id="acctMail"></span></div>
     <div class="lib-group">
       <div class="lib-row" id="btnCloud" style="display:none"><div class="lic" data-ic="cloud"></div><div class="lname">Sincronizar entre dispositivos<span class="lsub" id="cloudSub"></span></div><div class="lchev" data-ic="chev"></div></div>
       <div class="lib-row" id="btnData"><div class="lic" data-ic="data"></div><div class="lname">Exportar / importar datos</div><div class="lchev" data-ic="chev"></div></div>
@@ -913,7 +918,8 @@
       <div class="lib-row" id="btnPoll"><div class="lic" data-ic="spark"></div><div class="lname">Valorar cada episodio al verlo</div><div class="tgl" id="pollTgl"><i></i></div></div>
     </div>
     <p class="nnote" id="spoilNote"></p>
-    <div class="lib-group"><div class="lib-row" id="btnIntro"><div class="lic" data-ic="spark"></div><div class="lname">Ver la introducción</div><div class="lchev" data-ic="chev"></div></div></div>
+    <div class="lib-group"><div class="lib-row" id="btnIntro"><div class="lic" data-ic="spark"></div><div class="lname">Ver la introducción</div><div class="lchev" data-ic="chev"></div></div>
+    <div class="lib-group" id="logoutGroup" style="display:none"><div class="lib-row danger" data-clogout><div class="lic" data-ic="logout"></div><div class="lname">Cerrar sesión</div></div></div></div>
     <div class="lib-group" id="notifGroup" style="display:none">
       <div class="lib-row" id="btnNotif"><div class="lic" data-ic="bell"></div><div class="lname">Notificaciones</div><div class="tgl" id="notifTgl"><i></i></div></div>
       <div class="lib-row" id="btnNotifTest"><div class="lic" data-ic="play"></div><div class="lname">Probar notificación</div><div class="lchev" data-ic="chev"></div></div>
@@ -927,7 +933,7 @@
       <input id="keyInput" class="mono" type="text" placeholder="Clave de TMDB" autocomplete="off" autocapitalize="off" spellcheck="false">
       <div class="row"><button class="btn" id="btnConnect">Conectar</button></div>
     </div>
-    <div class="fine">Tus listas se guardan solo en este dispositivo. Datos de películas y series: TMDB. Este producto utiliza la API de TMDB pero no está avalado ni certificado por TMDB.<span id="fineImdb" style="display:none"> Notas de IMDb obtenidas a través de OMDb.</span><br><span id="fineLegal"></span><br>Reelog <span id="appVer"></span></div>
+    <div class="fine"><span id="fineStore">Tus listas se guardan solo en este dispositivo.</span> Datos de películas y series: TMDB. Este producto utiliza la API de TMDB pero no está avalado ni certificado por TMDB.<span id="fineImdb" style="display:none"> Notas de IMDb obtenidas a través de OMDb.</span><br><span id="fineLegal"></span><br>Reelog <span id="appVer"></span></div>
   </div>
 
   <!-- Filtros -->
@@ -1119,6 +1125,7 @@ I.layout='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-widt
 I.cloud='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18.5h10.5a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.4 12 3.3 3.3 0 0 0 7 18.5z"/><path d="M12 15.5v-5M9.8 12.6 12 10.4l2.2 2.2"/></svg>';
 I.google='<svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.8h3.6c2.1-1.9 3.3-4.8 3.3-8.1z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.8c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.9A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7H2.1a11 11 0 0 0 0 9.9z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7l3.7 2.9C6.7 7.3 9.1 5.4 12 5.4z"/></svg>';
 I.mail='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg>';
+I.logout='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>';
 I.image='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-8.5 8.5"/></svg>';
 document.querySelectorAll("[data-ic]").forEach(e=>e.innerHTML=I[e.dataset.ic]||"");
 I.cal='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
@@ -2264,7 +2271,7 @@ function openSettings(){
   net:"No se pudo conectar con OMDb para traer las notas de IMDb."}[Q.stop&&!omdbState?"limit":omdbState];
  $("imdbStatus").textContent=im||"";$("imdbStatus").style.display=im?"":"none";
  paintAvatar($("profAv"));$("btnPhotoDel").style.display=S.photo?"":"none";
- paintNotif();paintPrefs();
+ paintNotif();paintPrefs();paintSyncRow();
  openSh("sheet");
 }
 $("fineImdb").style.display=OMDB_KEY?"":"none";
@@ -3256,6 +3263,9 @@ async function cloudDelete(){
 /* ---- Interfaz ---- */
 function paintSyncRow(){
  const row=$("btnCloud");if(!row)return;row.style.display=sbOn()?"":"none";
+ const u=logged()?SY.ses.user:null;$("acct").style.display=u?"":"none";$("logoutGroup").style.display=u?"":"none";
+ if(u){$("acctName").textContent=u.name||"Sesión iniciada";$("acctMail").textContent=u.email||"";}
+ $("fineStore").textContent=u?"Tus listas se guardan en este dispositivo y en tu cuenta, para tenerlas en todos tus dispositivos.":"Tus listas se guardan solo en este dispositivo.";
  $("cloudSub").textContent=!logged()?"Sincroniza tus listas entre dispositivos":syncErr?"Error al sincronizar":syncBusy?"Sincronizando…":SY.last?"Sincronizado "+ago(SY.last):"Conectado";
  $("cloudSub").classList.toggle("err",!!(logged()&&syncErr));
 }
