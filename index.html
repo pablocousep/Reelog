@@ -713,8 +713,8 @@
   .hist{display:flex;gap:6px;align-items:flex-end;height:120px;margin:0 0 6px}
   .hc{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;min-width:0}
   .hv{font-size:11px;color:var(--text-dim);height:15px}
-  .hb{flex:1;width:100%;display:flex;align-items:flex-end;background:rgba(255,255,255,.04);border-radius:6px;overflow:hidden}
-  .hb i{display:block;width:100%;height:0;background:#fff;border-radius:6px;transition:height .8s var(--smooth)}
+  .hgb{flex:1;width:100%;display:flex;align-items:flex-end;background:rgba(255,255,255,.04);border-radius:6px;overflow:hidden}
+  .hgb i{display:block;width:100%;height:0;background:#fff;border-radius:6px;transition:height .8s var(--smooth)}
   .hl{font-size:10.5px;color:var(--text-faint);margin-top:5px;white-space:nowrap}
   .gbar .gt small{color:var(--text-faint);font-size:12px;margin-left:4px}
   /* Importar */
@@ -2339,7 +2339,7 @@ $("btnImport").onclick=()=>{
 const TABS=[["home","Inicio",I.home],["progress","Series",I.tv],["movies","Películas",I.clap],["activity","Actividad",I.people],["library","Biblioteca",I.lib]];
 const RENDER={home:()=>renderHome(),progress:renderProgress,movies:renderMovies,activity:renderActivity,library:renderLibrary};
 let cur="home";
-$("nav").innerHTML=`<div class="ind" id="ind"></div><div class="nlogo" aria-hidden="true"><img src="icon-192.png" alt="" onerror="this.parentNode.remove()"></div>`+TABS.map(([v,l,ic])=>`<button data-nav="${v}" aria-label="${l}" title="${l}">${ic}<span class="nl">${l}</span>${v==="activity"?`<span class="nb" id="navBadge"></span>`:""}</button>`).join("")+`<button class="nset" data-settings aria-label="Ajustes" title="Ajustes">${I.gear}<span class="nl">Ajustes</span></button>`;
+$("nav").innerHTML=`<div class="ind" id="ind"></div><div class="nlogo" aria-hidden="true"><img src="icon.svg" alt="" onerror="this.parentNode.remove()"></div>`+TABS.map(([v,l,ic])=>`<button data-nav="${v}" aria-label="${l}" title="${l}">${ic}<span class="nl">${l}</span>${v==="activity"?`<span class="nb" id="navBadge"></span>`:""}</button>`).join("")+`<button class="nset" data-settings aria-label="Ajustes" title="Ajustes">${I.gear}<span class="nl">Ajustes</span></button>`;
 function syncNav(){
  const b=document.querySelector(`.nav button[data-nav="${cur}"]`),ind=$("ind"),nav=$("nav");
  if(b){
@@ -2776,7 +2776,7 @@ function openStats(){
  const mvp={};Object.entries(S.epv).forEach(([k,o])=>Object.values(o).forEach(v=>{if(v.mvp){const id=v.mvp+"|"+k;mvp[id]=(mvp[id]||0)+1;}}));
  const mtop=Object.entries(mvp).sort((a,b)=>b[1]-a[1]).slice(0,5);
  const st=(n,l,dec)=>`<div class="stat"><div class="n" data-to="${n}"${dec?' data-dec="1"':""}>0</div><div class="l">${l}</div></div>`;
- const bars=(a,lab,max)=>`<div class="hist">${a.map((v,i)=>`<div class="hc"><div class="hv">${v||""}</div><div class="hb"><i data-h="${Math.round(v/max*100)}"></i></div><div class="hl">${lab[i]}</div></div>`).join("")}</div>`;
+ const bars=(a,lab,max)=>`<div class="hist">${a.map((v,i)=>`<div class="hc"><div class="hv">${v||""}</div><div class="hgb"><i data-h="${Math.round(v/max*100)}"></i></div><div class="hl">${lab[i]}</div></div>`).join("")}</div>`;
  $("sbody").innerHTML=`<div class="stats">${st(Math.round(hours),"Horas vistas")}${st(Math.round(hours/24*10)/10,"Días en total",1)}${st(epN,"Episodios")}
   ${st(mv.length,"Películas vistas")}${st(sr,"Series vistas")}${st(avg,"Tu nota media",1)}</div>
  <h5>Últimos 12 meses</h5>${bars(months.map(x=>x.n),months.map(x=>x.l),mmx)}
@@ -2786,7 +2786,7 @@ function openStats(){
  <p class="nnote" style="margin:14px 0 0">Las horas son aproximadas: se usa la duración de cada película y la duración típica de los episodios de cada serie.</p>`;
  openSh("ssheet");
  $("sbody").querySelectorAll(".n").forEach(countUp);
- setTimeout(()=>{$("sbody").querySelectorAll(".tr i").forEach(i=>i.style.width=i.dataset.w+"%");$("sbody").querySelectorAll(".hb i").forEach(i=>i.style.height=Math.max(i.dataset.h>0?4:0,+i.dataset.h)+"%");},120);
+ setTimeout(()=>{$("sbody").querySelectorAll(".tr i").forEach(i=>i.style.width=i.dataset.w+"%");$("sbody").querySelectorAll(".hgb i").forEach(i=>i.style.height=Math.max(i.dataset.h>0?4:0,+i.dataset.h)+"%");},120);
 }
 
 /* =========================================================================
@@ -3321,7 +3321,7 @@ function obPaint(){
  try{localStorage.setItem(OBKEY,String(OB.step));}catch(e){}
  let body="";
  if(st==="hola"){
-  body=`<div class="obhero"><img class="oblogo" src="icon-192.png" alt="" onerror="this.remove()"><h1>Tu cine y tus series,<br>en un solo sitio</h1>
+  body=`<div class="obhero"><img class="oblogo" src="icon.svg" alt="" onerror="this.remove()"><h1>Tu cine y tus series,<br>en un solo sitio</h1>
    <p>Lleva la cuenta de lo que ves, descubre dónde verlo y no te pierdas ni un episodio.</p></div>
    <div class="obfeat">
     <div><i class="k-ep">${I.tv}</i><span><b>Sigue tus series</b>Episodio a episodio, con aviso cuando salen nuevos</span></div>

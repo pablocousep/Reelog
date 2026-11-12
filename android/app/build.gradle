@@ -53,7 +53,7 @@ android {
 def webAssets = layout.buildDirectory.dir('generated/webapp').get().asFile
 def copyWebApp = tasks.register('copyWebApp', Copy) {
     from(rootProject.file('..')) {
-        include 'index.html', 'manifest.webmanifest', 'icon-192.png'
+        include 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon.svg'
     }
     into webAssets
 }
