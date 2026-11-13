@@ -1,0 +1,30 @@
+# Netlify publica solo la web (no la carpeta android/ ni la clave de firma)
+[build]
+  command = "rm -rf dist && mkdir dist && cp index.html manifest.webmanifest sw.js icon-192.png icon-512.png icon-maskable.png icon.svg logo-r.svg apple-touch-icon.png privacidad.html condiciones.html dist/ && cp google*.html dist/ 2>/dev/null || true"
+  publish = "dist"
+
+[[redirects]]
+  from = "/privacidad"
+  to = "/privacidad.html"
+  status = 200
+
+[[redirects]]
+  from = "/eliminar-cuenta"
+  to = "/privacidad.html#eliminar-cuenta"
+  status = 301
+
+[[redirects]]
+  from = "/condiciones"
+  to = "/condiciones.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Content-Type-Options = "nosniff"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"

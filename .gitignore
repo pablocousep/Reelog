@@ -1,0 +1,15 @@
+android/app/src/main/assets/
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+android/.idea/
+android/.kotlin/
+*.iml
+.DS_Store
+# Claves privadas: nunca en el repositorio (copia en el escritorio, en reelog-claves/)
+secrets/
+*.keystore
+*.jks
+android/keystore.properties
+play/aab/
