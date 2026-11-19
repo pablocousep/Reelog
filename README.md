@@ -1,5 +1,7 @@
 # Reelog
 
+**Reelog es un producto de [TosyLabs](https://tosylabs.com/).** Consulta la [ficha oficial de Reelog](https://tosylabs.com/products/reelog/).
+
 App para llevar el seguimiento de películas y series: pendientes, vistas (con fecha), favoritos, listas, valoraciones, progreso por episodios, calendario de estrenos y novedades de lo que sigues. Gratis y sin anuncios. Proyecto personal y no comercial.
 
 - **Web:** https://reelog.netlify.app/
