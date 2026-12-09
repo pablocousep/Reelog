@@ -384,6 +384,7 @@ private fun NativeMainScreen(
     var calendarMonth by remember { mutableStateOf(java.time.YearMonth.now()) }
     var showListDialog by remember { mutableStateOf(false) }
     var selectedListId by remember { mutableStateOf<String?>(null) }
+    var libraryFilter by remember { mutableStateOf("Todo") }
     var newListName by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
     var titles by remember { mutableStateOf<List<MediaTitle>>(emptyList()) }
@@ -609,6 +610,11 @@ private fun NativeMainScreen(
                             Text(label, fontSize = 16.sp); Text(count.toString(), fontSize = 19.sp, fontWeight = FontWeight.Bold)
                         }
                     }
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("Todo", "Pendientes", "Vistas", "Favoritos").forEach { filter ->
+                            FilterChip(selected = libraryFilter == filter, onClick = { libraryFilter = filter }, label = { Text(filter) })
+                        }
+                    }
                     val watchlist = data.optJSONArray("watchlist") ?: org.json.JSONArray()
                     val watched = data.optJSONArray("watched") ?: org.json.JSONArray()
                     val watchedKeys = (0 until watched.length()).map { watched.optString(it) }
@@ -616,7 +622,14 @@ private fun NativeMainScreen(
                     val favoriteKeys = (0 until favorites.length()).map { favorites.optString(it) }
                     val ratingKeys = data.optJSONObject("ratings")?.keys()?.asSequence()?.toList() ?: emptyList()
                     val keys = watchedKeys + (0 until watchlist.length()).map { watchlist.optString(it) } + favoriteKeys + ratingKeys
-                    keys.distinct().forEach { key ->
+                    keys.distinct().filter { key ->
+                        when (libraryFilter) {
+                            "Pendientes" -> key in (0 until watchlist.length()).map { watchlist.optString(it) }
+                            "Vistas" -> key in watchedKeys
+                            "Favoritos" -> key in favoriteKeys
+                            else -> true
+                        }
+                    }.forEach { key ->
                         val item = data.optJSONObject("items")?.optJSONObject(key) ?: return@forEach
                         Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp))
                             .clickable { scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } } }
@@ -651,7 +664,7 @@ private fun NativeMainScreen(
                     val watched = data.optJSONArray("watched") ?: org.json.JSONArray()
                     val days = entries.map { it.optString("d").take(10) }.distinct().size
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        listOf("Visionados" to entries.size, "Días activos" to days, "En biblioteca" to watched.length()).forEach { (label, value) ->
+                        listOf("Visionados" to entries.size, "Días activos" to days, "Total vistas" to watched.length()).forEach { (label, value) ->
                             Column(Modifier.weight(1f).background(Panel, RoundedCornerShape(12.dp)).padding(12.dp)) {
                                 Text(value.toString(), fontWeight = FontWeight.Bold, fontSize = 22.sp)
                                 Text(label, color = Muted, fontSize = 11.sp)
