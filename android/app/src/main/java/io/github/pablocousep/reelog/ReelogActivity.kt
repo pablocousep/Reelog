@@ -400,8 +400,9 @@ private fun NativeMainScreen(
                         val list = customLists.optJSONObject(i) ?: continue
                         val count = list.optJSONArray("items")?.length() ?: 0
                         Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(list.optString("name")); Text("$count títulos", color = Muted)
+                            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) { Text(list.optString("name")); Text("$count títulos", color = Muted, fontSize = 12.sp) }
+                            TextButton(onClick = { onDeleteList(list.optString("id")) }) { Text("Eliminar") }
                         }
                     }
                     counts.forEach { (label, count) ->
@@ -642,6 +643,16 @@ private fun NativeMainScreen(
                     Row {
                         TextButton(onClick = { onLibraryAction(media, "favorites", true) }) { Text("Favorito") }
                         TextButton(onClick = { onLibraryAction(media, "watchlist", true); selectedMedia = null }) { Text("Pendiente") }
+                    }
+                    val lists = data.optJSONArray("lists") ?: org.json.JSONArray()
+                    if (lists.length() > 0) {
+                        Text("Añadir a lista", color = Muted, fontSize = 11.sp)
+                        Row(Modifier.horizontalScroll(rememberScrollState())) {
+                            for (i in 0 until lists.length()) {
+                                val list = lists.optJSONObject(i) ?: continue
+                                TextButton(onClick = { onAddToList(list.optString("id"), media) }) { Text(list.optString("name"), fontSize = 11.sp) }
+                            }
+                        }
                     }
                     val friends = socialDashboard?.friends
                     if (friends != null && friends.length() > 0) {
