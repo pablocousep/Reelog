@@ -2,7 +2,6 @@ package io.github.pablocousep.reelog.data
 
 import org.json.JSONArray
 import org.json.JSONObject
-import java.net.URLEncoder
 
 /** Supabase-backed social operations using the same RLS-protected schema as Reelog web. */
 class SocialRepository(private val supabase: SupabaseClient) {
@@ -68,14 +67,12 @@ class SocialRepository(private val supabase: SupabaseClient) {
 
     suspend fun sendRecommendation(targets: Collection<String>, key: String, item: JSONObject, note: String = "") {
         require(targets.isNotEmpty()) { "Selecciona al menos un amigo." }
-        val rows = JSONArray()
         targets.distinct().forEach { target ->
-            rows.put(JSONObject().put("recipient", target).put("k", key)
-                .put("item", item).put("note", note.trim().take(280)))
+            supabase.request("/rest/v1/recommendations", "POST",
+                JSONObject().put("recipient", target).put("k", key)
+                    .put("item", item).put("note", note.trim().take(280)), prefer = "return=minimal")
         }
-        supabase.request("/rest/v1/recommendations", "POST", rowsAsObject(rows), prefer = "return=minimal")
     }
-
     suspend fun markRecommendationsSeen() {
         val uid = userId()
         supabase.request("/rest/v1/recommendations?recipient=eq.$uid&seen=eq.false",
@@ -89,5 +86,4 @@ class SocialRepository(private val supabase: SupabaseClient) {
             JSONObject().put("reported", target).put("reason", clean), prefer = "return=minimal")
     }
 
-    private fun rowsAsObject(rows: JSONArray): JSONObject = JSONObject().put("rows", rows)
 }
