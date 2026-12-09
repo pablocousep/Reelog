@@ -53,37 +53,66 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
     }
 
     fun setMembership(media: MediaTitle, collection: String, enabled: Boolean) {
+        require(collection in setOf("watchlist", "watched", "favorites")) { "Colección no válida." }
         val data = local()
-        val array = data.optJSONArray(collection) ?: JSONArray()
-        val values = (0 until array.length()).map { array.optString(it) }.toMutableSet()
+        val values = data.optJSONArray(collection).asStringSet()
         if (enabled) values.add(media.key) else values.remove(media.key)
-        data.put(collection, JSONArray(values.toList()))
+        data.put(collection, JSONArray(values))
         val items = data.optJSONObject("items") ?: JSONObject()
-        items.put(media.key, JSONObject()
-            .put("key", media.key).put("id", media.id).put("type", if (media.type == "tv") "serie" else "película")
-            .put("title", media.title).put("overview", media.overview)
-            .put("poster", media.posterUrl ?: "").put("backdrop", media.backdropUrl ?: "")
-            .put("date", media.releaseDate).put("rating", media.rating))
+        val previous = items.optJSONObject(media.key) ?: JSONObject()
+        items.put(media.key, previous.put("key", media.key).put("tmdb", media.id).put("mt", media.type)
+            .put("id", media.id).put("type", if (media.type == "tv") "serie" else "película")
+            .put("title", media.title).put("overview", media.overview).put("poster", media.posterUrl ?: "")
+            .put("backdrop", media.backdropUrl ?: "").put("date", media.releaseDate)
+            .put("year", media.releaseDate.take(4)).put("rating", media.rating))
         data.put("items", items)
-        if (collection == "watched" && enabled) {
+        if (collection == "watched") {
             val dates = data.optJSONObject("watchedAt") ?: JSONObject()
-            dates.put(media.key, java.time.LocalDate.now().toString())
+            val diary = data.optJSONArray("diary") ?: JSONArray()
+            if (enabled) {
+                val stamp = dates.optString(media.key).ifBlank { java.time.LocalDate.now().toString() }
+                dates.put(media.key, stamp)
+                val pending = data.optJSONArray("watchlist").asStringSet()
+                pending.remove(media.key)
+                data.put("watchlist", JSONArray(pending))
+                if ((0 until diary.length()).none { diary.optJSONObject(it)?.optString("k") == media.key })
+                    diary.put(JSONObject().put("id", "v-" + media.key).put("k", media.key).put("d", stamp)
+                        .put("r", data.optJSONObject("ratings")?.optInt(media.key) ?: 0).put("note", ""))
+            } else {
+                dates.remove(media.key)
+                val kept = JSONArray()
+                for (i in 0 until diary.length()) {
+                    val entry = diary.optJSONObject(i) ?: continue
+                    if (entry.optString("k") != media.key) kept.put(entry)
+                }
+                data.put("diary", kept)
+            }
             data.put("watchedAt", dates)
-            val watchlist = data.optJSONArray("watchlist") ?: JSONArray()
-            val filtered = (0 until watchlist.length()).map { watchlist.optString(it) }.filter { it != media.key }
-            data.put("watchlist", JSONArray(filtered))
+            data.put("diary", diary)
         }
+        val activity = data.optJSONArray("activity") ?: JSONArray()
+        val verb = when (collection) {
+            "watched" -> if (enabled) "watched" else "unwatched"
+            "favorites" -> if (enabled) "fav" else "unfav"
+            else -> if (enabled) "added" else "removed"
+        }
+        activity.put(0, JSONObject().put("k", media.key).put("verb", verb).put("x", "").put("t", System.currentTimeMillis()))
+        while (activity.length() > 50) activity.remove(activity.length() - 1)
+        data.put("activity", activity)
         saveLocal(data)
     }
 
     fun setRating(media: MediaTitle, rating: Int) {
+        require(rating in 0..5) { "La valoración debe estar entre 0 y 5." }
         val data = local()
         val ratings = data.optJSONObject("ratings") ?: JSONObject()
-        ratings.put(media.key, rating.coerceIn(1, 10))
+        if (rating == 0) ratings.remove(media.key) else ratings.put(media.key, rating)
         data.put("ratings", ratings)
+        val diary = data.optJSONArray("diary") ?: JSONArray()
+        for (i in 0 until diary.length()) diary.optJSONObject(i)?.takeIf { it.optString("k") == media.key }?.put("r", rating)
+        data.put("diary", diary)
         saveLocal(data)
     }
-
     fun createList(name: String) {
         val clean = name.trim()
         require(clean.isNotEmpty()) { "Escribe un nombre para la lista." }
@@ -125,15 +154,35 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
             }
             result.put(key, JSONArray(merged.toList()))
         }
-        listOf("ratings", "items", "eps", "watchedAt").forEach { key ->
+        listOf("ratings", "items", "eps", "epv", "watchedAt").forEach { key ->
             val obj = JSONObject(cloud.optJSONObject(key)?.toString() ?: "{}")
             val localObj = local.optJSONObject(key)
             if (localObj != null) localObj.keys().forEach { k -> obj.put(k, localObj.get(k)) }
             result.put(key, obj)
         }
-        if (local.optJSONArray("lists") != null) result.put("lists", local.getJSONArray("lists"))
+        listOf("lists", "activity", "diary").forEach { key ->
+            val merged = JSONArray()
+            val seen = LinkedHashSet<String>()
+            listOf(cloud.optJSONArray(key), local.optJSONArray(key)).forEach { array ->
+                if (array != null) for (i in 0 until array.length()) {
+                    val value = array.optJSONObject(i) ?: continue
+                    val identity = value.optString("id").ifBlank { value.optString("k") + ":" + value.optLong("t") }
+                    if (seen.add(identity)) merged.put(value)
+                }
+            }
+            if (merged.length() > 0 || cloud.has(key) || local.has(key)) result.put(key, merged)
+        }
         return result
     }
 
     private fun JSONArray?.lengthOrZero() = this?.length() ?: 0
+
+    private fun JSONArray?.asStringSet(): LinkedHashSet<String> {
+        val result = LinkedHashSet<String>()
+        if (this != null) for (i in 0 until length()) {
+            val value = optString(i)
+            if (value.isNotBlank() && value != "null") result.add(value)
+        }
+        return result
+    }
 }
