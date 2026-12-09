@@ -276,6 +276,9 @@ private fun NativeMainScreen(
     var socialQuery by remember { mutableStateOf("") }
     var socialResults by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
     var socialBusy by remember { mutableStateOf(false) }
+    var profileUsername by remember { mutableStateOf("") }
+    var profileName by remember { mutableStateOf(session.name.orEmpty()) }
+    var socialNotice by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(selected, query) {
         if (selected == "Inicio" || selected == "Explorar" || selected == "Series") {
             catalogBusy = true; catalogError = null
@@ -420,6 +423,24 @@ private fun NativeMainScreen(
                 }
                 "Social" -> {
                     Text("Encuentra amigos y comparte lo que estás viendo.", color = Muted)
+                    val myProfile = socialDashboard?.profile
+                    if (myProfile == null) {
+                        Text("Crea tu perfil para que tus amigos puedan encontrarte.", fontWeight = FontWeight.SemiBold)
+                        OutlinedTextField(profileUsername, { profileUsername = it.lowercase().filter { ch -> ch.isLetterOrDigit() || ch.code == 95 || ch.code == 46 }.take(20) },
+                            Modifier.fillMaxWidth(), label = { Text("@Nombre de usuario") }, singleLine = true)
+                        OutlinedTextField(profileName, { profileName = it.take(60) }, Modifier.fillMaxWidth(),
+                            label = { Text("Nombre (opcional)") }, singleLine = true)
+                        Button(onClick = { scope.launch {
+                            socialBusy = true
+                            try { social.saveProfile(profileUsername, profileName); socialDashboard = social.load(); socialNotice = "Perfil creado." }
+                            catch (e: Exception) { socialNotice = e.message ?: "No se pudo guardar el perfil." }
+                            finally { socialBusy = false }
+                        } }, enabled = !socialBusy && profileUsername.length >= 3, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (socialBusy) "Guardando…" else "Crear perfil")
+                        }
+                    } else {
+                        Text("${myProfile.optString("name").ifBlank { myProfile.optString("username") }} · @${myProfile.optString("username")}", fontWeight = FontWeight.SemiBold)
+                    }
                     OutlinedTextField(socialQuery, { socialQuery = it }, Modifier.fillMaxWidth(), label = { Text("Buscar por @usuario") }, singleLine = true)
                     Button(onClick = { scope.launch {
                         socialBusy = true
@@ -445,6 +466,7 @@ private fun NativeMainScreen(
                     }
                     if (socialBusy && socialDashboard == null) CircularProgressIndicator()
                     val dashboard = socialDashboard
+                    if (socialNotice != null) Text(socialNotice!!, color = Muted, fontSize = 12.sp)
                     if (dashboard != null) {
                         Text("Amigos", fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         for (i in 0 until dashboard.friends.length()) {
