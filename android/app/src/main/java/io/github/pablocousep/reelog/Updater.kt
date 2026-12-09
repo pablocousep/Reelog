@@ -29,7 +29,7 @@ class Updater(private val activity: Activity, private val listener: Listener) {
     @Volatile private var state = "none"
     @Volatile private var remoteCode = 0L
     @Volatile private var progress = 0
-    @Volatile private var error = ""
+    @Volatile private var errorMessage = ""
     @Volatile private var lastCheck = 0L
     @Volatile private var busy = false
 
@@ -37,7 +37,7 @@ class Updater(private val activity: Activity, private val listener: Listener) {
 
     @Synchronized fun stateJson(): String = JSONObject().put("enabled", enabled())
         .put("state", state).put("current", BuildConfig.VERSION_CODE).put("remote", remoteCode)
-        .put("progress", progress).put("error", error).toString()
+        .put("progress", progress).put("error", errorMessage).toString()
 
     private fun publish() = listener.onUpdateState(stateJson())
 
@@ -54,7 +54,7 @@ class Updater(private val activity: Activity, private val listener: Listener) {
         }
         Thread({
             try { runCheck(force) } catch (failure: Throwable) {
-                synchronized(this) { state = "error"; error = failure.message.orEmpty() }
+                synchronized(this) { state = "error"; errorMessage = failure.message.orEmpty() }
                 publish()
             } finally { synchronized(this) { busy = false } }
         }, "reelog-update").start()
@@ -64,7 +64,7 @@ class Updater(private val activity: Activity, private val listener: Listener) {
         if (force) { setState("checking"); publish() }
         val version = JSONObject(String(get("${BuildConfig.UPDATE_BASE}latest/download/version.json", 64 * 1024), Charsets.UTF_8))
         val code = version.getLong("versionCode")
-        synchronized(this) { remoteCode = code; error = "" }
+        synchronized(this) { remoteCode = code; errorMessage = "" }
         if (code <= BuildConfig.VERSION_CODE) { setState("none"); publish(); return }
         val apk = apkFile(code)
         if (apk.exists() && isValid(apk, code)) { setState("ready"); publish(); return }
@@ -72,8 +72,8 @@ class Updater(private val activity: Activity, private val listener: Listener) {
         publish()
         val temporary = File(apk.path + ".part")
         download("${BuildConfig.UPDATE_BASE}latest/download/reelog.apk", temporary)
-        if (!isValid(temporary, code)) { temporary.delete(); error("El archivo descargado no es la versión esperada") }
-        if (!temporary.renameTo(apk)) error("No se pudo guardar la actualización")
+        if (!isValid(temporary, code)) { temporary.delete(); kotlin.error("El archivo descargado no es la versión esperada") }
+        if (!temporary.renameTo(apk)) kotlin.error("No se pudo guardar la actualización")
         setState("ready"); publish()
     }
 
@@ -105,7 +105,7 @@ class Updater(private val activity: Activity, private val listener: Listener) {
                     session.commit(pending.intentSender)
                 } finally { session.close() }
             } catch (failure: Throwable) {
-                synchronized(this) { state = "ready"; error = failure.message.orEmpty() }
+                synchronized(this) { state = "ready"; errorMessage = failure.message.orEmpty() }
                 publish()
             }
         }, "reelog-install").start()
@@ -115,7 +115,7 @@ class Updater(private val activity: Activity, private val listener: Listener) {
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             val confirm = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
-                else @Suppress("DEPRECATION") intent.getParcelableExtra(Intent.EXTRA_INTENT)
+                else intent.getParcelableExtra(Intent.EXTRA_INTENT)
             if (confirm != null) {
                 runCatching { activity.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onSuccess { return }
             }
@@ -123,7 +123,7 @@ class Updater(private val activity: Activity, private val listener: Listener) {
         synchronized(this) {
             state = "ready"
             val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
-            error = if (status == PackageInstaller.STATUS_FAILURE_ABORTED) "" else message.orEmpty()
+            errorMessage = if (status == PackageInstaller.STATUS_FAILURE_ABORTED) "" else message.orEmpty()
         }
         publish()
     }
@@ -145,19 +145,19 @@ class Updater(private val activity: Activity, private val listener: Listener) {
     private fun isValid(file: File, code: Long): Boolean {
         val info: PackageInfo = activity.packageManager.getPackageArchiveInfo(file.path, 0) ?: return false
         if (info.packageName != activity.packageName) return false
-        val version = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
+        val version = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
         return version == code
     }
 
     private fun open(url: String): HttpURLConnection {
-        if (!url.startsWith(BuildConfig.UPDATE_BASE)) error("Origen no permitido")
+        if (!url.startsWith(BuildConfig.UPDATE_BASE)) kotlin.error("Origen no permitido")
         val connection = URL(url).openConnection() as HttpURLConnection
         connection.connectTimeout = 15000; connection.readTimeout = 30000
         connection.instanceFollowRedirects = true
         connection.setRequestProperty("User-Agent", "Reelog-Android")
         connection.setRequestProperty("Cache-Control", "no-cache")
-        if (connection.responseCode != 200) error("HTTP ${connection.responseCode}")
-        if (connection.url.protocol != "https") error("Conexión no segura")
+        if (connection.responseCode != 200) kotlin.error("HTTP ${connection.responseCode}")
+        if (connection.url.protocol != "https") kotlin.error("Conexión no segura")
         return connection
     }
 
@@ -171,7 +171,7 @@ class Updater(private val activity: Activity, private val listener: Listener) {
                     val count = input.read(buffer)
                     if (count <= 0) break
                     output.write(buffer, 0, count)
-                    if (output.size() > maxBytes) error("Respuesta demasiado grande")
+                    if (output.size() > maxBytes) kotlin.error("Respuesta demasiado grande")
                 }
                 return output.toByteArray()
             }
@@ -189,7 +189,7 @@ class Updater(private val activity: Activity, private val listener: Listener) {
                     val count = input.read(buffer)
                     if (count <= 0) break
                     output.write(buffer, 0, count); done += count
-                    if (done > 200L * 1024 * 1024) error("Archivo demasiado grande")
+                    if (done > 200L * 1024 * 1024) kotlin.error("Archivo demasiado grande")
                     if (total > 0) {
                         val percent = (done * 100 / total).toInt()
                         if (percent != last && percent % 5 == 0) { last = percent; progress = percent; publish() }
