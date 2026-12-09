@@ -1,6 +1,7 @@
 package io.github.pablocousep.reelog
 
 import android.os.Bundle
+import android.content.Intent
 import android.os.Build
 import android.Manifest
 import androidx.activity.ComponentActivity
@@ -55,6 +56,8 @@ class ReelogActivity : ComponentActivity() {
     private lateinit var social: SocialRepository
     private lateinit var updater: Updater
     private var updateState by mutableStateOf<org.json.JSONObject?>(null)
+    private var deepLinkOpen by mutableStateOf<String?>(null)
+    private var deepLinkSearch by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,6 +65,8 @@ class ReelogActivity : ComponentActivity() {
         library = LibraryStore(this, supabase)
         catalog = TmdbRepository()
         social = SocialRepository(supabase)
+        deepLinkOpen = intent.getStringExtra("open")
+        deepLinkSearch = intent.getStringExtra("search") != null
         updater = Updater(this, object : Updater.Listener {
             override fun onUpdateState(json: String) {
                 runOnUiThread { updateState = runCatching { org.json.JSONObject(json) }.getOrNull() }
@@ -75,11 +80,18 @@ class ReelogActivity : ComponentActivity() {
                 background = Bg, surface = Panel, primary = Accent,
                 onBackground = Color.White, onSurface = Color.White
             )) {
-                ReelogRoot(supabase, library, catalog, social, updateState, { updater.check(true) }, { updater.install() }, intent.getStringExtra("open"), intent.getStringExtra("search") != null, { googleSignIn() })
+                ReelogRoot(supabase, library, catalog, social, updateState, { updater.check(true) }, { updater.install() }, deepLinkOpen, deepLinkSearch, { googleSignIn() })
             }
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.action == Updater.ACTION_STATUS) updater.onStatus(intent)
+        intent.getStringExtra("open")?.let { deepLinkOpen = it }
+        if (intent.getStringExtra("search") != null) deepLinkSearch = true
+    }
     private suspend fun googleSignIn(): SupabaseClient.Session {
         val rawNonce = ByteArray(32).also { SecureRandom().nextBytes(it) }
         val nonce = Base64.encodeToString(rawNonce, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
@@ -358,6 +370,7 @@ private fun NativeMainScreen(
             finally { catalogBusy = false }
         }
     }
+    LaunchedEffect(initialSearch) { if (initialSearch) selected = "Explorar" }
     LaunchedEffect(initialOpen) {
         val key = initialOpen
         if (!key.isNullOrBlank()) {
