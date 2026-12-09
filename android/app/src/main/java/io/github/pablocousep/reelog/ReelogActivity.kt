@@ -664,8 +664,10 @@ private fun NativeMainScreen(
             confirmButton = {
                 Column(horizontalAlignment = Alignment.End) {
                     Row {
-                        TextButton(onClick = { onLibraryAction(media, "favorites", true) }) { Text("Favorito") }
-                        TextButton(onClick = { onLibraryAction(media, "watchlist", true); selectedMedia = null }) { Text("Pendiente") }
+                        val favorite = (data.optJSONArray("favorites") ?: org.json.JSONArray()).let { a -> (0 until a.length()).any { a.optString(it) == media.key } }
+                        val pending = (data.optJSONArray("watchlist") ?: org.json.JSONArray()).let { a -> (0 until a.length()).any { a.optString(it) == media.key } }
+                        TextButton(onClick = { onLibraryAction(media, "favorites", !favorite) }) { Text(if (favorite) "Quitar favorito" else "Favorito") }
+                        TextButton(onClick = { onLibraryAction(media, "watchlist", !pending); selectedMedia = null }) { Text(if (pending) "Quitar pendiente" else "Pendiente") }
                     }
                     val lists = data.optJSONArray("lists") ?: org.json.JSONArray()
                     if (lists.length() > 0) {
@@ -699,10 +701,8 @@ private fun NativeMainScreen(
             },
             dismissButton = {
                 Row {
-                    TextButton(onClick = {
-                        onLibraryAction(media, "watched", true)
-                        selectedMedia = null
-                    }) { Text("Marcar vista") }
+                    val seen = (data.optJSONArray("watched") ?: org.json.JSONArray()).let { a -> (0 until a.length()).any { a.optString(it) == media.key } }
+                    TextButton(onClick = { onLibraryAction(media, "watched", !seen); selectedMedia = null }) { Text(if (seen) "Quitar de vistas" else "Marcar vista") }
                     TextButton(onClick = { selectedMedia = null }) { Text("Cerrar") }
                 }
             })
