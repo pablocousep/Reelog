@@ -368,6 +368,29 @@ private fun NativeMainScreen(
                     else Text(if (selected == "Series") "Descubre series y sigue tus temporadas." else "Descubre qué ver y guarda tus próximos títulos.", color = Muted)
                     if (catalogBusy) CircularProgressIndicator()
                     if (catalogError != null) Text(catalogError!!, color = Color(0xFFFF8B80))
+                    if (selected == "Series") {
+                        Text("Tus series", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                        val tracked = (0 until (data.optJSONArray("watchlist")?.length() ?: 0)).map { data.optJSONArray("watchlist")!!.optString(it) } +
+                            (0 until (data.optJSONArray("watched")?.length() ?: 0)).map { data.optJSONArray("watched")!!.optString(it) } +
+                            (data.optJSONObject("eps")?.keys()?.asSequence()?.toList() ?: emptyList())
+                        tracked.filter { it.startsWith("t") }.distinct().forEach { key ->
+                            val item = data.optJSONObject("items")?.optJSONObject(key) ?: return@forEach
+                            val progress = data.optJSONObject("eps")?.optJSONObject(key)
+                            val episodeCount = progress?.length() ?: 0
+                            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).clickable {
+                                selectedMedia = MediaTitle(key.drop(1).toIntOrNull() ?: 0, "tv", item.optString("title"),
+                                    item.optString("overview"), null, null, item.optString("date"), item.optDouble("rating"))
+                            }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null, Modifier.width(48.dp).height(70.dp), contentScale = ContentScale.Crop)
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(item.optString("title"), fontWeight = FontWeight.SemiBold)
+                                    Text("$episodeCount episodios vistos", color = Muted, fontSize = 12.sp)
+                                }
+                            }
+                        }
+                    }
+                    if (selected == "Series") Text("Descubrir series", fontWeight = FontWeight.Bold, fontSize = 20.sp)
                     titles.forEach { media ->
                         Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp))
                             .clickable { selectedMedia = media }.padding(10.dp),
