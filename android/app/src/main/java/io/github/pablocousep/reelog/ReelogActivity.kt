@@ -193,6 +193,11 @@ private fun ReelogRoot(
                 data = library.local()
                 scope.launch { try { data = library.sync() } catch (_: Exception) { message = "Nota guardada localmente." } }
             },
+            onDiaryDate = { key, date ->
+                library.setWatchedDate(key, date)
+                data = library.local()
+                scope.launch { try { data = library.sync() } catch (_: Exception) { message = "Fecha guardada localmente." } }
+            },
             onEpisode = { key, season, episode, watched ->
                 library.setEpisodeWatched(key, season, episode, watched)
                 data = library.local()
@@ -318,6 +323,7 @@ private fun NativeMainScreen(
     onLibraryAction: (MediaTitle, String, Boolean) -> Unit,
     onRate: (MediaTitle, Int) -> Unit,
     onDiaryNote: (String, String) -> Unit,
+    onDiaryDate: (String, String) -> Unit,
     onEpisode: (String, Int, Int, Boolean) -> Unit,
     onCreateList: (String) -> Unit,
     onAddToList: (String, MediaTitle) -> Unit,
@@ -384,6 +390,13 @@ private fun NativeMainScreen(
     var catalogBusy by remember { mutableStateOf(false) }
     var selectedMedia by remember { mutableStateOf<MediaTitle?>(null) }
     var selectedSeason by remember { mutableIntStateOf(1) }
+    var diaryDate by remember(selectedMedia?.key) {
+        mutableStateOf((data.optJSONArray("diary") ?: org.json.JSONArray()).let { entries ->
+            (0 until entries.length()).mapNotNull { entries.optJSONObject(it) }
+                .firstOrNull { it.optString("k") == selectedMedia?.key }?.optString("d")
+                ?: data.optJSONObject("watchedAt")?.optString(selectedMedia?.key).orEmpty()
+        })
+    }
     var diaryNote by remember(selectedMedia?.key) {
         mutableStateOf((data.optJSONArray("diary") ?: org.json.JSONArray()).let { entries ->
             (0 until entries.length()).mapNotNull { entries.optJSONObject(it) }
@@ -984,6 +997,10 @@ private fun NativeMainScreen(
                     val seasons = mediaDetails?.optJSONArray("seasons")
                     if (seasons != null) Text("${seasons.length()} temporadas", color = Muted, fontSize = 12.sp)
                 }
+                Text("Fecha de visionado", fontWeight = FontWeight.SemiBold)
+                OutlinedTextField(diaryDate, { diaryDate = it.take(10) }, Modifier.fillMaxWidth(),
+                    label = { Text("AAAA-MM-DD") }, singleLine = true)
+                TextButton(onClick = { onDiaryDate(media.key, diaryDate) }, modifier = Modifier.align(Alignment.End)) { Text("Guardar fecha") }
                 Text("Tu reseña", fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(diaryNote, { diaryNote = it.take(2000) }, Modifier.fillMaxWidth(),
                     label = { Text("Añade una nota a tu diario") }, minLines = 2, maxLines = 5)
