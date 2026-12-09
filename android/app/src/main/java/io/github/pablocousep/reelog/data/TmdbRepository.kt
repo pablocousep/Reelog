@@ -25,7 +25,7 @@ data class MediaTitle(
 class TmdbRepository {
     companion object {
         private const val BASE = "https://api.themoviedb.org/3"
-        private const val API_KEY = "0661f2726abec723e64f2433c5da3c22"
+        const val API_KEY = "0661f2726abec723e64f2433c5da3c22"
     }
 
     suspend fun trending(): List<MediaTitle> = list("trending/all/week")
