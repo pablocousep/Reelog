@@ -86,7 +86,7 @@ class SupabaseClient(context: Context) {
         val current = refreshIfNeeded() ?: error("Inicia sesión para continuar.")
         val rows = request("/rest/v1/libraries?user_id=eq.${current.userId}&select=data,rev",
             "GET", authenticated = true)
-        val first = rows.optJSONObject(0)
+        val first = rows.optJSONArray("rows")?.optJSONObject(0)
         JSONObject().put("data", first?.optJSONObject("data") ?: JSONObject())
             .put("rev", if (first == null) JSONObject.NULL else first.optLong("rev"))
     }
@@ -104,7 +104,7 @@ class SupabaseClient(context: Context) {
             val result = request("/rest/v1/libraries?user_id=eq.${current.userId}&rev=eq.$revision",
                 "PATCH", JSONObject().put("data", data).put("rev", revision + 1)
                     .put("updated_at", now), authenticated = true, prefer = "return=representation")
-            if (result.length() == 0) error("La biblioteca cambió en otro dispositivo. Vuelve a sincronizar.")
+            if ((result.optJSONArray("rows")?.length() ?: 0) == 0) error("La biblioteca cambió en otro dispositivo. Vuelve a sincronizar.")
             revision + 1
         }
     }
