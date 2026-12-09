@@ -65,7 +65,7 @@ class ReelogActivity : ComponentActivity() {
                 background = Bg, surface = Panel, primary = Accent,
                 onBackground = Color.White, onSurface = Color.White
             )) {
-                ReelogRoot(supabase, library, catalog, social, { googleSignIn() })
+                ReelogRoot(supabase, library, catalog, social, intent.getStringExtra("open"), intent.getStringExtra("search") != null, { googleSignIn() })
             }
         }
     }
@@ -91,7 +91,7 @@ class ReelogActivity : ComponentActivity() {
 @Composable
 private fun ReelogRoot(
     supabase: SupabaseClient, library: LibraryStore, catalog: TmdbRepository,
-    social: SocialRepository, googleLogin: suspend () -> SupabaseClient.Session
+    social: SocialRepository, initialOpen: String?, initialSearch: Boolean, googleLogin: suspend () -> SupabaseClient.Session
 ) {
     val scope = rememberCoroutineScope()
     var session by remember { mutableStateOf(supabase.session()) }
@@ -134,7 +134,7 @@ private fun ReelogRoot(
             } }
         )
     } else {
-        NativeMainScreen(session!!, data, busy, message, catalog, social,
+        NativeMainScreen(session!!, data, busy, message, catalog, social, initialOpen, initialSearch,
             onRefresh = { scope.launch {
                 busy = true
                 try { data = library.sync(); message = "Biblioteca sincronizada." }
@@ -247,6 +247,7 @@ private fun NativeLoginScreen(
 private fun NativeMainScreen(
     session: SupabaseClient.Session, data: org.json.JSONObject, syncing: Boolean,
     message: String?, catalog: TmdbRepository, social: SocialRepository,
+    initialOpen: String?, initialSearch: Boolean,
     onRefresh: () -> Unit, onSignOut: () -> Unit,
     onLibraryAction: (MediaTitle, String, Boolean) -> Unit,
     onRate: (MediaTitle, Int) -> Unit,
@@ -274,7 +275,7 @@ private fun NativeMainScreen(
             catalogError = "Copia de seguridad exportada."
         } catch (e: Exception) { catalogError = e.message ?: "No se pudo exportar la copia." }
     }
-    var selected by remember { mutableStateOf("Inicio") }
+    var selected by remember { mutableStateOf(if (initialSearch) "Explorar" else "Inicio") }
     var showListDialog by remember { mutableStateOf(false) }
     var newListName by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
@@ -304,6 +305,12 @@ private fun NativeMainScreen(
                 }
             } catch (e: Exception) { catalogError = e.message ?: "No se pudo cargar el catálogo." }
             finally { catalogBusy = false }
+        }
+    }
+    LaunchedEffect(initialOpen) {
+        val key = initialOpen
+        if (!key.isNullOrBlank()) {
+            try { selectedMedia = catalog.byKey(key) } catch (_: Exception) { catalogError = "No se pudo abrir el título." }
         }
     }
     LaunchedEffect(selectedMedia?.key) {
