@@ -25,6 +25,13 @@ class ExternalImportParserTest {
         assertEquals(false, row.watched)
     }
 
+    @Test fun convertsImdbTenPointRatingsToFiveStars() {
+        val csv = "Const,Your Rating,Date Rated,Title,URL,Title Type,IMDb Rating,Year,Genres\ntt0133093,8,2024-01-01,The Matrix,https://www.imdb.com/title/tt0133093/,Movie,8.7,1999,Action"
+        val row = ExternalImportParser.parse("ratings.csv", csv).first()
+        assertEquals(4, row.rating)
+        assertTrue(row.watched)
+    }
+
     @Test fun parsesGenericSeriesEpisodeCsv() {
         val csv = "series_name,year,type,season,episode,status\nSeverance,2022,tv,1,3,watched"
         val row = ExternalImportParser.parse("progress.csv", csv).first()
