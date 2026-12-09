@@ -19,28 +19,28 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] Repositorio inicial de biblioteca compatible con la tabla `libraries`.
 - [x] Primera navegación nativa y resumen de biblioteca.
 - [x] Catálogo TMDB inicial: tendencias, búsqueda y catálogo de series.
-- [x] Fichas iniciales con sinopsis, reparto, proveedores en España y temporadas.
+- [x] Fichas con sinopsis, reparto, proveedores en España, temporadas, tráileres y títulos similares/recomendados.
 - [x] Biblioteca: pendientes, vistas, favoritos y valoraciones de 1 a 5 estrellas.
 - [x] Seguimiento inicial de episodios y fechas de visionado.
 - [x] Creación, visualización, adición y eliminación de listas personalizadas.
-- [x] Edición de notas del diario y vista de visionados recientes.
+- [x] Edición de notas y fechas del diario, filtros de biblioteca y vista de visionados recientes.
 - [x] Copia de seguridad JSON: importación combinada y exportación desde Ajustes.
 - [x] Notificaciones nativas de episodios, temporadas y estrenos, con activación opcional.
 - [x] Widget de episodios alimentado por la biblioteca.
 - [x] Actualizador de APK de GitHub integrado en Ajustes de la variante GitHub.
 - [x] Enlaces desde notificaciones y widget a fichas Compose.
-- [x] Primer módulo social nativo: creación de perfil, búsqueda de perfiles, solicitudes de amistad, lista de amigos, actividad y recomendaciones recibidas.
+- [x] Módulo social nativo: creación y edición de perfil, búsqueda, solicitudes enviadas/recibidas, amistades, bloqueo/desbloqueo, denuncias, actividad y recomendaciones recibidas.
 - [x] Repositorio social con operaciones de aceptar/eliminar amistades, bloquear, denunciar y enviar recomendaciones.
 - [x] Workflow de CI aislado para compilar la rama sin publicar ni sobrescribir releases.
 - [x] El flujo inicial no pregunta por la aplicación anterior ni fuerza importación.
 
 ## Pendiente para paridad funcional
-- [ ] Catálogo TMDB: filtros, paginación, recomendaciones similares, tráileres y créditos completos.
-- [ ] Biblioteca completa: fechas de visionado editables, varias entradas de diario por título, ordenación y filtros.
+- [ ] Catálogo TMDB: filtros avanzados, paginación y créditos completos.
+- [ ] Biblioteca completa: varias entradas de diario por título, ordenación avanzada y filtros adicionales.
 - [ ] Series: cálculo de progreso total/temporada, siguiente episodio real y calendario de emisión.
-- [ ] Inicio configurable, estadísticas anuales/mensuales y calendario visual.
-- [ ] Completar edición de perfil/foto, acciones de bloquear/denunciar y estados de solicitudes enviadas.
-- [ ] Importación voluntaria desde Letterboxd, IMDb, TV Time, Trakt, Simkl, SeriesGuide, Moviebase y CSV (el importador actual acepta copias JSON de Reelog).
+- [ ] Inicio configurable, estadísticas anuales/mensuales completas y calendario visual por días.
+- [ ] Completar perfil con foto, mejorar presentación de solicitudes y perfiles públicos de amigos.
+- [x] Importación voluntaria desde CSV/JSON genérico y ZIP con revisión previa; reconoce estructuras comunes de Letterboxd, IMDb, Trakt y exportaciones de seguimiento de series.\n- [ ] Ampliar y validar los formatos específicos de Simkl, SeriesGuide y Moviebase con archivos reales de cada servicio.
 - [ ] Exportación avanzada de datos e imágenes (la copia JSON ya está disponible).
 - [ ] Validar notificaciones, widget y actualizador en dispositivos reales y revisar todos los estados de permisos/instalación.
 - [ ] Migrar y probar el resto de ajustes, enlaces, permisos y flujos de sistema.
