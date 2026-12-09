@@ -17,13 +17,18 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] Persistencia local de sesión y renovación de tokens.
 - [x] Repositorio inicial de biblioteca compatible con la tabla `libraries`.
 - [x] Primera navegación nativa y resumen de biblioteca.
+- [x] Catálogo TMDB inicial: tendencias, búsqueda y catálogo de series.
+- [x] Fichas iniciales con sinopsis, reparto, proveedores en España y temporadas.
+- [x] Biblioteca: pendientes, vistas, favoritos y valoraciones de 1 a 5 estrellas.
+- [x] Seguimiento inicial de episodios y fechas de visionado.
+- [x] Creación y visualización de listas personalizadas.
 - [x] Workflow de CI aislado para compilar la rama sin publicar ni sobrescribir releases.
 - [x] El flujo inicial no pregunta por la aplicación anterior ni fuerza importación.
 
 ## Pendiente para paridad funcional
-- [ ] Catálogo TMDB: tendencias, búsqueda, fichas, reparto, proveedores y recomendaciones.
-- [ ] Biblioteca completa: añadir/quitar, fechas, valoraciones, favoritos, listas personalizadas y diario.
-- [ ] Series: seguimiento, temporadas, episodios y progreso.
+- [ ] Catálogo TMDB: recomendaciones, filtros, paginación y detalle completo.
+- [ ] Biblioteca completa: edición avanzada de listas, diario completo, ordenación y filtros.
+- [ ] Series: completar seguimiento, progreso global, siguiente episodio y calendario de emisión.
 - [ ] Inicio configurable, estadísticas y calendario.
 - [ ] Amigos, perfiles, feed, recomendaciones, solicitudes y denuncias.
 - [ ] Importación voluntaria desde Letterboxd, IMDb, TV Time, Trakt, Simkl, SeriesGuide, Moviebase y CSV.
