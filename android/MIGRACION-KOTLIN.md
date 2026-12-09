@@ -22,6 +22,8 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] Biblioteca: pendientes, vistas, favoritos y valoraciones de 1 a 5 estrellas.
 - [x] Seguimiento inicial de episodios y fechas de visionado.
 - [x] Creación y visualización de listas personalizadas.
+- [x] Primer módulo social nativo: búsqueda de perfiles, solicitudes de amistad, lista de amigos y recomendaciones recibidas.
+- [x] Repositorio social con operaciones de aceptar/eliminar amistades, bloquear, denunciar y enviar recomendaciones.
 - [x] Workflow de CI aislado para compilar la rama sin publicar ni sobrescribir releases.
 - [x] El flujo inicial no pregunta por la aplicación anterior ni fuerza importación.
 
@@ -30,7 +32,7 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [ ] Biblioteca completa: edición avanzada de listas, diario completo, ordenación y filtros.
 - [ ] Series: completar seguimiento, progreso global, siguiente episodio y calendario de emisión.
 - [ ] Inicio configurable, estadísticas y calendario.
-- [ ] Amigos, perfiles, feed, recomendaciones, solicitudes y denuncias.
+- [ ] Completar perfiles (alta/edición/foto), feed de actividad, enviar recomendaciones desde fichas y controles sociales completos.
 - [ ] Importación voluntaria desde Letterboxd, IMDb, TV Time, Trakt, Simkl, SeriesGuide, Moviebase y CSV.
 - [ ] Exportación de datos e imágenes.
 - [ ] Notificaciones, widgets y actualización del APK.
