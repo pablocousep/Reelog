@@ -2,6 +2,7 @@ package io.github.pablocousep.reelog
 
 import android.os.Bundle
 import android.content.Intent
+import android.provider.OpenableColumns
 import android.os.Build
 import android.Manifest
 import androidx.activity.ComponentActivity
@@ -37,6 +38,7 @@ import io.github.pablocousep.reelog.data.LibraryStore
 import io.github.pablocousep.reelog.data.SupabaseClient
 import io.github.pablocousep.reelog.data.TmdbRepository
 import io.github.pablocousep.reelog.data.MediaTitle
+import io.github.pablocousep.reelog.data.ExternalImportParser
 import io.github.pablocousep.reelog.data.SocialRepository
 import kotlinx.coroutines.launch
 import java.security.MessageDigest
@@ -215,11 +217,42 @@ private fun ReelogRoot(
                 data = library.local()
                 scope.launch { try { data = library.sync() } catch (_: Exception) { message = "Lista eliminada localmente." } }
             },
-            onImportBackup = { raw ->
+            onImportBackup = { raw, fileName ->
                 scope.launch {
                     busy = true
-                    try { library.importBackup(raw); data = library.sync(); message = "Copia importada y sincronizada." }
-                    catch (e: Exception) { message = e.message ?: "No se pudo importar la copia." }
+                    try {
+                        val root = runCatching { org.json.JSONObject(raw) }.getOrNull()
+                        if (root?.optString("app") == "reelog" || root?.optString("app") == "cinevault") {
+                            library.importBackup(raw)
+                            message = "Copia de Reelog importada."
+                        } else {
+                            val records = ExternalImportParser.parse(fileName, raw)
+                            val groups = records.groupBy { listOf(it.tmdbId ?: 0, it.type.orEmpty(), it.title.trim().lowercase(), it.year ?: 0).joinToString("|") }
+                            var imported = 0
+                            var unresolved = 0
+                            for (group in groups.values) {
+                                val first = group.first()
+                                val media = if (first.tmdbId != null) {
+                                    val kind = if (first.type == "tv") "t" else "m"
+                                    catalog.byKey(kind + first.tmdbId)
+                                } else {
+                                    val matches = catalog.search(first.title)
+                                    val normalized = first.title.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
+                                    matches.firstOrNull { candidate ->
+                                        val candidateName = candidate.title.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
+                                        candidateName == normalized && (first.type == null || candidate.type == first.type) &&
+                                            (first.year == null || candidate.releaseDate.take(4).toIntOrNull() == first.year)
+                                    } ?: matches.firstOrNull { first.type == null || it.type == first.type }
+                                }
+                                if (media == null) { unresolved++; continue }
+                                group.forEach { library.applyImported(media, it) }
+                                imported++
+                            }
+                            message = imported.toString() + " títulos importados" + if (unresolved > 0) " · " + unresolved + " sin coincidencia." else "."
+                        }
+                        data = library.sync()
+                        message = (message ?: "Importación completada.") + " Biblioteca sincronizada."
+                    } catch (e: Exception) { message = e.message ?: "No se pudo importar el archivo." }
                     finally { busy = false }
                 }
             },
@@ -288,7 +321,7 @@ private fun NativeMainScreen(
     onCreateList: (String) -> Unit,
     onAddToList: (String, MediaTitle) -> Unit,
     onDeleteList: (String) -> Unit,
-    onImportBackup: (String) -> Unit,
+    onImportBackup: (String, String) -> Unit,
     onExportBackup: () -> String
 ) {
     val scope = rememberCoroutineScope()
@@ -300,8 +333,10 @@ private fun NativeMainScreen(
             try {
                 val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
                     ?: error("No se pudo leer el archivo.")
-                onImportBackup(raw)
-            } catch (e: Exception) { catalogError = e.message ?: "No se pudo abrir la copia." }
+                val fileName = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                    ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else "export.csv" } ?: "export.csv"
+                onImportBackup(raw, fileName)
+            } catch (e: Exception) { catalogError = e.message ?: "No se pudo abrir el archivo." }
         }
     }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -736,8 +771,8 @@ private fun NativeMainScreen(
                     Text(session.email ?: "Cuenta conectada", color = Muted)
                     Button(onClick = onRefresh, enabled = !syncing, modifier = Modifier.fillMaxWidth()) { Text("Sincronizar biblioteca") }
                     OutlinedButton(onClick = { exportLauncher.launch("reelog-copia.json") }, modifier = Modifier.fillMaxWidth()) { Text("Exportar copia de seguridad") }
-                    OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/json", "text/json", "*/*")) }, modifier = Modifier.fillMaxWidth()) { Text("Importar copia de Reelog") }
-                    Text("La importación es voluntaria y se realiza desde Ajustes. La copia JSON se combina con tu biblioteca actual; no borra tus datos.",
+                    OutlinedButton(onClick = { importLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "application/json", "text/plain", "*/*")) }, modifier = Modifier.fillMaxWidth()) { Text("Importar biblioteca (CSV / JSON)") }
+                    Text("Importa exportaciones CSV o JSON de Letterboxd, IMDb, Trakt y formatos compatibles. También admite copias de Reelog. La importación se combina con tu biblioteca actual; no borra tus datos.",
                         color = Muted, lineHeight = 21.sp)
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(Modifier.weight(1f)) {
