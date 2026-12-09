@@ -148,18 +148,40 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         saveLocal(data)
     }
 
-    fun addToList(listId: String, mediaKey: String) {
+    fun addToList(listId: String, media: MediaTitle) {
         val data = local()
         val lists = data.optJSONArray("lists") ?: JSONArray()
+        var found = false
         for (i in 0 until lists.length()) {
             val list = lists.optJSONObject(i) ?: continue
             if (list.optString("id") != listId) continue
             val items = list.optJSONArray("items") ?: JSONArray()
             val keys = (0 until items.length()).map { items.optString(it) }.toMutableSet()
-            keys.add(mediaKey)
+            keys.add(media.key)
             list.put("items", JSONArray(keys.toList()))
+            found = true
+            break
         }
-        data.put("lists", lists)
+        require(found) { "No se encontró la lista." }
+        val allItems = data.optJSONObject("items") ?: JSONObject()
+        allItems.put(media.key, JSONObject().put("key", media.key).put("tmdb", media.id).put("mt", media.type)
+            .put("id", media.id).put("type", if (media.type == "tv") "serie" else "película")
+            .put("title", media.title).put("overview", media.overview).put("poster", media.posterUrl ?: "")
+            .put("backdrop", media.backdropUrl ?: "").put("date", media.releaseDate)
+            .put("year", media.releaseDate.take(4)).put("rating", media.rating))
+        data.put("items", allItems).put("lists", lists)
+        saveLocal(data)
+    }
+
+    fun deleteList(listId: String) {
+        val data = local()
+        val lists = data.optJSONArray("lists") ?: JSONArray()
+        val kept = JSONArray()
+        for (i in 0 until lists.length()) {
+            val list = lists.optJSONObject(i) ?: continue
+            if (list.optString("id") != listId) kept.put(list)
+        }
+        data.put("lists", kept)
         saveLocal(data)
     }
 
