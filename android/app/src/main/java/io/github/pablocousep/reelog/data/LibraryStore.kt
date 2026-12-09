@@ -13,6 +13,10 @@ import kotlinx.coroutines.withContext
 class LibraryStore(context: Context, private val supabase: SupabaseClient) {
     private val prefs = context.getSharedPreferences("reelog_native_library", Context.MODE_PRIVATE)
     private var revision: Long? = null
+    private fun scoped(key: String): String {
+        val uid = supabase.session()?.userId ?: return "signed_out:$key"
+        return "$uid:$key"
+    }
 
     data class Snapshot(
         val watchlist: JSONArray,
@@ -25,11 +29,12 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
     )
 
     fun local(): JSONObject = try {
-        JSONObject(prefs.getString("library", "{}") ?: "{}")
+        JSONObject(prefs.getString(scoped("library"), "{}") ?: "{}")
     } catch (_: Exception) { JSONObject() }
 
     fun saveLocal(data: JSONObject) {
-        prefs.edit().putString("library", data.toString()).putBoolean("dirty", true).apply()
+        prefs.edit().putString(scoped("library"), data.toString())
+            .putBoolean(scoped("dirty"), true).apply()
     }
 
     fun counts(data: JSONObject = local()): Map<String, Int> = mapOf(
@@ -44,12 +49,13 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         val cloudData = remote.optJSONObject("data") ?: JSONObject()
         revision = if (remote.isNull("rev")) null else remote.optLong("rev")
         val local = local()
-        val base = try { JSONObject(prefs.getString("synced_library", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
-        val dirty = prefs.getBoolean("dirty", false)
+        val base = try { JSONObject(prefs.getString(scoped("synced_library"), "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
+        val dirty = prefs.getBoolean(scoped("dirty"), false)
         val merged = if (dirty && local.length() > 0) mergeByKey(local, cloudData, base) else cloudData
         saveLocal(merged)
         revision = supabase.saveLibrary(merged, revision)
-        prefs.edit().putBoolean("dirty", false).putString("synced_library", merged.toString()).apply()
+        prefs.edit().putBoolean(scoped("dirty"), false)
+            .putString(scoped("synced_library"), merged.toString()).apply()
         merged
     }
 
