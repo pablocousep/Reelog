@@ -139,13 +139,14 @@ object ExternalImportParser {
             val type = when {
                 typeText.contains("series") || typeText.contains("tv") || typeText.contains("show") -> "tv"
                 typeText.contains("movie") || typeText.contains("film") -> "movie"
+                seasonIndex >= 0 || episodeIndex >= 0 || headers.any { it.startsWith("tv_show") || it == "series_name" } -> "tv"
                 else -> if (fileName.contains("series") || fileName.contains("show")) "tv" else "movie"
             }
             val date = normalizeDate(get(values, dateIndex))
             val season = get(values, seasonIndex).toIntOrNull()
             val episode = get(values, episodeIndex).toIntOrNull()
             ExternalImportRecord(title, get(values, yearIndex).take(4).toIntOrNull(), type, tmdb,
-                watched = !isWatchlist && (letterboxd || imdb || status.contains("watched") || status.contains("completed") || date != null || rating != null),
+                watched = !isWatchlist && ((season != null && episode != null) || letterboxd || imdb || status.contains("watched") || status.contains("completed") || date != null || rating != null),
                 watchlist = isWatchlist, rating = rating, date = date, season = season, episode = episode)
         }
     }
