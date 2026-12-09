@@ -51,4 +51,4 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 La app usa la clave publishable de Supabase (no la clave `service_role`). El acceso a filas debe seguir protegido por RLS. La migración no ejecuta borrados ni cambios de esquema.
 
 ## Estado de lanzamiento
-La rama `migration/kotlin-compose` ya arranca directamente en Compose y no contiene código Java ni WebView. Aún no se considera lista para distribución: faltan importadores externos, paridad de varias pantallas y validación en dispositivo. No se ha modificado `main` ni publicado una release.
+La rama `migration/kotlin-compose` ya arranca directamente en Compose y no contiene código Java ni WebView. Aún no se considera lista para distribución: faltan importadores externos, paridad de varias pantallas y validación en dispositivo. La compilación de `assembleGithubDebug`, `assemblePlayDebug` y las tareas unitarias terminó correctamente en CI para el commit `4da130a`. Se generó el artefacto `reelog-native-debug-apks` para pruebas manuales. La rama sigue en validación funcional; no se ha modificado `main` ni publicado una release.
