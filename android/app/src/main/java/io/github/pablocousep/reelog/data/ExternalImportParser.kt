@@ -197,7 +197,8 @@ object ExternalImportParser {
                     (!entry.optBoolean("watched") && entry.optInt("plays") == 0 && fileName.contains("watchlist"))
                 result.add(ExternalImportRecord(title.ifBlank { "TMDB $tmdb" },
                     obj.optString("year").take(4).toIntOrNull() ?: obj.optString("release_date").take(4).toIntOrNull(),
-                    type, tmdb, watched = !watchlist && (entry.optBoolean("watched") || entry.optInt("plays") > 0 || date != null || rating != null),
+                    type, tmdb, watched = !watchlist && entry.optJSONObject("episode") == null &&
+                        (entry.optBoolean("watched") || entry.optInt("plays") > 0 || date != null || rating != null),
                     watchlist = watchlist, rating = rating, date = date))
             }
             val episodeObject = entry.optJSONObject("episode")
