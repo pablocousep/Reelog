@@ -335,6 +335,7 @@ private fun NativeMainScreen(
         } catch (e: Exception) { catalogError = e.message ?: "No se pudo exportar la copia." }
     }
     var selected by remember { mutableStateOf(if (initialSearch) "Explorar" else "Inicio") }
+    var calendarMonth by remember { mutableStateOf(java.time.YearMonth.now()) }
     var showListDialog by remember { mutableStateOf(false) }
     var newListName by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
@@ -417,7 +418,7 @@ private fun NativeMainScreen(
     }
     Scaffold(containerColor = Bg, bottomBar = {
         NavigationBar(containerColor = Panel) {
-            listOf("Inicio", "Explorar", "Biblioteca", "Series", "Social", "Ajustes").forEach { tab ->
+            listOf("Inicio", "Explorar", "Biblioteca", "Series", "Calendario", "Social", "Ajustes").forEach { tab ->
                 NavigationBarItem(selected == tab, { selected = tab },
                     icon = { Text(when(tab) { "Inicio" -> "⌂"; "Explorar" -> "⌕"; "Biblioteca" -> "▤"; "Series" -> "▣"; "Social" -> "♧"; else -> "⚙" }, fontSize = 20.sp) },
                     label = { Text(tab) })
@@ -434,7 +435,7 @@ private fun NativeMainScreen(
                     color = if (syncing) Muted else Color(0xFF75D69C))
             }
             Text(when(selected) { "Inicio" -> "Tu próxima historia."; "Explorar" -> "Explorar"
-                "Biblioteca" -> "Tu biblioteca"; "Series" -> "Mis series"; "Social" -> "Tu comunidad"; else -> "Ajustes" },
+                "Biblioteca" -> "Tu biblioteca"; "Series" -> "Mis series"; "Calendario" -> "Tu actividad"; "Social" -> "Tu comunidad"; else -> "Ajustes" },
                 fontSize = 28.sp, fontWeight = FontWeight.Bold)
             when (selected) {
                 "Inicio", "Explorar", "Series" -> {
@@ -550,6 +551,42 @@ private fun NativeMainScreen(
                                 val rating = data.optJSONObject("ratings")?.optInt(key) ?: 0
                                 Text(if (rating > 0) "$status · ★ $rating/5" else status, color = Muted, fontSize = 12.sp)
                             }
+                        }
+                    }
+                }
+                "Calendario" -> {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        TextButton(onClick = { calendarMonth = calendarMonth.minusMonths(1) }) { Text("‹") }
+                        Text(calendarMonth.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale("es", "ES")).replaceFirstChar { it.uppercase() } + " " + calendarMonth.year,
+                            fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        TextButton(onClick = { calendarMonth = calendarMonth.plusMonths(1) }) { Text("›") }
+                    }
+                    val diary = data.optJSONArray("diary") ?: org.json.JSONArray()
+                    val entries = (0 until diary.length()).mapNotNull { diary.optJSONObject(it) }
+                        .filter { it.optString("d").take(7) == calendarMonth.toString() }
+                        .sortedByDescending { it.optString("d") }
+                    val watched = data.optJSONArray("watched") ?: org.json.JSONArray()
+                    val days = entries.map { it.optString("d").take(10) }.distinct().size
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        listOf("Visionados" to entries.size, "Días activos" to days, "En biblioteca" to watched.length()).forEach { (label, value) ->
+                            Column(Modifier.weight(1f).background(Panel, RoundedCornerShape(12.dp)).padding(12.dp)) {
+                                Text(value.toString(), fontWeight = FontWeight.Bold, fontSize = 22.sp)
+                                Text(label, color = Muted, fontSize = 11.sp)
+                            }
+                        }
+                    }
+                    if (entries.isEmpty()) Text("No hay visionados registrados este mes.", color = Muted)
+                    entries.forEach { entry ->
+                        val item = data.optJSONObject("items")?.optJSONObject(entry.optString("k"))
+                        Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            AsyncImage(item?.optString("poster")?.takeIf { it.isNotBlank() }, null, Modifier.width(48.dp).height(70.dp), contentScale = ContentScale.Crop)
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(item?.optString("title").orEmpty().ifBlank { "Título" }, fontWeight = FontWeight.SemiBold)
+                                Text(entry.optString("d"), color = Muted, fontSize = 12.sp)
+                                if (entry.optString("note").isNotBlank()) Text(entry.optString("note"), color = Muted, fontSize = 12.sp, maxLines = 2)
+                            }
+                            if (entry.optInt("r") > 0) Text("★ ${entry.optInt("r")}", color = Color(0xFFFFD166))
                         }
                     }
                 }
