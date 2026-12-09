@@ -76,6 +76,40 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         saveLocal(data)
     }
 
+    fun setRating(media: MediaTitle, rating: Int) {
+        val data = local()
+        val ratings = data.optJSONObject("ratings") ?: JSONObject()
+        ratings.put(media.key, rating.coerceIn(1, 10))
+        data.put("ratings", ratings)
+        saveLocal(data)
+    }
+
+    fun createList(name: String) {
+        val clean = name.trim()
+        require(clean.isNotEmpty()) { "Escribe un nombre para la lista." }
+        val data = local()
+        val lists = data.optJSONArray("lists") ?: JSONArray()
+        val id = "l" + java.util.UUID.randomUUID().toString().replace("-", "").take(12)
+        lists.put(JSONObject().put("id", id).put("name", clean).put("items", JSONArray()))
+        data.put("lists", lists)
+        saveLocal(data)
+    }
+
+    fun addToList(listId: String, mediaKey: String) {
+        val data = local()
+        val lists = data.optJSONArray("lists") ?: JSONArray()
+        for (i in 0 until lists.length()) {
+            val list = lists.optJSONObject(i) ?: continue
+            if (list.optString("id") != listId) continue
+            val items = list.optJSONArray("items") ?: JSONArray()
+            val keys = (0 until items.length()).map { items.optString(it) }.toMutableSet()
+            keys.add(mediaKey)
+            list.put("items", JSONArray(keys.toList()))
+        }
+        data.put("lists", lists)
+        saveLocal(data)
+    }
+
     fun isIn(collection: String, key: String): Boolean {
         val array = local().optJSONArray(collection) ?: return false
         return (0 until array.length()).any { array.optString(it) == key }
