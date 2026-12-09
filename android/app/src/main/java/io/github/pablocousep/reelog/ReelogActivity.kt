@@ -105,7 +105,10 @@ private fun ReelogRoot(
         if (session != null) {
             busy = true
             try { data = library.sync(); message = null }
-            catch (e: Exception) { message = e.message ?: "No se pudo sincronizar." }
+            catch (e: Exception) {
+                message = e.message ?: "No se pudo sincronizar."
+                if (supabase.session() == null) session = null
+            }
             finally { busy = false }
         }
     }
