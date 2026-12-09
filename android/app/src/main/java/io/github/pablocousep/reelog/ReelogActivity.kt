@@ -293,6 +293,7 @@ private fun NativeMainScreen(
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    var catalogError by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(data.toString()) { NextWidget.refreshFromLibrary(context, data) }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
@@ -339,7 +340,6 @@ private fun NativeMainScreen(
     var query by remember { mutableStateOf("") }
     var titles by remember { mutableStateOf<List<MediaTitle>>(emptyList()) }
     var catalogBusy by remember { mutableStateOf(false) }
-    var catalogError by remember { mutableStateOf<String?>(null) }
     var selectedMedia by remember { mutableStateOf<MediaTitle?>(null) }
     var selectedSeason by remember { mutableIntStateOf(1) }
     var diaryNote by remember(selectedMedia?.key) {
@@ -487,7 +487,8 @@ private fun NativeMainScreen(
                         counts.forEach { (label, count) ->
                             Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(16.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween) { Text(label); Text(count.toString()) }
-                        }                        Text("Diario reciente", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                        }
+                        Text("Diario reciente", fontWeight = FontWeight.Bold, fontSize = 20.sp)
                         val diary = data.optJSONArray("diary") ?: org.json.JSONArray()
                         if (diary.length() == 0) Text("Tus visionados aparecerán aquí.", color = Muted)
                         for (i in 0 until minOf(diary.length(), 8)) {
