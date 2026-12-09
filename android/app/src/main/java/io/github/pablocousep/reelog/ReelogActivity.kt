@@ -243,18 +243,61 @@ private fun NativeMainScreen(
                 "Biblioteca" -> "Tu biblioteca"; "Series" -> "Mis series"; else -> "Ajustes" },
                 fontSize = 28.sp, fontWeight = FontWeight.Bold)
             when (selected) {
-                "Inicio", "Biblioteca" -> {
-                    Text(if (selected == "Inicio") "Tu actividad en Reelog" else "Tu colección personal", color = Muted)
+                "Inicio", "Explorar" -> {
+                    if (selected == "Explorar") OutlinedTextField(query, { query = it },
+                        Modifier.fillMaxWidth(), label = { Text("Buscar películas y series") }, singleLine = true)
+                    else Text("Descubre qué ver y guarda tus próximos títulos.", color = Muted)
+                    if (catalogBusy) CircularProgressIndicator()
+                    if (catalogError != null) Text(catalogError!!, color = Color(0xFFFF8B80))
+                    titles.forEach { media ->
+                        Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp))
+                            .clickable { selectedMedia = media }.padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            AsyncImage(model = media.posterUrl, contentDescription = media.title,
+                                modifier = Modifier.width(76.dp).height(112.dp), contentScale = ContentScale.Crop)
+                            Spacer(Modifier.width(14.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text(media.title, fontWeight = FontWeight.SemiBold)
+                                Text(if (media.type == "tv") "Serie" else "Película", color = Muted, fontSize = 12.sp)
+                                Text(media.releaseDate.take(4), color = Muted, fontSize = 12.sp)
+                                Text("★ " + "%.1f".format(media.rating), color = Color(0xFFFFD166), fontSize = 12.sp)
+                            }
+                            Text("＋", color = Color.White, fontSize = 23.sp)
+                        }
+                    }
+                    if (selected == "Inicio") {
+                        Text("Tu biblioteca", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                        counts.forEach { (label, count) ->
+                            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(16.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween) { Text(label); Text(count.toString()) }
+                        }
+                    }
+                }
+                "Biblioteca" -> {
+                    Text("Tu colección personal", color = Muted)
                     counts.forEach { (label, count) ->
                         Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp)).padding(18.dp),
                             horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(label, fontSize = 16.sp)
-                            Text(count.toString(), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                            Text(label, fontSize = 16.sp); Text(count.toString(), fontSize = 19.sp, fontWeight = FontWeight.Bold)
                         }
                     }
-                    if (counts.all { it.second == 0 }) Text(
-                        "Tu biblioteca está lista. Cuando añadas películas o series, aparecerán aquí.",
-                        color = Muted, lineHeight = 22.sp)
+                    val watchlist = data.optJSONArray("watchlist") ?: org.json.JSONArray()
+                    val watched = data.optJSONArray("watched") ?: org.json.JSONArray()
+                    val watchedKeys = (0 until watched.length()).map { watched.optString(it) }
+                    val keys = watchedKeys + (0 until watchlist.length()).map { watchlist.optString(it) }
+                    keys.distinct().forEach { key ->
+                        val item = data.optJSONObject("items")?.optJSONObject(key) ?: return@forEach
+                        Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null,
+                                Modifier.width(54.dp).height(78.dp), contentScale = ContentScale.Crop)
+                            Spacer(Modifier.width(12.dp))
+                            Column {
+                                Text(item.optString("title"), fontWeight = FontWeight.SemiBold)
+                                Text(if (key in watchedKeys) "Vista" else "Pendiente", color = Muted, fontSize = 12.sp)
+                            }
+                        }
+                    }
                 }
                 "Ajustes" -> {
                     Text(session.email ?: "Cuenta conectada", color = Muted)
@@ -272,5 +315,30 @@ private fun NativeMainScreen(
             }
             if (message != null) Text(message, color = Muted, fontSize = 12.sp)
         }
+    }
+    selectedMedia?.let { media ->
+        AlertDialog(onDismissRequest = { selectedMedia = null },
+            title = { Text(media.title) },
+            text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (media.backdropUrl != null) AsyncImage(media.backdropUrl, null,
+                    Modifier.fillMaxWidth().height(150.dp), contentScale = ContentScale.Crop)
+                Text(media.overview.ifBlank { "Sin sinopsis disponible." }, color = Muted)
+                Text("Valoración TMDB: " + "%.1f".format(media.rating))
+            } },
+            confirmButton = {
+                TextButton(onClick = {
+                    onLibraryAction(media, "watchlist", true)
+                    selectedMedia = null
+                }) { Text("Añadir a pendientes") }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = {
+                        onLibraryAction(media, "watched", true)
+                        selectedMedia = null
+                    }) { Text("Marcar vista") }
+                    TextButton(onClick = { selectedMedia = null }) { Text("Cerrar") }
+                }
+            })
     }
 }
