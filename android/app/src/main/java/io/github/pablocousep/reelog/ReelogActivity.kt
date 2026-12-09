@@ -773,6 +773,21 @@ private fun NativeMainScreen(
                                 TextButton(onClick = { reportTarget = friend.optString("user_id") }) { Text("Denunciar") }
                             }
                         }
+                        val blocked = (0 until dashboard.friendships.length()).mapNotNull { dashboard.friendships.optJSONObject(it) }
+                            .filter { it.optString("requester") == session.userId && it.optString("status") == "blocked" }
+                        if (blocked.isNotEmpty()) {
+                            Text("Usuarios bloqueados", fontWeight = FontWeight.Bold)
+                            blocked.forEach { entry ->
+                                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text(entry.optString("addressee"), color = Muted, fontSize = 12.sp)
+                                    TextButton(onClick = { scope.launch {
+                                        try { social.unblock(entry.optString("addressee")); socialDashboard = social.load(); socialNotice = "Usuario desbloqueado." }
+                                        catch (e: Exception) { socialNotice = e.message }
+                                    } }) { Text("Desbloquear") }
+                                }
+                            }
+                        }
                         val outgoing = (0 until dashboard.friendships.length()).mapNotNull { dashboard.friendships.optJSONObject(it) }
                             .filter { it.optString("requester") == session.userId && it.optString("status") == "pending" }
                         if (outgoing.isNotEmpty()) {
