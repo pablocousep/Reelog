@@ -46,7 +46,7 @@ class TmdbRepository {
             json.optString(if (type == "tv") "first_air_date" else "release_date"), json.optDouble("vote_average"))
     }
     suspend fun details(item: MediaTitle): JSONObject = withContext(Dispatchers.IO) {
-        get("${item.type}/${item.id}", mapOf("append_to_response" to "credits,videos,watch/providers"))
+        get("${item.type}/${item.id}", mapOf("append_to_response" to "credits,videos,watch/providers,recommendations,similar"))
     }
 
     suspend fun seasonDetails(item: MediaTitle, seasonNumber: Int): JSONObject = withContext(Dispatchers.IO) {
