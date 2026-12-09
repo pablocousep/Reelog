@@ -229,6 +229,7 @@ private fun NativeMainScreen(
     onEpisode: (String, Int, Int, Boolean) -> Unit,
     onCreateList: (String) -> Unit
 ) {
+    val scope = rememberCoroutineScope()
     var selected by remember { mutableStateOf("Inicio") }
     var showListDialog by remember { mutableStateOf(false) }
     var newListName by remember { mutableStateOf("") }
