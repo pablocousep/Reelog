@@ -134,6 +134,7 @@ object ExternalImportParser {
             val status = get(values, statusIndex).lowercase(Locale.ROOT)
             val fileWatchlist = fileName.contains("watchlist") || fileName.contains("watch_list")
             val isWatchlist = (letterboxd && fileWatchlist) || (imdb && fileWatchlist && rating == null) ||
+                (!letterboxd && !imdb && fileWatchlist && rating == null) ||
                 status.contains("watchlist") || status.contains("pending") || status.contains("plan to watch") || status.contains("pendiente")
             val typeText = get(values, typeIndex).lowercase(Locale.ROOT)
             val type = when {
