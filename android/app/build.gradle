@@ -92,3 +92,9 @@ def copyWebApp = tasks.register('copyWebApp', Copy) {
 }
 android.sourceSets.main.assets.srcDir(webAssets)
 tasks.named('preBuild').configure { dependsOn copyWebApp }
+
+dependencies {
+    implementation 'androidx.credentials:credentials:1.5.0'
+    implementation 'androidx.credentials:credentials-play-services-auth:1.5.0'
+    implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'
+}

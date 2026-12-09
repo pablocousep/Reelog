@@ -3743,13 +3743,29 @@ function authConfig(){   // qué proveedores tiene activados el proyecto (el bot
 }
 const inApk=()=>!!(NATIVE&&typeof NATIVE.openAuth==="function");
 function googleLogin(){
- const back=inApk()?"reelog://auth":location.origin+location.pathname;
+ if(inApk()&&typeof NATIVE.googleSignIn==="function"){
+  toast("Conectando con Google…");
+  NATIVE.googleSignIn();
+  return;
+ }
+ const back=location.origin+location.pathname;
  const url=SB_URL.replace(/\/$/,"")+"/auth/v1/authorize?provider=google&redirect_to="+encodeURIComponent(back);
- try{localStorage.setItem("reelog_authpend",String(Date.now()));}catch(e){}
- if(inApk()){NATIVE.openAuth(url);toast("Termina de entrar en el navegador y vuelve a Reelog");return;}
- if(INAPP){toast("Actualiza la app para entrar con Google");return;}
+ if(INAPP){toast("Actualiza Reelog para iniciar sesión con Google");return;}
  location.href=url;
 }
+/* Android obtiene el ID token con Credential Manager y lo intercambia por una sesión de Supabase. */
+window.__googleCredentialResult=async(idToken,nonce,error)=>{
+ if(error){if(!/cancel/i.test(String(error)))toast("No se pudo abrir Google: "+String(error));return;}
+ if(!idToken||!nonce){toast("Google no devolvió una credencial válida.");return;}
+ try{
+  const d=await sbRaw("/auth/v1/token?grant_type=id_token",{method:"POST",auth:false,
+   body:{provider:"google",id_token:idToken,nonce}});
+  if(!d||!d.access_token||!d.user)throw new Error("Supabase no devolvió una sesión válida.");
+  setSession(d);
+  await afterLogin();
+  if($("csheet").classList.contains("open"))paintSync();
+ }catch(e){toast("No se pudo iniciar sesión: "+syncExplain(e));}
+};
 /* Supabase vuelve con #access_token=…&refresh_token=… (o #error_description=…) */
 async function finishOAuth(frag){
  const p=new URLSearchParams(String(frag||"").replace(/^[^#]*#/,""));

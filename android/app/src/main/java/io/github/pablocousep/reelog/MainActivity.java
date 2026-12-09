@@ -27,6 +27,20 @@ import android.webkit.WebViewClient;
 
 import org.json.JSONObject;
 
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.exceptions.GetCredentialException;
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.util.concurrent.Executor;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
@@ -45,6 +59,8 @@ public class MainActivity extends Activity {
     private boolean pendingSearch = false;
     private String pendingAuth = null;
     private Updater updater;
+    private boolean googleAuthInProgress = false;
+    private static final String GOOGLE_WEB_CLIENT_ID = "1769914864-mnt8ci2kav4kn3caqm81jo0t7tso7jr5.apps.googleusercontent.com";
     private final android.os.Handler updTimer = new android.os.Handler(android.os.Looper.getMainLooper());
     /** Con la app abierta, vuelve a mirar si hay versión nueva cada 30 minutos */
     private final Runnable updTick = new Runnable() {
@@ -371,7 +387,84 @@ public class MainActivity extends Activity {
             });
         }
 
-        /** Inicio de sesión con Google: Google no lo permite dentro de un WebView, se abre en el navegador. */
+        /** Inicio de sesión nativo con Google Credential Manager; no abre un navegador externo. */
+        @JavascriptInterface
+        public void googleSignIn() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (googleAuthInProgress) return;
+                    googleAuthInProgress = true;
+                    try {
+                        byte[] random = new byte[32];
+                        new SecureRandom().nextBytes(random);
+                        final String nonce = Base64.encodeToString(random,
+                                Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+                        byte[] digest = MessageDigest.getInstance("SHA-256").digest(nonce.getBytes("UTF-8"));
+                        final char[] hex = "0123456789abcdef".toCharArray();
+                        StringBuilder hashed = new StringBuilder();
+                        for (byte value : digest) {
+                            int v = value & 0xff;
+                            hashed.append(hex[v >>> 4]).append(hex[v & 0x0f]);
+                        }
+
+                        GetGoogleIdOption googleOption = new GetGoogleIdOption.Builder()
+                                .setFilterByAuthorizedAccounts(false)
+                                .setServerClientId(GOOGLE_WEB_CLIENT_ID)
+                                .setNonce(hashed.toString())
+                                .setAutoSelectEnabled(false)
+                                .build();
+                        GetCredentialRequest request = new GetCredentialRequest.Builder()
+                                .addCredentialOption(googleOption)
+                                .build();
+                        CredentialManager manager = CredentialManager.create(MainActivity.this);
+                        Executor mainExecutor = command -> runOnUiThread(command);
+                        manager.getCredentialAsync(MainActivity.this, request, null, mainExecutor,
+                                new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                                    @Override
+                                    public void onResult(GetCredentialResponse response) {
+                                        try {
+                                            Credential credential = response.getCredential();
+                                            if (!(credential instanceof CustomCredential)
+                                                    || !GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(credential.getType())) {
+                                                throw new IllegalStateException("Google no devolvió un ID token.");
+                                            }
+                                            GoogleIdTokenCredential googleCredential =
+                                                    GoogleIdTokenCredential.createFrom(credential.getData());
+                                            String idToken = googleCredential.getIdToken();
+                                            if (idToken == null || idToken.isEmpty()) {
+                                                throw new IllegalStateException("El ID token de Google está vacío.");
+                                            }
+                                            googleAuthInProgress = false;
+                                            web.evaluateJavascript("window.__googleCredentialResult&&window.__googleCredentialResult("
+                                                    + JSONObject.quote(idToken) + "," + JSONObject.quote(nonce) + ",null)", null);
+                                        } catch (Throwable e) {
+                                            sendGoogleAuthError(e.getMessage());
+                                        }
+                                    }
+
+                                    @Override
+                                    public void onError(GetCredentialException e) {
+                                        sendGoogleAuthError(e.getMessage());
+                                    }
+                                });
+                    } catch (Throwable e) {
+                        sendGoogleAuthError(e.getMessage());
+                    }
+                }
+            });
+        }
+
+        private void sendGoogleAuthError(String message) {
+            googleAuthInProgress = false;
+            if (web != null && pageReady) {
+                String errorArg = JSONObject.quote(message == null ? "Error de autenticación" : message);
+                web.evaluateJavascript("window.__googleCredentialResult&&window.__googleCredentialResult(null,null,"
+                        + errorArg + ")", null);
+            }
+        }
+
+        /** Compatibilidad para otros flujos OAuth que usan el callback deeplink. */
         @JavascriptInterface
         public void openAuth(final String url) {
             runOnUiThread(new Runnable() {
