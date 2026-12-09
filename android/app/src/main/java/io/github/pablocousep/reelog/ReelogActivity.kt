@@ -53,6 +53,8 @@ class ReelogActivity : ComponentActivity() {
     private lateinit var library: LibraryStore
     private lateinit var catalog: TmdbRepository
     private lateinit var social: SocialRepository
+    private lateinit var updater: Updater
+    private var updateState by mutableStateOf<org.json.JSONObject?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -60,6 +62,12 @@ class ReelogActivity : ComponentActivity() {
         library = LibraryStore(this, supabase)
         catalog = TmdbRepository()
         social = SocialRepository(supabase)
+        updater = Updater(this, object : Updater.Listener {
+            override fun onUpdateState(json: String) {
+                runOnUiThread { updateState = runCatching { org.json.JSONObject(json) }.getOrNull() }
+            }
+        })
+        if (intent.action == Updater.ACTION_STATUS) updater.onStatus(intent) else updater.check(false)
         window.statusBarColor = android.graphics.Color.rgb(8, 9, 11)
         window.navigationBarColor = android.graphics.Color.rgb(8, 9, 11)
         setContent {
@@ -67,7 +75,7 @@ class ReelogActivity : ComponentActivity() {
                 background = Bg, surface = Panel, primary = Accent,
                 onBackground = Color.White, onSurface = Color.White
             )) {
-                ReelogRoot(supabase, library, catalog, social, intent.getStringExtra("open"), intent.getStringExtra("search") != null, { googleSignIn() })
+                ReelogRoot(supabase, library, catalog, social, updateState, { updater.check(true) }, { updater.install() }, intent.getStringExtra("open"), intent.getStringExtra("search") != null, { googleSignIn() })
             }
         }
     }
@@ -93,7 +101,8 @@ class ReelogActivity : ComponentActivity() {
 @Composable
 private fun ReelogRoot(
     supabase: SupabaseClient, library: LibraryStore, catalog: TmdbRepository,
-    social: SocialRepository, initialOpen: String?, initialSearch: Boolean, googleLogin: suspend () -> SupabaseClient.Session
+    social: SocialRepository, updateState: org.json.JSONObject?, onCheckUpdate: () -> Unit, onInstallUpdate: () -> Unit,
+    initialOpen: String?, initialSearch: Boolean, googleLogin: suspend () -> SupabaseClient.Session
 ) {
     val scope = rememberCoroutineScope()
     var session by remember { mutableStateOf(supabase.session()) }
@@ -139,7 +148,7 @@ private fun ReelogRoot(
             } }
         )
     } else {
-        NativeMainScreen(session!!, data, busy, message, catalog, social, initialOpen, initialSearch,
+        NativeMainScreen(session!!, data, busy, message, catalog, social, updateState, onCheckUpdate, onInstallUpdate, initialOpen, initialSearch,
             onRefresh = { scope.launch {
                 busy = true
                 try { data = library.sync(); message = "Biblioteca sincronizada." }
@@ -257,6 +266,7 @@ private fun NativeLoginScreen(
 private fun NativeMainScreen(
     session: SupabaseClient.Session, data: org.json.JSONObject, syncing: Boolean,
     message: String?, catalog: TmdbRepository, social: SocialRepository,
+    updateState: org.json.JSONObject?, onCheckUpdate: () -> Unit, onInstallUpdate: () -> Unit,
     initialOpen: String?, initialSearch: Boolean,
     onRefresh: () -> Unit, onSignOut: () -> Unit,
     onLibraryAction: (MediaTitle, String, Boolean) -> Unit,
@@ -678,6 +688,20 @@ private fun NativeMainScreen(
                         })
                     }
                     if (notificationsEnabled) OutlinedButton(onClick = { Notifier.test(context) }, modifier = Modifier.fillMaxWidth()) { Text("Enviar notificación de prueba") }
+                    if (BuildConfig.SELF_UPDATE) {
+                        Text("Actualizaciones", fontWeight = FontWeight.SemiBold)
+                        val state = updateState?.optString("state").orEmpty()
+                        Text(when (state) {
+                            "checking" -> "Buscando una versión nueva…"
+                            "downloading" -> "Descargando actualización · ${updateState?.optInt("progress") ?: 0}%"
+                            "ready" -> "Actualización lista para instalar."
+                            "installing" -> "Abriendo el instalador de Android…"
+                            "error" -> updateState?.optString("error").orEmpty()
+                            else -> "Versión ${updateState?.optLong("current") ?: BuildConfig.VERSION_CODE}"
+                        }, color = Muted, fontSize = 12.sp)
+                        Button(onClick = onCheckUpdate, enabled = state != "checking" && state != "downloading" && state != "installing", modifier = Modifier.fillMaxWidth()) { Text("Buscar actualizaciones") }
+                        if (state == "ready") OutlinedButton(onClick = onInstallUpdate, modifier = Modifier.fillMaxWidth()) { Text("Instalar actualización") }
+                    }
                     OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Cerrar sesión") }
                 }
                 else -> Text("Esta sección está pendiente de migración nativa. Tu cuenta y biblioteca siguen conectadas.",
