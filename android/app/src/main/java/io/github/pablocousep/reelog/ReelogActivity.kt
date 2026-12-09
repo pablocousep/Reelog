@@ -199,7 +199,8 @@ private fun NativeLoginScreen(
 private fun NativeMainScreen(
     session: SupabaseClient.Session, data: org.json.JSONObject, syncing: Boolean,
     message: String?, catalog: TmdbRepository, onRefresh: () -> Unit, onSignOut: () -> Unit,
-    onLibraryAction: (MediaTitle, String, Boolean) -> Unit
+    onLibraryAction: (MediaTitle, String, Boolean) -> Unit,
+    onRate: (MediaTitle, Int) -> Unit
 ) {
     var selected by remember { mutableStateOf("Inicio") }
     var query by remember { mutableStateOf("") }
@@ -208,10 +209,15 @@ private fun NativeMainScreen(
     var catalogError by remember { mutableStateOf<String?>(null) }
     var selectedMedia by remember { mutableStateOf<MediaTitle?>(null) }
     LaunchedEffect(selected, query) {
-        if (selected == "Inicio" || selected == "Explorar") {
+        if (selected == "Inicio" || selected == "Explorar" || selected == "Series") {
             catalogBusy = true; catalogError = null
-            try { titles = if (query.isBlank()) catalog.trending() else catalog.search(query) }
-            catch (e: Exception) { catalogError = e.message ?: "No se pudo cargar el catálogo." }
+            try {
+                titles = when {
+                    selected == "Series" -> catalog.popularSeries()
+                    selected == "Explorar" && query.isNotBlank() -> catalog.search(query)
+                    else -> catalog.trending()
+                }
+            } catch (e: Exception) { catalogError = e.message ?: "No se pudo cargar el catálogo." }
             finally { catalogBusy = false }
         }
     }
@@ -243,10 +249,10 @@ private fun NativeMainScreen(
                 "Biblioteca" -> "Tu biblioteca"; "Series" -> "Mis series"; else -> "Ajustes" },
                 fontSize = 28.sp, fontWeight = FontWeight.Bold)
             when (selected) {
-                "Inicio", "Explorar" -> {
+                "Inicio", "Explorar", "Series" -> {
                     if (selected == "Explorar") OutlinedTextField(query, { query = it },
                         Modifier.fillMaxWidth(), label = { Text("Buscar películas y series") }, singleLine = true)
-                    else Text("Descubre qué ver y guarda tus próximos títulos.", color = Muted)
+                    else Text(if (selected == "Series") "Descubre series y sigue tus temporadas." else "Descubre qué ver y guarda tus próximos títulos.", color = Muted)
                     if (catalogBusy) CircularProgressIndicator()
                     if (catalogError != null) Text(catalogError!!, color = Color(0xFFFF8B80))
                     titles.forEach { media ->
