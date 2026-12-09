@@ -298,7 +298,10 @@ private fun NativeMainScreen(
                     val watchlist = data.optJSONArray("watchlist") ?: org.json.JSONArray()
                     val watched = data.optJSONArray("watched") ?: org.json.JSONArray()
                     val watchedKeys = (0 until watched.length()).map { watched.optString(it) }
-                    val keys = watchedKeys + (0 until watchlist.length()).map { watchlist.optString(it) }
+                    val favorites = data.optJSONArray("favorites") ?: org.json.JSONArray()
+                    val favoriteKeys = (0 until favorites.length()).map { favorites.optString(it) }
+                    val ratingKeys = data.optJSONObject("ratings")?.keys()?.asSequence()?.toList() ?: emptyList()
+                    val keys = watchedKeys + (0 until watchlist.length()).map { watchlist.optString(it) } + favoriteKeys + ratingKeys
                     keys.distinct().forEach { key ->
                         val item = data.optJSONObject("items")?.optJSONObject(key) ?: return@forEach
                         Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(12.dp),
@@ -308,7 +311,13 @@ private fun NativeMainScreen(
                             Spacer(Modifier.width(12.dp))
                             Column {
                                 Text(item.optString("title"), fontWeight = FontWeight.SemiBold)
-                                Text(if (key in watchedKeys) "Vista" else "Pendiente", color = Muted, fontSize = 12.sp)
+                                val status = when {
+                                    key in watchedKeys -> "Vista"
+                                    key in favoriteKeys -> "Favorito"
+                                    else -> "Pendiente"
+                                }
+                                val rating = data.optJSONObject("ratings")?.optInt(key) ?: 0
+                                Text(if (rating > 0) "$status · ★ $rating/5" else status, color = Muted, fontSize = 12.sp)
                             }
                         }
                     }
