@@ -1,6 +1,8 @@
 package io.github.pablocousep.reelog
 
 import android.os.Bundle
+import android.os.Build
+import android.Manifest
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -269,6 +271,10 @@ private fun NativeMainScreen(
             } catch (e: Exception) { catalogError = e.message ?: "No se pudo abrir la copia." }
         }
     }
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted) catalogError = "Permite las notificaciones en Ajustes de Android para recibir novedades."
+    }
+    var notificationsEnabled by remember { mutableStateOf(Notifier.enabled(context)) }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) try {
             context.contentResolver.openOutputStream(uri)?.use { it.write(onExportBackup().toByteArray(Charsets.UTF_8)) }
@@ -598,6 +604,36 @@ private fun NativeMainScreen(
                     OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/json", "text/json", "*/*")) }, modifier = Modifier.fillMaxWidth()) { Text("Importar copia de Reelog") }
                     Text("La importación es voluntaria y se realiza desde Ajustes. La copia JSON se combina con tu biblioteca actual; no borra tus datos.",
                         color = Muted, lineHeight = 21.sp)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Avisos de novedades", fontWeight = FontWeight.SemiBold)
+                            Text("Episodios nuevos, temporadas y estrenos.", color = Muted, fontSize = 12.sp)
+                        }
+                        Switch(checked = notificationsEnabled, onCheckedChange = { enabled ->
+                            notificationsEnabled = enabled
+                            val keys = LinkedHashSet<String>()
+                            listOf("watchlist", "watched", "favorites").forEach { field ->
+                                val arr = data.optJSONArray(field) ?: org.json.JSONArray()
+                                for (i in 0 until arr.length()) keys.add(arr.optString(i))
+                            }
+                            (data.optJSONObject("eps")?.keys()?.asSequence()?.toList() ?: emptyList()).forEach { keys.add(it) }
+                            val items = org.json.JSONArray()
+                            val pending = data.optJSONArray("watchlist") ?: org.json.JSONArray()
+                            val pendingKeys = (0 until pending.length()).map { pending.optString(it) }.toSet()
+                            keys.filter { it.matches(Regex("[mt]\\d+")) }.take(60).forEach { key ->
+                                val item = data.optJSONObject("items")?.optJSONObject(key)
+                                items.put(org.json.JSONObject().put("k", key).put("t", item?.optString("title").orEmpty())
+                                    .put("w", if (key in pendingKeys) 1 else 0))
+                            }
+                            Notifier.prefs(context).edit().putBoolean("enabled", enabled)
+                                .putString("follow", org.json.JSONObject().put("key", TmdbRepository.API_KEY).put("items", items).toString()).apply()
+                            Notifier.channel(context)
+                            Notifier.schedule(context)
+                            if (enabled && Build.VERSION.SDK_INT >= 33 && !Notifier.permitted(context))
+                                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        })
+                    }
+                    if (notificationsEnabled) OutlinedButton(onClick = { Notifier.test(context) }, modifier = Modifier.fillMaxWidth()) { Text("Enviar notificación de prueba") }
                     OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Cerrar sesión") }
                 }
                 else -> Text("Esta sección está pendiente de migración nativa. Tu cuenta y biblioteca siguen conectadas.",
