@@ -221,7 +221,7 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
 
     fun applyImported(media: MediaTitle, record: ExternalImportRecord) {
         if (record.watchlist && !record.watched) setMembership(media, "watchlist", true)
-        if (record.watched) {
+        if (record.watched && record.season == null && record.episode == null) {
             setMembership(media, "watched", true)
             val date = record.date ?: java.time.LocalDate.now().toString()
             val data = local()
@@ -244,8 +244,18 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
             saveLocal(data)
         }
         record.rating?.let { setRating(media, it) }
-        if (record.season != null && record.episode != null)
+        if (record.season != null && record.episode != null) {
             setEpisodeWatched(media.key, record.season, record.episode, true)
+            record.date?.let { date ->
+                val data = local()
+                val all = data.optJSONObject("eps") ?: JSONObject()
+                val progress = all.optJSONObject(media.key) ?: JSONObject()
+                progress.put("${record.season}x${record.episode}", date)
+                all.put(media.key, progress)
+                data.put("eps", all)
+                saveLocal(data)
+            }
+        }
     }
 
     fun deleteList(listId: String) {
