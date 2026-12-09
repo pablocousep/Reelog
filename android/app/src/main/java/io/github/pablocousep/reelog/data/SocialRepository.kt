@@ -9,7 +9,8 @@ class SocialRepository(private val supabase: SupabaseClient) {
         val profile: JSONObject?,
         val friendships: JSONArray,
         val friends: JSONArray,
-        val recommendations: JSONArray
+        val recommendations: JSONArray,
+        val people: JSONArray
     )
 
     private suspend fun ensureSession() {
@@ -27,7 +28,13 @@ class SocialRepository(private val supabase: SupabaseClient) {
         val recommendations = supabase.request(
             "/rest/v1/recommendations?recipient=eq.$uid&select=*&order=created_at.desc&limit=40"
         ).optJSONArray("rows") ?: JSONArray()
-        return Dashboard(profileRows.optJSONObject(0), friendships, friends, recommendations)
+        val otherIds = (0 until friendships.length()).mapNotNull { friendships.optJSONObject(it) }
+            .flatMap { listOf(it.optString("requester"), it.optString("addressee")) }
+            .filter { it.isNotBlank() && it != uid }.distinct()
+        val people = if (otherIds.isEmpty()) JSONArray() else supabase.request(
+            "/rest/v1/profiles?user_id=in.(" + otherIds.joinToString(",") + ")&select=user_id,username,name,photo"
+        ).optJSONArray("rows") ?: JSONArray()
+        return Dashboard(profileRows.optJSONObject(0), friendships, friends, recommendations, people)
     }
 
     suspend fun searchProfiles(query: String): JSONArray {
