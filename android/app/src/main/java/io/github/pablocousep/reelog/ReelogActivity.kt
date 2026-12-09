@@ -791,7 +791,7 @@ private fun NativeMainScreen(
                                 Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(10.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     val person = socialPerson(entry.optString("addressee"))
-                                    Text(person?.optString("name")?.ifBlank { person.optString("username") }
+                                    Text(person?.let { it.optString("name").ifBlank { it.optString("username") } }
                                         ?.ifBlank { entry.optString("addressee") } ?: entry.optString("addressee"),
                                         color = Muted, fontSize = 12.sp)
                                     TextButton(onClick = { scope.launch {
@@ -811,7 +811,7 @@ private fun NativeMainScreen(
                                 Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(10.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
-                                        Text(person?.optString("name")?.ifBlank { person.optString("username") }?.ifBlank { target } ?: target)
+                                        Text(person?.let { it.optString("name").ifBlank { it.optString("username") } }?.ifBlank { target } ?: target)
                                         Text("@${person?.optString("username").orEmpty()} · Pendiente", color = Muted, fontSize = 12.sp)
                                     }
                                     TextButton(onClick = { scope.launch {
@@ -829,7 +829,7 @@ private fun NativeMainScreen(
                                 val requester = request.optString("requester")
                                 val person = socialPerson(requester)
                                 Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(person?.optString("name")?.ifBlank { person.optString("username") }?.ifBlank { "Solicitud pendiente" } ?: "Solicitud pendiente", color = Muted)
+                                    Text(person?.let { it.optString("name").ifBlank { it.optString("username") } }?.ifBlank { "Solicitud pendiente" } ?: "Solicitud pendiente", color = Muted)
                                     TextButton(onClick = { scope.launch {
                                         try { social.acceptFriend(requester); socialDashboard = social.load() }
                                         catch (e: Exception) { catalogError = e.message }
