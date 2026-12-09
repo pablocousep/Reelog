@@ -412,6 +412,22 @@ private fun NativeMainScreen(
                         counts.forEach { (label, count) ->
                             Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(16.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween) { Text(label); Text(count.toString()) }
+                        }                        Text("Diario reciente", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                        val diary = data.optJSONArray("diary") ?: org.json.JSONArray()
+                        if (diary.length() == 0) Text("Tus visionados aparecerán aquí.", color = Muted)
+                        for (i in 0 until minOf(diary.length(), 8)) {
+                            val entry = diary.optJSONObject(i) ?: continue
+                            val item = data.optJSONObject("items")?.optJSONObject(entry.optString("k"))
+                            if (item == null) continue
+                            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null, Modifier.width(42.dp).height(62.dp), contentScale = ContentScale.Crop)
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(item.optString("title"), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                    Text(entry.optString("d"), color = Muted, fontSize = 11.sp)
+                                }
+                                if (entry.optInt("r") > 0) Text("★ ${entry.optInt("r")}/5", color = Color(0xFFFFD166), fontSize = 12.sp)
+                            }
                         }
                     }
                 }
