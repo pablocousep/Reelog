@@ -172,6 +172,18 @@ private fun ReelogRoot(
                     scope.launch { try { data = library.sync() } catch (_: Exception) { message = "Lista guardada localmente." } }
                 } catch (e: Exception) { message = e.message }
             },
+            onAddToList = { listId, media ->
+                try {
+                    library.addToList(listId, media)
+                    data = library.local()
+                    scope.launch { try { data = library.sync() } catch (_: Exception) { message = "Título añadido localmente." } }
+                } catch (e: Exception) { message = e.message }
+            },
+            onDeleteList = { listId ->
+                library.deleteList(listId)
+                data = library.local()
+                scope.launch { try { data = library.sync() } catch (_: Exception) { message = "Lista eliminada localmente." } }
+            },
             onImportBackup = { raw ->
                 scope.launch {
                     busy = true
@@ -240,6 +252,8 @@ private fun NativeMainScreen(
     onRate: (MediaTitle, Int) -> Unit,
     onEpisode: (String, Int, Int, Boolean) -> Unit,
     onCreateList: (String) -> Unit,
+    onAddToList: (String, MediaTitle) -> Unit,
+    onDeleteList: (String) -> Unit,
     onImportBackup: (String) -> Unit,
     onExportBackup: () -> String
 ) {
