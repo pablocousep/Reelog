@@ -126,7 +126,9 @@ object ExternalImportParser {
         if (field.isNotEmpty() || row.isNotEmpty()) { row.add(field.toString()); rows.add(row) }
         if (rows.size < 2) return emptyList()
         val headers = rows.first().map { it.trim().lowercase(Locale.ROOT) }
-        fun col(vararg names: String): Int = headers.indexOfFirst { h -> names.any { h == it } }
+        fun col(vararg names: String): Int = names.firstNotNullOfOrNull { name ->
+            headers.indexOf(name).takeIf { it >= 0 }
+        } ?: -1
         fun get(values: List<String>, index: Int): String = if (index in values.indices) values[index].trim() else ""
         val titleIndex = col("name", "title", "original title", "show", "series", "movie", "series_name", "tv_show_name", "show_name", "movie_title", "title name")
         val yearIndex = col("year", "release year", "first_air_year")
