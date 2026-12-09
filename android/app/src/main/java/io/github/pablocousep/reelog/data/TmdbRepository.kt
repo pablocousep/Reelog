@@ -36,6 +36,15 @@ class TmdbRepository {
         return list("search/multi", mapOf("query" to query, "include_adult" to "false"))
     }
 
+    suspend fun byKey(key: String): MediaTitle? = withContext(Dispatchers.IO) {
+        if (!key.matches(Regex("[mt]\\d+"))) return@withContext null
+        val type = if (key.startsWith("t")) "tv" else "movie"
+        val json = get("$type/${key.drop(1)}", emptyMap())
+        MediaTitle(json.optInt("id"), type, json.optString(if (type == "tv") "name" else "title"),
+            json.optString("overview"), json.optString("poster_path").takeIf { it.isNotBlank() && it != "null" },
+            json.optString("backdrop_path").takeIf { it.isNotBlank() && it != "null" },
+            json.optString(if (type == "tv") "first_air_date" else "release_date"), json.optDouble("vote_average"))
+    }
     suspend fun details(item: MediaTitle): JSONObject = withContext(Dispatchers.IO) {
         get("${item.type}/${item.id}", mapOf("append_to_response" to "credits,videos,watch/providers"))
     }
