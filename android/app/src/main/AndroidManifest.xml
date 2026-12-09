@@ -1,22 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Notificaciones de novedades (Android 13+ pide permiso) y comprobación periódica que sobrevive a reinicios -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Android 14+: obligatorio para programar tareas que esperan a tener conexión -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="Reelog"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
-
         <activity
-            android:name=".MainActivity"
+            android:name=".ReelogActivity"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
             android:exported="true"
             android:launchMode="singleTask"
@@ -25,16 +20,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Vuelta del inicio de sesión con Google -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="reelog" android:host="auth" />
-            </intent-filter>
         </activity>
-
-        <!-- Widget: próximos episodios y acceso rápido a la búsqueda -->
         <receiver
             android:name=".NextWidget"
             android:exported="true"
@@ -42,12 +28,8 @@
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_next_info" />
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_next_info" />
         </receiver>
-
-        <!-- Comprueba en segundo plano si lo que sigues tiene novedades -->
         <service
             android:name=".CheckService"
             android:exported="false"
