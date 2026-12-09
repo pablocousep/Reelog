@@ -3704,10 +3704,10 @@ async function cloudSync(){
  finally{syncBusy=false;paintSyncRow();if($("csheet").classList.contains("open"))paintSyncStatus();if(syncAgain){syncAgain=false;cloudMark();}}
 }
 /* Lo llama save(): sube los cambios unos segundos después */
-function cloudMark(){if(syncQuiet||!sbOn()||!logged())return;SY.dirty=true;clearTimeout(syncT);syncT=setTimeout(cloudSync,3000);}
+function cloudMark(){if(syncQuiet||!sbOn()||!logged())return;SY.dirty=true;clearTimeout(syncT);syncT=setTimeout(cloudSync,900);}
 document.addEventListener("visibilitychange",()=>{if(document.hidden){if(SY.dirty&&logged())cloudSync();}else if(logged()&&Date.now()-(SY.last||0)>60e3)cloudSync();});
 window.addEventListener("online",()=>{if(logged())cloudSync();});
-setInterval(()=>{if(logged()&&!document.hidden)cloudSync();},5*60e3);
+setInterval(()=>{if(logged()&&!document.hidden)cloudSync();},20e3);
 
 /* ---- Cuenta ---- */
 async function cloudAuth(mode,px){
@@ -4242,7 +4242,6 @@ function obPaint(){
       <button class="linkbtn forgot" data-cforgot="o">¿Has olvidado la contraseña?</button>
       <div class="status idle" id="ost"></div></div>`
      :`<button class="btn ghost obmail" data-obemail>${I.mail}<span>Continuar con correo</span></button>`}
-     <button class="linkbtn obskip" data-obnext>Ahora no, usar solo en este dispositivo</button>
      <p class="oblegal">${legalAccept("Al continuar aceptas")}</p>
     </div>`;
    authConfig().then(c=>{if(AUTHCFG&&!c.google)el.querySelectorAll("[data-google]").forEach(x=>x.style.display="none");});
@@ -4276,7 +4275,7 @@ function obPaint(){
  /* El fondo de carátulas se pinta una sola vez: al cambiar de paso solo cambia la tarjeta (si no, las imágenes se recargan y parpadea) */
  if(!el.querySelector(".obshade"))el.innerHTML=obBackdrop()+`<div class="obshade"></div><div class="obcard"></div>`;
  const card=el.querySelector(".obcard");card.className=`obcard st-${st}`;
- card.innerHTML=`${OB.step>0?`<button class="obback" data-obback aria-label="Atrás">${I.back}</button>`:""}${obDots()}<div class="obbody">${body}</div>`;card.scrollTop=0;
+ card.innerHTML=`${OB.step>0&&(logged()||OB.step>1)?`<button class="obback" data-obback aria-label="Atrás">${I.back}</button>`:""}${obDots()}<div class="obbody">${body}</div>`;card.scrollTop=0;
  animateIn(card.querySelector(".obbody"));
 }
 /* Tras entrar con Google o correo durante la introducción */
@@ -4287,8 +4286,8 @@ function obSavePicks(){
 }
 document.addEventListener("click",e=>{
  const t=e.target;if(!t.closest("#onb"))return;let n;
- if(n=t.closest("[data-obnext]")){if(OB_STEPS[OB.step]==="visto")obSavePicks();OB.step=Math.min(OB.step+1,OB_STEPS.length-1);OB.email=false;obPaint();return;}
- if(n=t.closest("[data-obback]")){OB.step=Math.max(0,OB.step-1);OB.email=false;obPaint();return;}
+ if(n=t.closest("[data-obnext]")){if(OB_STEPS[OB.step]==="cuenta"&&!logged()){toast("Inicia sesión o crea una cuenta para continuar.");return;}if(OB_STEPS[OB.step]==="visto")obSavePicks();OB.step=Math.min(OB.step+1,OB_STEPS.length-1);OB.email=false;obPaint();return;}
+ if(n=t.closest("[data-obback]")){if(!logged()&&OB.step===1)return;OB.step=Math.max(0,OB.step-1);OB.email=false;obPaint();return;}
  if(n=t.closest("[data-obemail]")){OB.email=true;obPaint();setTimeout(()=>{const i=$("oEmail");if(i)i.focus();},350);return;}
  if(n=t.closest("[data-obimport]")){openData();setTimeout(()=>$("xFile").click(),50);return;}
  if(n=t.closest("[data-obpick]")){const k=n.dataset.obpick;if(has(S.watched,k))return;OB.picks.has(k)?OB.picks.delete(k):OB.picks.add(k);n.classList.toggle("on",OB.picks.has(k));
@@ -4705,7 +4704,8 @@ window.scrollTo(0,0);
  /* La bienvenida se abre ya, antes de cargar el catálogo: así no se ve antes Inicio cargando por detrás */
  const obAt=(()=>{try{const v=localStorage.getItem(OBKEY);return v==null?null:+v;}catch(e){return null;}})();
  if(!S.onboarded&&!obFresh()){S.onboarded=true;save();}           // quien ya usaba la app no ve la introducción
- if(!S.onboarded)obOpen(obAt!=null?obAt:0,true);   // sin fundido: es lo primero que se ve
+ if(!logged())obOpen(1,true);                      // cuenta obligatoria: no se permite usar Reelog sin sesión
+ else if(!S.onboarded)obOpen(obAt!=null?obAt:0,true);
  renderHome(true);try{await loadRemote();}catch(e){goOff(e);}
  BOOTING=false;obBgRefresh();
  if(MODE==="live")await preloadAll([DATA.trending[0]&&DATA.trending[0].backdrop,...DATA.trending.map(m=>m.poster),...DATA.movies.map(m=>m.poster),...DATA.series.map(m=>m.poster)],3000);
