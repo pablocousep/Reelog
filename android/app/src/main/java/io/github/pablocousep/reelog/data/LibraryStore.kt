@@ -120,6 +120,24 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         data.put("diary", diary)
         saveLocal(data)
     }
+    fun setDiaryNote(mediaKey: String, note: String) {
+        require(mediaKey.matches(Regex("[mt]\\d+"))) { "Título no válido." }
+        val data = local()
+        val diary = data.optJSONArray("diary") ?: JSONArray()
+        val clean = note.trim().take(2000)
+        var updated = false
+        for (i in 0 until diary.length()) {
+            val entry = diary.optJSONObject(i) ?: continue
+            if (entry.optString("k") == mediaKey) { entry.put("note", clean); updated = true }
+        }
+        if (!updated && clean.isNotBlank()) {
+            val date = data.optJSONObject("watchedAt")?.optString(mediaKey).orEmpty().ifBlank { java.time.LocalDate.now().toString() }
+            diary.put(JSONObject().put("id", "v-" + mediaKey).put("k", mediaKey).put("d", date)
+                .put("r", data.optJSONObject("ratings")?.optInt(mediaKey) ?: 0).put("note", clean))
+        }
+        data.put("diary", diary)
+        saveLocal(data)
+    }
     fun setEpisodeWatched(mediaKey: String, season: Int, episode: Int, watched: Boolean) {
         require(mediaKey.matches(Regex("[mt]\\d+")) && season > 0 && episode > 0)
         val data = local()
