@@ -57,6 +57,7 @@ class ExternalImportParserTest {
         assertEquals("Dark", episode.title)
         assertEquals(2, episode.season)
         assertTrue(episode.watched)
+        assertTrue(rows.none { it.watched && it.season == null && it.episode == null })
     }
 
     @Test fun readsCsvFilesInsideZipArchives() {
