@@ -316,7 +316,7 @@ final class Notifier {
             return;
         }
         channel(c);
-        Intent open = new Intent(c, MainActivity.class)
+        Intent open = new Intent(c, ReelogActivity.class)
                 .setAction("reelog.OPEN." + k)
                 .putExtra("open", k)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -327,7 +327,7 @@ final class Notifier {
                 .setContentTitle(title)
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text))
-                .setColor(0xFFFF6A2B)
+                .setColor(0xFF3B82F6)
                 .setAutoCancel(true)
                 .setContentIntent(pi)
                 .setShowWhen(true)
