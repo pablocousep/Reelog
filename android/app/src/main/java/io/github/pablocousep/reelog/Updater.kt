@@ -99,7 +99,7 @@ class Updater(private val activity: Activity, private val listener: Listener) {
                             session.fsync(output)
                         }
                     }
-                    val intent = Intent(activity, MainActivity::class.java).setAction(ACTION_STATUS)
+                    val intent = Intent(activity, ReelogActivity::class.java).setAction(ACTION_STATUS)
                     val flags = PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
                     val pending = PendingIntent.getActivity(activity, 41, intent, flags)
                     session.commit(pending.intentSender)
