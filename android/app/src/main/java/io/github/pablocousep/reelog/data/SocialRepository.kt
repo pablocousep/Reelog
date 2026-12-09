@@ -93,12 +93,4 @@ class SocialRepository(private val supabase: SupabaseClient) {
             "PATCH", JSONObject().put("seen", true), prefer = "return=minimal")
     }
 
-    suspend fun report(target: String, reason: String) {
-        ensureSession()
-        val clean = reason.trim().take(500)
-        require(clean.isNotBlank()) { "Escribe el motivo de la denuncia." }
-        supabase.request("/rest/v1/reports", "POST",
-            JSONObject().put("reported", target).put("reason", clean), prefer = "return=minimal")
-    }
-
 }
