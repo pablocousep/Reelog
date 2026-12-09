@@ -194,9 +194,11 @@ private fun ReelogRoot(
                 scope.launch { try { data = library.sync() } catch (_: Exception) { message = "Nota guardada localmente." } }
             },
             onDiaryDate = { key, date ->
-                library.setWatchedDate(key, date)
-                data = library.local()
-                scope.launch { try { data = library.sync() } catch (_: Exception) { message = "Fecha guardada localmente." } }
+                try {
+                    library.setWatchedDate(key, date)
+                    data = library.local()
+                    scope.launch { try { data = library.sync(); message = "Fecha actualizada." } catch (_: Exception) { message = "Fecha guardada localmente." } }
+                } catch (e: Exception) { message = e.message ?: "Fecha no válida." }
             },
             onEpisode = { key, season, episode, watched ->
                 library.setEpisodeWatched(key, season, episode, watched)
