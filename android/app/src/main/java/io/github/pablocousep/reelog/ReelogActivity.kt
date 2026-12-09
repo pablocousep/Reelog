@@ -420,7 +420,7 @@ private fun NativeMainScreen(
         NavigationBar(containerColor = Panel) {
             listOf("Inicio", "Explorar", "Biblioteca", "Series", "Calendario", "Social", "Ajustes").forEach { tab ->
                 NavigationBarItem(selected == tab, { selected = tab },
-                    icon = { Text(when(tab) { "Inicio" -> "⌂"; "Explorar" -> "⌕"; "Biblioteca" -> "▤"; "Series" -> "▣"; "Social" -> "♧"; else -> "⚙" }, fontSize = 20.sp) },
+                    icon = { Text(when(tab) { "Inicio" -> "⌂"; "Explorar" -> "⌕"; "Biblioteca" -> "▤"; "Series" -> "▣"; "Calendario" -> "▦"; "Social" -> "♧"; else -> "⚙" }, fontSize = 20.sp) },
                     label = { Text(tab) })
             }
         }
@@ -579,7 +579,9 @@ private fun NativeMainScreen(
                     if (entries.isEmpty()) Text("No hay visionados registrados este mes.", color = Muted)
                     entries.forEach { entry ->
                         val item = data.optJSONObject("items")?.optJSONObject(entry.optString("k"))
-                        Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+                            .clickable { scope.launch { try { selectedMedia = catalog.byKey(entry.optString("k")) } catch (e: Exception) { catalogError = e.message } } }
+                            .padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             AsyncImage(item?.optString("poster")?.takeIf { it.isNotBlank() }, null, Modifier.width(48.dp).height(70.dp), contentScale = ContentScale.Crop)
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
