@@ -113,6 +113,23 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         data.put("diary", diary)
         saveLocal(data)
     }
+    fun setEpisodeWatched(mediaKey: String, season: Int, episode: Int, watched: Boolean) {
+        require(mediaKey.matches(Regex("[mt]\\d+")) && season > 0 && episode > 0)
+        val data = local()
+        val all = data.optJSONObject("eps") ?: JSONObject()
+        val progress = all.optJSONObject(mediaKey) ?: JSONObject()
+        val episodeKey = "${season}x${episode}"
+        if (watched) progress.put(episodeKey, java.time.LocalDate.now().toString())
+        else progress.remove(episodeKey)
+        if (progress.length() == 0) all.remove(mediaKey) else all.put(mediaKey, progress)
+        data.put("eps", all)
+        val activity = data.optJSONArray("activity") ?: JSONArray()
+        activity.put(0, JSONObject().put("k", mediaKey).put("verb", "ep")
+            .put("x", "T$season · E$episode").put("t", System.currentTimeMillis()))
+        while (activity.length() > 50) activity.remove(activity.length() - 1)
+        data.put("activity", activity)
+        saveLocal(data)
+    }
     fun createList(name: String) {
         val clean = name.trim()
         require(clean.isNotEmpty()) { "Escribe un nombre para la lista." }
