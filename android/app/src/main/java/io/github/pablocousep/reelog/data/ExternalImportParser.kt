@@ -1,0 +1,162 @@
+package io.github.pablocousep.reelog.data
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.Locale
+
+data class ExternalImportRecord(
+    val title: String,
+    val year: Int? = null,
+    val type: String? = null,
+    val tmdbId: Int? = null,
+    val watched: Boolean = false,
+    val watchlist: Boolean = false,
+    val rating: Int? = null,
+    val date: String? = null,
+    val season: Int? = null,
+    val episode: Int? = null
+)
+
+object ExternalImportParser {
+    fun parse(fileName: String, raw: String): List<ExternalImportRecord> {
+        val text = raw.removePrefix("\uFEFF").trim()
+        require(text.isNotEmpty()) { "El archivo está vacío." }
+        val records = if (text.startsWith("{") || text.startsWith("[")) {
+            parseJson(fileName.lowercase(Locale.ROOT), JSONObjectOrArray(text))
+        } else parseCsv(fileName.lowercase(Locale.ROOT), text)
+        require(records.isNotEmpty()) { "No se han encontrado títulos reconocibles en el archivo." }
+        return records
+    }
+
+    private fun JSONObjectOrArray(raw: String): Any =
+        if (raw.startsWith("[")) JSONArray(raw) else JSONObject(raw)
+
+    private fun parseCsv(fileName: String, raw: String): List<ExternalImportRecord> {
+        val rows = mutableListOf<List<String>>()
+        var row = mutableListOf<String>()
+        val field = StringBuilder()
+        var quoted = false
+        val firstLine = raw.substringBefore('\n')
+        val delimiter = listOf(',', ';', '\t').maxBy { firstLine.count { c -> c == it } }
+        var i = 0
+        while (i < raw.length) {
+            val ch = raw[i]
+            if (quoted) {
+                if (ch == '"') {
+                    if (i + 1 < raw.length && raw[i + 1] == '"') { field.append('"'); i++ }
+                    else quoted = false
+                } else field.append(ch)
+            } else when (ch) {
+                '"' -> quoted = true
+                delimiter -> { row.add(field.toString()); field.setLength(0) }
+                '\n', '\r' -> {
+                    if (ch == '\r' && i + 1 < raw.length && raw[i + 1] == '\n') i++
+                    row.add(field.toString()); field.setLength(0)
+                    if (row.any { it.isNotBlank() }) rows.add(row)
+                    row = mutableListOf()
+                }
+                else -> field.append(ch)
+            }
+            i++
+        }
+        if (field.isNotEmpty() || row.isNotEmpty()) { row.add(field.toString()); rows.add(row) }
+        if (rows.size < 2) return emptyList()
+        val headers = rows.first().map { it.trim().lowercase(Locale.ROOT) }
+        fun col(vararg names: String): Int = headers.indexOfFirst { h -> names.any { h == it } }
+        fun get(values: List<String>, index: Int): String = if (index in values.indices) values[index].trim() else ""
+        val titleIndex = col("name", "title", "original title", "show", "series", "movie", "series_name", "tv_show_name", "show_name", "movie_title", "title name")
+        val yearIndex = col("year", "release year", "first_air_year")
+        val ratingIndex = col("rating", "your rating", "my rating", "user_rating", "score")
+        val dateIndex = col("watched date", "date watched", "watched_at", "last_watched_at", "date rated", "date")
+        val typeIndex = col("title type", "type", "media_type", "kind")
+        val tmdbIndex = col("tmdb id", "tmdb", "tmdb_id", "tmdbid")
+        val seasonIndex = col("season", "season_number", "episode_season_number", "season number")
+        val episodeIndex = col("episode", "episode_number", "episode number")
+        val statusIndex = col("status", "list", "list_name", "watch_status", "state")
+        val letterboxd = headers.contains("letterboxd uri")
+        val imdb = headers.contains("const") && (headers.contains("title type") || headers.contains("your rating"))
+        if (titleIndex < 0 && tmdbIndex < 0) return emptyList()
+        return rows.drop(1).mapNotNull { values ->
+            val title = get(values, titleIndex)
+            val tmdb = get(values, tmdbIndex).filter(Char::isDigit).toIntOrNull()
+            if (title.isBlank() && tmdb == null) return@mapNotNull null
+            val ratingRaw = get(values, ratingIndex).toDoubleOrNull()
+            val rating = ratingRaw?.takeIf { it > 0 }?.let { if (it > 5) it.toInt().coerceIn(1, 5) else kotlin.math.round(it).toInt().coerceIn(1, 5) }
+            val status = get(values, statusIndex).lowercase(Locale.ROOT)
+            val fileWatchlist = fileName.contains("watchlist") || fileName.contains("watch_list")
+            val isWatchlist = (letterboxd && fileWatchlist) || (imdb && fileWatchlist && rating == null) ||
+                status.contains("watchlist") || status.contains("pending") || status.contains("plan to watch") || status.contains("pendiente")
+            val typeText = get(values, typeIndex).lowercase(Locale.ROOT)
+            val type = when {
+                typeText.contains("series") || typeText.contains("tv") || typeText.contains("show") -> "tv"
+                typeText.contains("movie") || typeText.contains("film") -> "movie"
+                else -> if (fileName.contains("series") || fileName.contains("show")) "tv" else "movie"
+            }
+            val date = normalizeDate(get(values, dateIndex))
+            val season = get(values, seasonIndex).toIntOrNull()
+            val episode = get(values, episodeIndex).toIntOrNull()
+            ExternalImportRecord(title, get(values, yearIndex).take(4).toIntOrNull(), type, tmdb,
+                watched = !isWatchlist && (letterboxd || imdb || status.contains("watched") || status.contains("completed") || date != null || rating != null),
+                watchlist = isWatchlist, rating = rating, date = date, season = season, episode = episode)
+        }
+    }
+
+    private fun parseJson(fileName: String, value: Any): List<ExternalImportRecord> {
+        val root = value as? JSONObject
+        val array = when (value) {
+            is JSONArray -> value
+            is JSONObject -> root?.optJSONArray("items") ?: root?.optJSONArray("movies")
+                ?: root?.optJSONArray("shows") ?: root?.optJSONArray("watchlist")
+                ?: root?.optJSONArray("history") ?: root?.optJSONArray("ratings")
+            else -> null
+        } ?: error("El JSON no contiene una lista de películas o series compatible.")
+        val result = mutableListOf<ExternalImportRecord>()
+        for (i in 0 until array.length()) {
+            val entry = array.optJSONObject(i) ?: continue
+            val obj = entry.optJSONObject("movie") ?: entry.optJSONObject("show") ?: entry
+            val ids = obj.optJSONObject("ids") ?: JSONObject()
+            val title = obj.optString("title").ifBlank { obj.optString("name") }
+            val tmdb = ids.optInt("tmdb", obj.optInt("tmdb_id", obj.optInt("tmdbId", 0))).takeIf { it > 0 }
+            val type = if (entry.has("show") || entry.has("seasons") || entry.optString("type") == "show") "tv" else
+                if (entry.optString("type") == "movie" || fileName.contains("movie")) "movie" else null
+            val date = normalizeDate(entry.optString("last_watched_at").ifBlank {
+                entry.optString("watched_at").ifBlank { entry.optString("watchedAt") }
+            })
+            val ratingValue = entry.optDouble("rating", 0.0)
+            val rating = ratingValue.takeIf { it > 0 }?.let { kotlin.math.round(if (it > 5) it / 2 else it).toInt().coerceIn(1, 5) }
+            if (title.isNotBlank() || tmdb != null) {
+                val watchlist = fileName.contains("watchlist") || entry.optBoolean("in_watchlist") ||
+                    (!entry.optBoolean("watched") && entry.optInt("plays") == 0 && fileName.contains("watchlist"))
+                result.add(ExternalImportRecord(title.ifBlank { "TMDB $tmdb" },
+                    obj.optString("year").take(4).toIntOrNull() ?: obj.optString("release_date").take(4).toIntOrNull(),
+                    type, tmdb, watched = !watchlist && (entry.optBoolean("watched") || entry.optInt("plays") > 0 || date != null || rating != null),
+                    watchlist = watchlist, rating = rating, date = date))
+            }
+            val seasons = entry.optJSONArray("seasons")
+            if (seasons != null) for (si in 0 until seasons.length()) {
+                val seasonObj = seasons.optJSONObject(si) ?: continue
+                val season = seasonObj.optInt("number", seasonObj.optInt("season"))
+                val episodes = seasonObj.optJSONArray("episodes") ?: continue
+                for (ei in 0 until episodes.length()) {
+                    val ep = episodes.optJSONObject(ei) ?: continue
+                    if (ep.has("watched") && !ep.optBoolean("watched")) continue
+                    val number = ep.optInt("number", ep.optInt("episode"))
+                    if (season > 0 && number > 0) result.add(ExternalImportRecord(title, type = "tv", tmdbId = tmdb,
+                        watched = true, date = normalizeDate(ep.optString("last_watched_at").ifBlank { ep.optString("watched_at") }),
+                        season = season, episode = number))
+                }
+            }
+        }
+        return result
+    }
+
+    private fun normalizeDate(raw: String): String? {
+        val value = raw.trim()
+        if (value.isBlank()) return null
+        val iso = Regex("^(\\d{4})-(\\d{2})-(\\d{2})").find(value)
+        if (iso != null) return iso.value
+        val dmy = Regex("^(\\d{1,2})[/. -](\\d{1,2})[/. -](\\d{4})").find(value)
+        if (dmy != null) return "%04d-%02d-%02d".format(dmy.groupValues[3].toInt(), dmy.groupValues[2].toInt(), dmy.groupValues[1].toInt())
+        return null
+    }
+}
