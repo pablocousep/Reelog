@@ -1,0 +1,149 @@
+package io.github.pablocousep.reelog.data
+
+import android.content.Context
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * Cliente REST mínimo de Supabase. La clave publishable es pública; RLS sigue siendo
+ * la frontera de seguridad. Nunca incluir service_role en el APK.
+ */
+class SupabaseClient(context: Context) {
+    companion object {
+        const val BASE_URL = "https://dyxuvlfmzaoeezchatlv.supabase.co"
+        const val API_KEY = "sb_publishable_ik6VjA27fGUEToDn7c3nsw_hYrDJTl-"
+        private const val PREFS = "reelog_native_auth"
+    }
+
+    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    data class Session(
+        val accessToken: String,
+        val refreshToken: String,
+        val expiresAt: Long,
+        val userId: String,
+        val email: String?,
+        val name: String?,
+        val avatar: String?
+    )
+
+    fun session(): Session? {
+        val token = prefs.getString("access_token", null) ?: return null
+        val uid = prefs.getString("user_id", null) ?: return null
+        return Session(token, prefs.getString("refresh_token", "").orEmpty(),
+            prefs.getLong("expires_at", 0), uid, prefs.getString("email", null),
+            prefs.getString("name", null), prefs.getString("avatar", null))
+    }
+
+    private fun saveSession(json: JSONObject): Session {
+        val user = json.getJSONObject("user")
+        val metadata = user.optJSONObject("user_metadata") ?: JSONObject()
+        val expires = json.optLong("expires_at", System.currentTimeMillis() / 1000 + json.optLong("expires_in", 3600))
+        prefs.edit()
+            .putString("access_token", json.getString("access_token"))
+            .putString("refresh_token", json.optString("refresh_token"))
+            .putLong("expires_at", expires)
+            .putString("user_id", user.getString("id"))
+            .putString("email", user.optString("email"))
+            .putString("name", metadata.optString("full_name", metadata.optString("name")))
+            .putString("avatar", metadata.optString("avatar_url", metadata.optString("picture")))
+            .apply()
+        return session()!!
+    }
+
+    suspend fun signIn(email: String, password: String): Session = withContext(Dispatchers.IO) {
+        saveSession(request("/auth/v1/token?grant_type=password", "POST",
+            JSONObject().put("email", email).put("password", password), authenticated = false))
+    }
+
+    suspend fun signUp(email: String, password: String): JSONObject = withContext(Dispatchers.IO) {
+        request("/auth/v1/signup", "POST",
+            JSONObject().put("email", email).put("password", password), authenticated = false)
+    }
+
+    suspend fun signInWithGoogle(idToken: String, nonce: String): Session = withContext(Dispatchers.IO) {
+        saveSession(request("/auth/v1/token?grant_type=id_token", "POST",
+            JSONObject().put("provider", "google").put("id_token", idToken).put("nonce", nonce),
+            authenticated = false))
+    }
+
+    suspend fun refreshIfNeeded(): Session? = withContext(Dispatchers.IO) {
+        val current = session() ?: return@withContext null
+        if (current.expiresAt - 60 > System.currentTimeMillis() / 1000) return@withContext current
+        try {
+            saveSession(request("/auth/v1/token?grant_type=refresh_token", "POST",
+                JSONObject().put("refresh_token", current.refreshToken), authenticated = false))
+        } catch (e: Exception) {
+            signOut()
+            throw e
+        }
+    }
+
+    suspend fun loadLibrary(): JSONObject = withContext(Dispatchers.IO) {
+        val current = refreshIfNeeded() ?: error("Inicia sesión para continuar.")
+        val rows = request("/rest/v1/libraries?user_id=eq.${current.userId}&select=data,rev",
+            "GET", authenticated = true)
+        val first = rows.optJSONObject(0)
+        JSONObject().put("data", first?.optJSONObject("data") ?: JSONObject())
+            .put("rev", if (first == null) JSONObject.NULL else first.optLong("rev"))
+    }
+
+    suspend fun saveLibrary(data: JSONObject, revision: Long?): Long = withContext(Dispatchers.IO) {
+        val current = refreshIfNeeded() ?: error("Inicia sesión para continuar.")
+        val now = java.time.Instant.now().toString()
+        if (revision == null) {
+            request("/rest/v1/libraries", "POST",
+                JSONObject().put("user_id", current.userId).put("data", data)
+                    .put("rev", 1).put("updated_at", now),
+                authenticated = true, prefer = "return=minimal")
+            1L
+        } else {
+            val result = request("/rest/v1/libraries?user_id=eq.${current.userId}&rev=eq.$revision",
+                "PATCH", JSONObject().put("data", data).put("rev", revision + 1)
+                    .put("updated_at", now), authenticated = true, prefer = "return=representation")
+            if (result.length() == 0) error("La biblioteca cambió en otro dispositivo. Vuelve a sincronizar.")
+            revision + 1
+        }
+    }
+
+    suspend fun request(path: String, method: String = "GET", body: JSONObject? = null,
+                        authenticated: Boolean = true, prefer: String? = null): JSONObject =
+        withContext(Dispatchers.IO) {
+            requestBlocking(path, method, body, authenticated, prefer)
+        }
+
+    private fun requestBlocking(path: String, method: String, body: JSONObject? = null,
+                                authenticated: Boolean = true, prefer: String? = null): JSONObject {
+        val connection = (URL(BASE_URL + path).openConnection() as HttpURLConnection).apply {
+            requestMethod = method
+            connectTimeout = 15000
+            readTimeout = 20000
+            setRequestProperty("apikey", API_KEY)
+            setRequestProperty("Content-Type", "application/json")
+            if (authenticated) session()?.let { setRequestProperty("Authorization", "Bearer ${it.accessToken}") }
+            if (prefer != null) setRequestProperty("Prefer", prefer)
+            if (body != null) {
+                doOutput = true
+                outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            }
+        }
+        val status = connection.responseCode
+        val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+        val raw = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+        connection.disconnect()
+        if (status !in 200..299) {
+            val detail = try { JSONObject(raw).optString("message",
+                JSONObject(raw).optString("msg", JSONObject(raw).optString("error_description", raw))) }
+                catch (_: Exception) { raw }
+            error(detail.ifBlank { "Error de Supabase ($status)" })
+        }
+        if (raw.isBlank()) return JSONObject()
+        return if (raw.trimStart().startsWith("[")) JSONObject().put("rows", org.json.JSONArray(raw))
+            else JSONObject(raw)
+    }
+
+    fun signOut() { prefs.edit().clear().apply() }
+}
