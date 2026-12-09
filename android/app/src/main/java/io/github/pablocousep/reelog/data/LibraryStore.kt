@@ -259,7 +259,11 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
             "activity", "items", "eps", "epv", "prefs", "home", "diary")
         val data = local()
         val payload = JSONObject()
-        fields.forEach { key -> if (data.has(key)) payload.put(key, data.get(key)) }
+        fields.forEach { key ->
+            if (data.has(key)) payload.put(key, data.get(key))
+            else if (key in setOf("watchlist", "watched", "favorites", "lists", "diary", "activity")) payload.put(key, JSONArray())
+            else if (key in setOf("watchedAt", "ratings", "items", "eps", "epv", "prefs")) payload.put(key, JSONObject())
+        }
         return JSONObject().put("app", "reelog").put("version", 5)
             .put("exported", java.time.Instant.now().toString()).put("data", payload).toString(2)
     }
@@ -270,12 +274,10 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         require(root.optString("app") in setOf("reelog", "cinevault")) { "El archivo no es una copia de Reelog." }
         val incoming = root.optJSONObject("data") ?: error("La copia no contiene datos.")
         listOf("watchlist", "watched", "favorites").forEach { key ->
-            val array = incoming.optJSONArray(key) ?: error("La copia no contiene $key.")
+            val array = incoming.optJSONArray(key) ?: JSONArray()
             for (i in 0 until array.length()) require(array.opt(i) is String) { "Formato de biblioteca no válido." }
         }
-        require(incoming.optJSONObject("ratings") != null && incoming.optJSONObject("items") != null) {
-            "La copia no contiene valoraciones o fichas."
-        }
+        // Older exports may omit empty maps; missing collections are treated as empty.
         val current = local()
         listOf("watchlist", "watched", "favorites").forEach { key ->
             val merged = current.optJSONArray(key).asStringSet()
