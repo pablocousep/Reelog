@@ -399,6 +399,9 @@ private fun NativeMainScreen(
     var socialBusy by remember { mutableStateOf(false) }
     var profileUsername by remember { mutableStateOf("") }
     var profileName by remember { mutableStateOf(session.name.orEmpty()) }
+    var editingProfile by remember { mutableStateOf(false) }
+    var reportTarget by remember { mutableStateOf<String?>(null) }
+    var reportReason by remember { mutableStateOf("") }
     var socialNotice by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(selected, query) {
         if (selected == "Inicio" || selected == "Explorar" || selected == "Series") {
@@ -678,6 +681,23 @@ private fun NativeMainScreen(
                         }
                     } else {
                         Text("${myProfile.optString("name").ifBlank { myProfile.optString("username") }} · @${myProfile.optString("username")}", fontWeight = FontWeight.SemiBold)
+                        TextButton(onClick = {
+                            profileUsername = myProfile.optString("username")
+                            profileName = myProfile.optString("name")
+                            editingProfile = !editingProfile
+                        }) { Text(if (editingProfile) "Cancelar edición" else "Editar perfil") }
+                        if (editingProfile) {
+                            OutlinedTextField(profileUsername, { profileUsername = it.lowercase().filter { ch -> ch.isLetterOrDigit() || ch.code == 95 || ch.code == 46 }.take(20) },
+                                Modifier.fillMaxWidth(), label = { Text("@Nombre de usuario") }, singleLine = true)
+                            OutlinedTextField(profileName, { profileName = it.take(60) }, Modifier.fillMaxWidth(),
+                                label = { Text("Nombre visible") }, singleLine = true)
+                            Button(onClick = { scope.launch {
+                                socialBusy = true
+                                try { social.saveProfile(profileUsername, profileName); socialDashboard = social.load(); editingProfile = false; socialNotice = "Perfil actualizado." }
+                                catch (e: Exception) { socialNotice = e.message }
+                                finally { socialBusy = false }
+                            } }, enabled = !socialBusy && profileUsername.length >= 3) { Text("Guardar perfil") }
+                        }
                     }
                     OutlinedTextField(socialQuery, { socialQuery = it }, Modifier.fillMaxWidth(), label = { Text("Buscar por @usuario") }, singleLine = true)
                     Button(onClick = { scope.launch {
@@ -718,10 +738,21 @@ private fun NativeMainScreen(
                                     try { social.removeFriend(friend.optString("user_id")); socialDashboard = social.load(); socialNotice = "Amistad eliminada." }
                                     catch (e: Exception) { socialNotice = e.message }
                                 } }) { Text("Eliminar") }
+                                TextButton(onClick = { scope.launch {
+                                    try { social.block(friend.optString("user_id")); socialDashboard = social.load(); socialNotice = "Usuario bloqueado." }
+                                    catch (e: Exception) { socialNotice = e.message }
+                                } }) { Text("Bloquear") }
+                                TextButton(onClick = { reportTarget = friend.optString("user_id") }) { Text("Denunciar") }
                             }
                         }
+                        val outgoing = (0 until dashboard.friendships.length()).mapNotNull { dashboard.friendships.optJSONObject(it) }
+                            .filter { it.optString("requester") == session.userId && it.optString("status") == "pending" }
+                        if (outgoing.isNotEmpty()) {
+                            Text("Solicitudes enviadas", fontWeight = FontWeight.Bold)
+                            outgoing.forEach { request -> Text("Solicitud pendiente · " + request.optString("addressee"), color = Muted, fontSize = 12.sp) }
+                        }
                         val incoming = (0 until dashboard.friendships.length()).mapNotNull { dashboard.friendships.optJSONObject(it) }
-                            .filter { it.optString("addressee") == session.userId && it.optString("status") != "accepted" }
+                            .filter { it.optString("addressee") == session.userId && it.optString("status") == "pending" }
                         if (incoming.isNotEmpty()) {
                             Text("Solicitudes recibidas", fontWeight = FontWeight.Bold)
                             incoming.forEach { request ->
@@ -830,6 +861,27 @@ private fun NativeMainScreen(
             }
             if (message != null) Text(message, color = Muted, fontSize = 12.sp)
         }
+    }
+
+    reportTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { reportTarget = null; reportReason = "" },
+            title = { Text("Denunciar perfil") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Describe brevemente el motivo de la denuncia.")
+                    OutlinedTextField(reportReason, { reportReason = it.take(500) }, Modifier.fillMaxWidth(),
+                        minLines = 3, maxLines = 5, label = { Text("Motivo") })
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { scope.launch {
+                    try { social.report(target, reportReason); socialNotice = "Denuncia enviada."; reportTarget = null; reportReason = "" }
+                    catch (e: Exception) { socialNotice = e.message }
+                } }, enabled = reportReason.isNotBlank()) { Text("Enviar denuncia") }
+            },
+            dismissButton = { TextButton(onClick = { reportTarget = null; reportReason = "" }) { Text("Cancelar") } }
+        )
     }
     pendingImport?.let { (raw, fileName) ->
         val app = runCatching { org.json.JSONObject(raw).optString("app") }.getOrNull()
