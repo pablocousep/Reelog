@@ -40,6 +40,10 @@ class TmdbRepository {
         get("${item.type}/${item.id}", mapOf("append_to_response" to "credits,videos,watch/providers"))
     }
 
+    suspend fun seasonDetails(item: MediaTitle, seasonNumber: Int): JSONObject = withContext(Dispatchers.IO) {
+        require(item.type == "tv" && seasonNumber > 0)
+        get("tv/${item.id}/season/$seasonNumber", emptyMap())
+    }
     private suspend fun list(path: String, extra: Map<String, String> = emptyMap()): List<MediaTitle> =
         withContext(Dispatchers.IO) {
             val json = get(path, extra + mapOf("page" to "1"))
