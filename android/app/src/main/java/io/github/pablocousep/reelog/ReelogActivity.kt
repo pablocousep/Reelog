@@ -492,6 +492,33 @@ private fun NativeMainScreen(
                                 }
                             }
                         }
+                        Text("Actividad de tus amigos", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        for (i in 0 until dashboard.friends.length()) {
+                            val friend = dashboard.friends.optJSONObject(i) ?: continue
+                            val friendData = friend.optJSONObject("data") ?: org.json.JSONObject()
+                            val activity = friendData.optJSONArray("activity") ?: org.json.JSONArray()
+                            for (j in 0 until minOf(activity.length(), 5)) {
+                                val event = activity.optJSONObject(j) ?: continue
+                                val media = friendData.optJSONObject("items")?.optJSONObject(event.optString("k"))
+                                if (media == null) continue
+                                val verb = when (event.optString("verb")) {
+                                    "watched" -> "ha visto"
+                                    "rated" -> "ha valorado"
+                                    "ep" -> "ha visto un episodio"
+                                    "fav" -> "ha marcado como favorita"
+                                    "added" -> "ha añadido a pendientes"
+                                    else -> "ha actualizado"
+                                }
+                                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    AsyncImage(media.optString("poster").takeIf { it.isNotBlank() }, null, Modifier.width(38.dp).height(54.dp), contentScale = ContentScale.Crop)
+                                    Spacer(Modifier.width(10.dp))
+                                    Column {
+                                        Text(media.optString("title"), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                        Text(friend.optString("username") + " " + verb, color = Muted, fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                        }
                         Text("Recomendaciones", fontWeight = FontWeight.Bold)
                         for (i in 0 until dashboard.recommendations.length()) {
                             val rec = dashboard.recommendations.optJSONObject(i) ?: continue
