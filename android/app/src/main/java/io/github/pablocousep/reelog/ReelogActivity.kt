@@ -242,7 +242,7 @@ private fun ReelogRoot(
                                         val candidateName = candidate.title.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
                                         candidateName == normalized && (first.type == null || candidate.type == first.type) &&
                                             (first.year == null || candidate.releaseDate.take(4).toIntOrNull() == first.year)
-                                    } ?: matches.firstOrNull { first.type == null || it.type == first.type }
+                                    }
                                 }
                                 if (media == null) { unresolved++; continue }
                                 group.forEach { library.applyImported(media, it) }
