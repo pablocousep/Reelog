@@ -1,0 +1,63 @@
+package io.github.pablocousep.reelog
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.view.View
+import android.widget.RemoteViews
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Widget: muestra los próximos episodios de las series seguidas. */
+class NextWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        ids.forEach { manager.updateAppWidget(it, build(context)) }
+    }
+
+    companion object {
+        private val ROWS = intArrayOf(R.id.w_row1, R.id.w_row2, R.id.w_row3)
+        private val TITLES = intArrayOf(R.id.w_t1, R.id.w_t2, R.id.w_t3)
+        private val EPS = intArrayOf(R.id.w_e1, R.id.w_e2, R.id.w_e3)
+
+        @JvmStatic fun refresh(context: Context) {
+            val manager = AppWidgetManager.getInstance(context)
+            manager.getAppWidgetIds(ComponentName(context, NextWidget::class.java))
+                .forEach { manager.updateAppWidget(it, build(context)) }
+        }
+
+        private fun open(context: Context, extra: String?, value: String?, code: Int): PendingIntent {
+            val intent = Intent(context, ReelogActivity::class.java).apply {
+                action = "io.github.pablocousep.reelog.WIDGET_$code"
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                if (extra != null && value != null) putExtra(extra, value)
+            }
+            return PendingIntent.getActivity(context, code, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        }
+
+        @JvmStatic fun build(context: Context): RemoteViews {
+            val views = RemoteViews(context.packageName, R.layout.widget_next)
+            views.setOnClickPendingIntent(R.id.w_head, open(context, null, null, 9000))
+            views.setOnClickPendingIntent(R.id.w_search, open(context, "search", "1", 9001))
+            var count = 0
+            try {
+                val items = JSONArray(Notifier.prefs(context).getString("widget", "[]"))
+                for (i in 0 until minOf(items.length(), ROWS.size)) {
+                    val item: JSONObject = items.getJSONObject(i)
+                    val key = item.optString("k")
+                    if (key.isBlank()) continue
+                    views.setTextViewText(TITLES[count], item.optString("t"))
+                    views.setTextViewText(EPS[count], item.optString("e"))
+                    views.setViewVisibility(ROWS[count], View.VISIBLE)
+                    views.setOnClickPendingIntent(ROWS[count], open(context, "open", key, 9100 + count))
+                    count++
+                }
+            } catch (_: Exception) { }
+            for (i in count until ROWS.size) views.setViewVisibility(ROWS[i], View.GONE)
+            views.setViewVisibility(R.id.w_empty, if (count == 0) View.VISIBLE else View.GONE)
+            return views
+        }
+    }
+}
