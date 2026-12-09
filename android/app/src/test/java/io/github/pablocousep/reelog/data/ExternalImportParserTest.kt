@@ -3,6 +3,9 @@ package io.github.pablocousep.reelog.data
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 class ExternalImportParserTest {
     @Test fun parsesLetterboxdDiaryCsv() {
@@ -29,6 +32,33 @@ class ExternalImportParserTest {
         assertEquals(1, row.season)
         assertEquals(3, row.episode)
         assertTrue(row.watched)
+    }
+
+    @Test fun parsesTvTimeEpisodeRowsAsSeries() {
+        val csv = "tv_show_name,episode_season_number,episode_number,status\nThe Bear,2,4,watched"
+        val row = ExternalImportParser.parse("history.csv", csv).first()
+        assertEquals("tv", row.type)
+        assertTrue(row.watched)
+        assertEquals(2, row.season)
+        assertEquals(4, row.episode)
+    }
+
+    @Test fun readsCsvFilesInsideZipArchives() {
+        val output = ByteArrayOutputStream()
+        ZipOutputStream(output).use { zip ->
+            zip.putNextEntry(ZipEntry("watched.csv"))
+            zip.write("Date,Name,Year,Letterboxd URI\n2024-01-02,Arrival,2016,https://letterboxd.com/film/arrival/".toByteArray())
+            zip.closeEntry()
+        }
+        val records = ExternalImportParser.parseBytes("letterboxd.zip", output.toByteArray())
+        assertEquals("Arrival", records.first().title)
+        assertTrue(records.first().watched)
+    }
+
+    @Test fun encodesAndDecodesPreviewRecords() {
+        val record = ExternalImportRecord("Dark", 2017, "tv", 70523, true, false, 5, "2024-02-03", 1, 2)
+        val decoded = ExternalImportParser.decode(ExternalImportParser.encode(listOf(record))).single()
+        assertEquals(record, decoded)
     }
 
     @Test fun parsesTraktStyleJson() {
