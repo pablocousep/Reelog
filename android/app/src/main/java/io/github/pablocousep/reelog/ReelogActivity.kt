@@ -3,6 +3,9 @@ package io.github.pablocousep.reelog
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.layout.ContentScale
@@ -168,7 +171,16 @@ private fun ReelogRoot(
                     data = library.local()
                     scope.launch { try { data = library.sync() } catch (_: Exception) { message = "Lista guardada localmente." } }
                 } catch (e: Exception) { message = e.message }
-            }
+            },
+            onImportBackup = { raw ->
+                scope.launch {
+                    busy = true
+                    try { library.importBackup(raw); data = library.sync(); message = "Copia importada y sincronizada." }
+                    catch (e: Exception) { message = e.message ?: "No se pudo importar la copia." }
+                    finally { busy = false }
+                }
+            },
+            onExportBackup = { library.exportBackup() }
         )
     }
 }
@@ -227,9 +239,27 @@ private fun NativeMainScreen(
     onLibraryAction: (MediaTitle, String, Boolean) -> Unit,
     onRate: (MediaTitle, Int) -> Unit,
     onEpisode: (String, Int, Int, Boolean) -> Unit,
-    onCreateList: (String) -> Unit
+    onCreateList: (String) -> Unit,
+    onImportBackup: (String) -> Unit,
+    onExportBackup: () -> String
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            try {
+                val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                    ?: error("No se pudo leer el archivo.")
+                onImportBackup(raw)
+            } catch (e: Exception) { catalogError = e.message ?: "No se pudo abrir la copia." }
+        }
+    }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) try {
+            context.contentResolver.openOutputStream(uri)?.use { it.write(onExportBackup().toByteArray(Charsets.UTF_8)) }
+            catalogError = "Copia de seguridad exportada."
+        } catch (e: Exception) { catalogError = e.message ?: "No se pudo exportar la copia." }
+    }
     var selected by remember { mutableStateOf("Inicio") }
     var showListDialog by remember { mutableStateOf(false) }
     var newListName by remember { mutableStateOf("") }
@@ -451,14 +481,12 @@ private fun NativeMainScreen(
                 }
                 "Ajustes" -> {
                     Text(session.email ?: "Cuenta conectada", color = Muted)
-                    Button(onClick = onRefresh, enabled = !syncing, modifier = Modifier.fillMaxWidth()) {
-                        Text("Sincronizar biblioteca")
-                    }
-                    OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) {
-                        Text("Cerrar sesión")
-                    }
-                    Text("La importación estará disponible aquí como acción opcional. No se te preguntará al iniciar.",
+                    Button(onClick = onRefresh, enabled = !syncing, modifier = Modifier.fillMaxWidth()) { Text("Sincronizar biblioteca") }
+                    OutlinedButton(onClick = { exportLauncher.launch("reelog-copia.json") }, modifier = Modifier.fillMaxWidth()) { Text("Exportar copia de seguridad") }
+                    OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/json", "text/json", "*/*")) }, modifier = Modifier.fillMaxWidth()) { Text("Importar copia de Reelog") }
+                    Text("La importación es voluntaria y se realiza desde Ajustes. La copia JSON se combina con tu biblioteca actual; no borra tus datos.",
                         color = Muted, lineHeight = 21.sp)
+                    OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Cerrar sesión") }
                 }
                 else -> Text("Esta sección está pendiente de migración nativa. Tu cuenta y biblioteca siguen conectadas.",
                     color = Muted, lineHeight = 22.sp)
