@@ -163,6 +163,56 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         saveLocal(data)
     }
 
+    fun exportBackup(): String {
+        val fields = listOf("watchlist", "watched", "watchedAt", "favorites", "lists", "ratings",
+            "activity", "items", "eps", "epv", "prefs", "home", "diary")
+        val data = local()
+        val payload = JSONObject()
+        fields.forEach { key -> if (data.has(key)) payload.put(key, data.get(key)) }
+        return JSONObject().put("app", "reelog").put("version", 5)
+            .put("exported", java.time.Instant.now().toString()).put("data", payload).toString(2)
+    }
+
+    /** Imports a Reelog JSON backup without deleting existing cloud-library entries. */
+    fun importBackup(raw: String) {
+        val root = JSONObject(raw)
+        require(root.optString("app") in setOf("reelog", "cinevault")) { "El archivo no es una copia de Reelog." }
+        val incoming = root.optJSONObject("data") ?: error("La copia no contiene datos.")
+        listOf("watchlist", "watched", "favorites").forEach { key ->
+            val array = incoming.optJSONArray(key) ?: error("La copia no contiene $key.")
+            for (i in 0 until array.length()) require(array.opt(i) is String) { "Formato de biblioteca no válido." }
+        }
+        require(incoming.optJSONObject("ratings") != null && incoming.optJSONObject("items") != null) {
+            "La copia no contiene valoraciones o fichas."
+        }
+        val current = local()
+        listOf("watchlist", "watched", "favorites").forEach { key ->
+            val merged = current.optJSONArray(key).asStringSet()
+            merged.addAll(incoming.optJSONArray(key).asStringSet())
+            current.put(key, JSONArray(merged))
+        }
+        listOf("ratings", "items", "watchedAt", "eps", "epv", "prefs").forEach { key ->
+            val merged = JSONObject(current.optJSONObject(key)?.toString() ?: "{}")
+            val add = incoming.optJSONObject(key) ?: JSONObject()
+            add.keys().forEach { k -> merged.put(k, add.get(k)) }
+            if (merged.length() > 0) current.put(key, merged)
+        }
+        listOf("lists", "diary", "activity").forEach { key ->
+            val merged = LinkedHashMap<String, JSONObject>()
+            val old = current.optJSONArray(key) ?: JSONArray()
+            val add = incoming.optJSONArray(key) ?: JSONArray()
+            listOf(old, add).forEach { arr ->
+                for (i in 0 until arr.length()) {
+                    val item = arr.optJSONObject(i) ?: continue
+                    val id = item.optString("id").ifBlank { item.optString("k") + ":" + item.optLong("t") }
+                    if (id.isNotBlank()) merged[id] = item
+                }
+            }
+            if (merged.isNotEmpty()) current.put(key, JSONArray(merged.values.toList()))
+        }
+        incoming.optJSONArray("home")?.let { current.put("home", it) }
+        saveLocal(current)
+    }
     fun isIn(collection: String, key: String): Boolean {
         val array = local().optJSONArray(collection) ?: return false
         return (0 until array.length()).any { array.optString(it) == key }
