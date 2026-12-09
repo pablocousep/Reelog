@@ -327,6 +327,7 @@ private fun NativeMainScreen(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var catalogError by remember { mutableStateOf<String?>(null) }
+    var pendingImport by remember { mutableStateOf<Pair<String, String>?>(null) }
     LaunchedEffect(data.toString()) { NextWidget.refreshFromLibrary(context, data) }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
@@ -335,7 +336,7 @@ private fun NativeMainScreen(
                     ?: error("No se pudo leer el archivo.")
                 val fileName = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
                     ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else "export.csv" } ?: "export.csv"
-                onImportBackup(raw, fileName)
+                pendingImport = raw to fileName
             } catch (e: Exception) { catalogError = e.message ?: "No se pudo abrir el archivo." }
         }
     }
@@ -825,6 +826,38 @@ private fun NativeMainScreen(
             }
             if (message != null) Text(message, color = Muted, fontSize = 12.sp)
         }
+    }
+    pendingImport?.let { (raw, fileName) ->
+        val backup = runCatching { org.json.JSONObject(raw) }.getOrNull()?.optString("app") in setOf("reelog", "cinevault")
+        val preview = if (backup) null else runCatching { ExternalImportParser.parse(fileName, raw) }.getOrNull()
+        AlertDialog(
+            onDismissRequest = { pendingImport = null },
+            title = { Text("Revisar importación") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(fileName, color = Muted)
+                    if (backup) {
+                        Text("Se ha detectado una copia de Reelog. Se combinará con la biblioteca actual.")
+                    } else if (preview != null) {
+                        Text(preview.size.toString() + " registros detectados.")
+                        Text(preview.count { it.watched }.toString() + " visionados · " +
+                            preview.count { it.watchlist }.toString() + " pendientes · " +
+                            preview.count { it.rating != null }.toString() + " valoraciones · " +
+                            preview.count { it.season != null && it.episode != null }.toString() + " episodios")
+                        Text("Los títulos se buscarán en TMDB. Los que no tengan coincidencia se omitirán.", color = Muted, fontSize = 12.sp)
+                    } else {
+                        Text("No se reconoce el formato o no contiene títulos compatibles.", color = Color(0xFFFF8B80))
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingImport = null
+                    onImportBackup(raw, fileName)
+                }, enabled = backup || preview != null) { Text("Importar") }
+            },
+            dismissButton = { TextButton(onClick = { pendingImport = null }) { Text("Cancelar") } }
+        )
     }
     if (showListDialog) AlertDialog(
         onDismissRequest = { showListDialog = false },
