@@ -415,6 +415,7 @@ private fun NativeMainScreen(
     var socialBusy by remember { mutableStateOf(false) }
     var profileUsername by remember { mutableStateOf("") }
     var profileName by remember { mutableStateOf(session.name.orEmpty()) }
+    var profilePhoto by remember { mutableStateOf("") }
     var editingProfile by remember { mutableStateOf(false) }
     var reportTarget by remember { mutableStateOf<String?>(null) }
     var reportReason by remember { mutableStateOf("") }
@@ -699,9 +700,11 @@ private fun NativeMainScreen(
                             Modifier.fillMaxWidth(), label = { Text("@Nombre de usuario") }, singleLine = true)
                         OutlinedTextField(profileName, { profileName = it.take(60) }, Modifier.fillMaxWidth(),
                             label = { Text("Nombre (opcional)") }, singleLine = true)
+                        OutlinedTextField(profilePhoto, { profilePhoto = it.take(1000) }, Modifier.fillMaxWidth(),
+                            label = { Text("URL de foto (opcional)") }, singleLine = true)
                         Button(onClick = { scope.launch {
                             socialBusy = true
-                            try { social.saveProfile(profileUsername, profileName); socialDashboard = social.load(); socialNotice = "Perfil creado." }
+                            try { social.saveProfile(profileUsername, profileName, profilePhoto.ifBlank { null }); socialDashboard = social.load(); socialNotice = "Perfil creado." }
                             catch (e: Exception) { socialNotice = e.message ?: "No se pudo guardar el perfil." }
                             finally { socialBusy = false }
                         } }, enabled = !socialBusy && profileUsername.length >= 3, modifier = Modifier.fillMaxWidth()) {
@@ -712,6 +715,7 @@ private fun NativeMainScreen(
                         TextButton(onClick = {
                             profileUsername = myProfile.optString("username")
                             profileName = myProfile.optString("name")
+                            profilePhoto = myProfile.optString("photo")
                             editingProfile = !editingProfile
                         }) { Text(if (editingProfile) "Cancelar edición" else "Editar perfil") }
                         if (editingProfile) {
@@ -719,9 +723,11 @@ private fun NativeMainScreen(
                                 Modifier.fillMaxWidth(), label = { Text("@Nombre de usuario") }, singleLine = true)
                             OutlinedTextField(profileName, { profileName = it.take(60) }, Modifier.fillMaxWidth(),
                                 label = { Text("Nombre visible") }, singleLine = true)
+                            OutlinedTextField(profilePhoto, { profilePhoto = it.take(1000) }, Modifier.fillMaxWidth(),
+                                label = { Text("URL de foto") }, singleLine = true)
                             Button(onClick = { scope.launch {
                                 socialBusy = true
-                                try { social.saveProfile(profileUsername, profileName); socialDashboard = social.load(); editingProfile = false; socialNotice = "Perfil actualizado." }
+                                try { social.saveProfile(profileUsername, profileName, profilePhoto.ifBlank { null }); socialDashboard = social.load(); editingProfile = false; socialNotice = "Perfil actualizado." }
                                 catch (e: Exception) { socialNotice = e.message }
                                 finally { socialBusy = false }
                             } }, enabled = !socialBusy && profileUsername.length >= 3) { Text("Guardar perfil") }
