@@ -704,7 +704,7 @@ private fun NativeMainScreen(
                             label = { Text("URL de foto (opcional)") }, singleLine = true)
                         Button(onClick = { scope.launch {
                             socialBusy = true
-                            try { social.saveProfile(profileUsername, profileName, profilePhoto.ifBlank { null }); socialDashboard = social.load(); socialNotice = "Perfil creado." }
+                            try { social.saveProfile(profileUsername, profileName, profilePhoto.takeIf { it.isNotBlank() }); socialDashboard = social.load(); socialNotice = "Perfil creado." }
                             catch (e: Exception) { socialNotice = e.message ?: "No se pudo guardar el perfil." }
                             finally { socialBusy = false }
                         } }, enabled = !socialBusy && profileUsername.length >= 3, modifier = Modifier.fillMaxWidth()) {
