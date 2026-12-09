@@ -4,6 +4,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,6 +28,8 @@ import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import io.github.pablocousep.reelog.data.LibraryStore
 import io.github.pablocousep.reelog.data.SupabaseClient
+import io.github.pablocousep.reelog.data.TmdbRepository
+import io.github.pablocousep.reelog.data.MediaTitle
 import kotlinx.coroutines.launch
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -39,11 +44,13 @@ private const val GOOGLE_WEB_CLIENT_ID = "1769914864-mnt8ci2kav4kn3caqm81jo0t7ts
 class ReelogActivity : ComponentActivity() {
     private lateinit var supabase: SupabaseClient
     private lateinit var library: LibraryStore
+    private lateinit var catalog: TmdbRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         supabase = SupabaseClient(this)
         library = LibraryStore(this, supabase)
+        catalog = TmdbRepository()
         window.statusBarColor = android.graphics.Color.rgb(8, 9, 11)
         window.navigationBarColor = android.graphics.Color.rgb(8, 9, 11)
         setContent {
@@ -51,7 +58,7 @@ class ReelogActivity : ComponentActivity() {
                 background = Bg, surface = Panel, primary = Accent,
                 onBackground = Color.White, onSurface = Color.White
             )) {
-                ReelogRoot(supabase, library, { googleSignIn() })
+                ReelogRoot(supabase, library, catalog, { googleSignIn() })
             }
         }
     }
@@ -76,7 +83,7 @@ class ReelogActivity : ComponentActivity() {
 
 @Composable
 private fun ReelogRoot(
-    supabase: SupabaseClient, library: LibraryStore,
+    supabase: SupabaseClient, library: LibraryStore, catalog: TmdbRepository,
     googleLogin: suspend () -> SupabaseClient.Session
 ) {
     val scope = rememberCoroutineScope()
@@ -120,14 +127,24 @@ private fun ReelogRoot(
             } }
         )
     } else {
-        NativeMainScreen(session!!, data, busy, message,
+        NativeMainScreen(session!!, data, busy, message, catalog,
             onRefresh = { scope.launch {
                 busy = true
                 try { data = library.sync(); message = "Biblioteca sincronizada." }
                 catch (e: Exception) { message = e.message }
                 finally { busy = false }
             } },
-            onSignOut = { supabase.signOut(); session = null; message = null }
+            onSignOut = { supabase.signOut(); session = null; message = null },
+            onLibraryAction = { media, collection, enabled ->
+                library.setMembership(media, collection, enabled)
+                data = library.local()
+                scope.launch {
+                    busy = true
+                    try { data = library.sync(); message = "Biblioteca sincronizada." }
+                    catch (e: Exception) { message = "Guardado localmente; se sincronizará más tarde." }
+                    finally { busy = false }
+                }
+            }
         )
     }
 }
@@ -181,9 +198,23 @@ private fun NativeLoginScreen(
 @Composable
 private fun NativeMainScreen(
     session: SupabaseClient.Session, data: org.json.JSONObject, syncing: Boolean,
-    message: String?, onRefresh: () -> Unit, onSignOut: () -> Unit
+    message: String?, catalog: TmdbRepository, onRefresh: () -> Unit, onSignOut: () -> Unit,
+    onLibraryAction: (MediaTitle, String, Boolean) -> Unit
 ) {
     var selected by remember { mutableStateOf("Inicio") }
+    var query by remember { mutableStateOf("") }
+    var titles by remember { mutableStateOf<List<MediaTitle>>(emptyList()) }
+    var catalogBusy by remember { mutableStateOf(false) }
+    var catalogError by remember { mutableStateOf<String?>(null) }
+    var selectedMedia by remember { mutableStateOf<MediaTitle?>(null) }
+    LaunchedEffect(selected, query) {
+        if (selected == "Inicio" || selected == "Explorar") {
+            catalogBusy = true; catalogError = null
+            try { titles = if (query.isBlank()) catalog.trending() else catalog.search(query) }
+            catch (e: Exception) { catalogError = e.message ?: "No se pudo cargar el catálogo." }
+            finally { catalogBusy = false }
+        }
+    }
     val counts = remember(data.toString()) {
         listOf("Pendientes" to (data.optJSONArray("watchlist")?.length() ?: 0),
             "Vistas" to (data.optJSONArray("watched")?.length() ?: 0),
