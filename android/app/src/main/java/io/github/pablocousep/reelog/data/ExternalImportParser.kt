@@ -4,6 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.util.zip.ZipInputStream
 
 data class ExternalImportRecord(
@@ -34,11 +35,24 @@ object ExternalImportParser {
         require(bytes.isNotEmpty()) { "El archivo está vacío." }
         if (bytes.size >= 4 && bytes[0] == 0x50.toByte() && bytes[1] == 0x4b.toByte()) {
             val result = mutableListOf<ExternalImportRecord>()
+            var expandedBytes = 0L
+            var entries = 0
             ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: break
+                    entries++
+                    require(entries <= 500) { "El ZIP contiene demasiados archivos." }
                     if (!entry.isDirectory && (entry.name.endsWith(".csv", true) || entry.name.endsWith(".json", true))) {
-                        val content = zip.readBytes().toString(Charsets.UTF_8)
+                        val output = ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        while (true) {
+                            val count = zip.read(buffer)
+                            if (count < 0) break
+                            expandedBytes += count
+                            require(expandedBytes <= 100L * 1024 * 1024) { "El ZIP supera el límite de 100 MB descomprimidos." }
+                            output.write(buffer, 0, count)
+                        }
+                        val content = output.toByteArray().toString(Charsets.UTF_8)
                         runCatching { parse(entry.name, content) }.getOrNull()?.let { result.addAll(it) }
                     }
                     zip.closeEntry()
