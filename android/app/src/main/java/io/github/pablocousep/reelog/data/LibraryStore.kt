@@ -52,6 +52,35 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         merged
     }
 
+    fun setMembership(media: MediaTitle, collection: String, enabled: Boolean) {
+        val data = local()
+        val array = data.optJSONArray(collection) ?: JSONArray()
+        val values = (0 until array.length()).map { array.optString(it) }.toMutableSet()
+        if (enabled) values.add(media.key) else values.remove(media.key)
+        data.put(collection, JSONArray(values.toList()))
+        val items = data.optJSONObject("items") ?: JSONObject()
+        items.put(media.key, JSONObject()
+            .put("key", media.key).put("id", media.id).put("type", if (media.type == "tv") "serie" else "película")
+            .put("title", media.title).put("overview", media.overview)
+            .put("poster", media.posterUrl ?: "").put("backdrop", media.backdropUrl ?: "")
+            .put("date", media.releaseDate).put("rating", media.rating))
+        data.put("items", items)
+        if (collection == "watched" && enabled) {
+            val dates = data.optJSONObject("watchedAt") ?: JSONObject()
+            dates.put(media.key, java.time.LocalDate.now().toString())
+            data.put("watchedAt", dates)
+            val watchlist = data.optJSONArray("watchlist") ?: JSONArray()
+            val filtered = (0 until watchlist.length()).map { watchlist.optString(it) }.filter { it != media.key }
+            data.put("watchlist", JSONArray(filtered))
+        }
+        saveLocal(data)
+    }
+
+    fun isIn(collection: String, key: String): Boolean {
+        val array = local().optJSONArray(collection) ?: return false
+        return (0 until array.length()).any { array.optString(it) == key }
+    }
+
     private fun mergeByKey(local: JSONObject, cloud: JSONObject): JSONObject {
         val result = JSONObject(cloud.toString())
         val arrayKeys = listOf("watchlist", "watched", "favorites")
