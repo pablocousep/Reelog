@@ -52,8 +52,9 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         val base = try { JSONObject(prefs.getString(scoped("synced_library"), "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
         val dirty = prefs.getBoolean(scoped("dirty"), false)
         val merged = if (dirty && local.length() > 0) mergeByKey(local, cloudData, base) else cloudData
+        val changed = merged.toString() != cloudData.toString()
         saveLocal(merged)
-        revision = supabase.saveLibrary(merged, revision)
+        if (changed) revision = supabase.saveLibrary(merged, revision)
         prefs.edit().putBoolean(scoped("dirty"), false)
             .putString(scoped("synced_library"), merged.toString()).apply()
         merged
