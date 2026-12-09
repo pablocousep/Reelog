@@ -162,6 +162,11 @@ private fun ReelogRoot(
                     catch (_: Exception) { message = "Valoración guardada localmente; se sincronizará más tarde." }
                 }
             },
+            onDiaryNote = { key, note ->
+                library.setDiaryNote(key, note)
+                data = library.local()
+                scope.launch { try { data = library.sync() } catch (_: Exception) { message = "Nota guardada localmente." } }
+            },
             onEpisode = { key, season, episode, watched ->
                 library.setEpisodeWatched(key, season, episode, watched)
                 data = library.local()
@@ -253,6 +258,7 @@ private fun NativeMainScreen(
     onRefresh: () -> Unit, onSignOut: () -> Unit,
     onLibraryAction: (MediaTitle, String, Boolean) -> Unit,
     onRate: (MediaTitle, Int) -> Unit,
+    onDiaryNote: (String, String) -> Unit,
     onEpisode: (String, Int, Int, Boolean) -> Unit,
     onCreateList: (String) -> Unit,
     onAddToList: (String, MediaTitle) -> Unit,
@@ -290,6 +296,12 @@ private fun NativeMainScreen(
     var catalogError by remember { mutableStateOf<String?>(null) }
     var selectedMedia by remember { mutableStateOf<MediaTitle?>(null) }
     var selectedSeason by remember { mutableIntStateOf(1) }
+    var diaryNote by remember(selectedMedia?.key) {
+        mutableStateOf((data.optJSONArray("diary") ?: org.json.JSONArray()).let { entries ->
+            (0 until entries.length()).mapNotNull { entries.optJSONObject(it) }
+                .firstOrNull { it.optString("k") == selectedMedia?.key }?.optString("note").orEmpty()
+        })
+    }
     var seasonEpisodes by remember { mutableStateOf<org.json.JSONArray?>(null) }
     var mediaDetails by remember { mutableStateOf<org.json.JSONObject?>(null) }
     var detailsBusy by remember { mutableStateOf(false) }
@@ -709,6 +721,10 @@ private fun NativeMainScreen(
                     val seasons = mediaDetails?.optJSONArray("seasons")
                     if (seasons != null) Text("${seasons.length()} temporadas", color = Muted, fontSize = 12.sp)
                 }
+                Text("Tu reseña", fontWeight = FontWeight.SemiBold)
+                OutlinedTextField(diaryNote, { diaryNote = it.take(2000) }, Modifier.fillMaxWidth(),
+                    label = { Text("Añade una nota a tu diario") }, minLines = 2, maxLines = 5)
+                TextButton(onClick = { onDiaryNote(media.key, diaryNote) }, modifier = Modifier.align(Alignment.End)) { Text("Guardar nota") }
                 Text("Tu valoración", fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     (1..5).forEach { score ->
