@@ -536,8 +536,9 @@ private fun NativeMainScreen(
                     val keys = watchedKeys + (0 until watchlist.length()).map { watchlist.optString(it) } + favoriteKeys + ratingKeys
                     keys.distinct().forEach { key ->
                         val item = data.optJSONObject("items")?.optJSONObject(key) ?: return@forEach
-                        Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp))
+                            .clickable { scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } } }
+                            .padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null,
                                 Modifier.width(54.dp).height(78.dp), contentScale = ContentScale.Crop)
                             Spacer(Modifier.width(12.dp))
