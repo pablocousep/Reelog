@@ -192,6 +192,35 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         saveLocal(data)
     }
 
+    fun applyImported(media: MediaTitle, record: ExternalImportRecord) {
+        if (record.watchlist && !record.watched) setMembership(media, "watchlist", true)
+        if (record.watched) {
+            setMembership(media, "watched", true)
+            val date = record.date ?: java.time.LocalDate.now().toString()
+            val data = local()
+            val dates = data.optJSONObject("watchedAt") ?: JSONObject()
+            dates.put(media.key, date)
+            data.put("watchedAt", dates)
+            val diary = data.optJSONArray("diary") ?: JSONArray()
+            var found = false
+            for (i in 0 until diary.length()) {
+                val entry = diary.optJSONObject(i) ?: continue
+                if (entry.optString("k") == media.key) {
+                    entry.put("d", date)
+                    if (record.rating != null) entry.put("r", record.rating)
+                    found = true
+                }
+            }
+            if (!found) diary.put(JSONObject().put("id", "v-" + media.key).put("k", media.key)
+                .put("d", date).put("r", record.rating ?: 0).put("note", ""))
+            data.put("diary", diary)
+            saveLocal(data)
+        }
+        record.rating?.let { setRating(media, it) }
+        if (record.season != null && record.episode != null)
+            setEpisodeWatched(media.key, record.season, record.episode, true)
+    }
+
     fun deleteList(listId: String) {
         val data = local()
         val lists = data.optJSONArray("lists") ?: JSONArray()
