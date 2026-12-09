@@ -31,6 +31,7 @@ import io.github.pablocousep.reelog.data.LibraryStore
 import io.github.pablocousep.reelog.data.SupabaseClient
 import io.github.pablocousep.reelog.data.TmdbRepository
 import io.github.pablocousep.reelog.data.MediaTitle
+import io.github.pablocousep.reelog.data.SocialRepository
 import kotlinx.coroutines.launch
 import java.security.MessageDigest
 import java.security.SecureRandom
