@@ -17,7 +17,7 @@ data class MediaTitle(
     val releaseDate: String,
     val rating: Double
 ) {
-    val key: String get() = "${type}_${id}"
+    val key: String get() = "${if (type == "tv") "t" else "m"}$id"
     val posterUrl: String? get() = posterPath?.let { "https://image.tmdb.org/t/p/w500$it" }
     val backdropUrl: String? get() = backdropPath?.let { "https://image.tmdb.org/t/p/w780$it" }
 }
