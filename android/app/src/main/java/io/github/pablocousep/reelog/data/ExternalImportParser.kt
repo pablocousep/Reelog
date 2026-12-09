@@ -130,7 +130,7 @@ object ExternalImportParser {
             val tmdb = get(values, tmdbIndex).filter(Char::isDigit).toIntOrNull()
             if (title.isBlank() && tmdb == null) return@mapNotNull null
             val ratingRaw = get(values, ratingIndex).toDoubleOrNull()
-            val rating = ratingRaw?.takeIf { it > 0 }?.let { if (it > 5) it.toInt().coerceIn(1, 5) else kotlin.math.round(it).toInt().coerceIn(1, 5) }
+            val rating = ratingRaw?.takeIf { it > 0 }?.let { kotlin.math.round(if (it > 5) it / 2.0 else it).toInt().coerceIn(1, 5) }
             val status = get(values, statusIndex).lowercase(Locale.ROOT)
             val fileWatchlist = fileName.contains("watchlist") || fileName.contains("watch_list")
             val isWatchlist = (letterboxd && fileWatchlist) || (imdb && fileWatchlist && rating == null) ||
