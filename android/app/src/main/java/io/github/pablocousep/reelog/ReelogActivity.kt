@@ -762,6 +762,9 @@ private fun NativeMainScreen(
                     val dashboard = socialDashboard
                     if (socialNotice != null) Text(socialNotice!!, color = Muted, fontSize = 12.sp)
                     if (dashboard != null) {
+                        fun socialPerson(id: String): org.json.JSONObject? =
+                            (0 until dashboard.people.length()).mapNotNull { dashboard.people.optJSONObject(it) }
+                                .firstOrNull { it.optString("user_id") == id }
                         Text("Amigos", fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         for (i in 0 until dashboard.friends.length()) {
                             val friend = dashboard.friends.optJSONObject(i) ?: continue
@@ -787,7 +790,10 @@ private fun NativeMainScreen(
                             blocked.forEach { entry ->
                                 Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(10.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text(entry.optString("addressee"), color = Muted, fontSize = 12.sp)
+                                    val person = socialPerson(entry.optString("addressee"))
+                                    Text(person?.optString("name")?.ifBlank { person.optString("username") }
+                                        ?.ifBlank { entry.optString("addressee") } ?: entry.optString("addressee"),
+                                        color = Muted, fontSize = 12.sp)
                                     TextButton(onClick = { scope.launch {
                                         try { social.unblock(entry.optString("addressee")); socialDashboard = social.load(); socialNotice = "Usuario desbloqueado." }
                                         catch (e: Exception) { socialNotice = e.message }
@@ -799,21 +805,37 @@ private fun NativeMainScreen(
                             .filter { it.optString("requester") == session.userId && it.optString("status") == "pending" }
                         if (outgoing.isNotEmpty()) {
                             Text("Solicitudes enviadas", fontWeight = FontWeight.Bold)
-                            outgoing.forEach { request -> Text("Solicitud pendiente · " + request.optString("addressee"), color = Muted, fontSize = 12.sp) }
+                            outgoing.forEach { request ->
+                                val target = request.optString("addressee")
+                                val person = socialPerson(target)
+                                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(person?.optString("name")?.ifBlank { person.optString("username") }?.ifBlank { target } ?: target)
+                                        Text("@${person?.optString("username").orEmpty()} · Pendiente", color = Muted, fontSize = 12.sp)
+                                    }
+                                    TextButton(onClick = { scope.launch {
+                                        try { social.removeFriend(target); socialDashboard = social.load(); socialNotice = "Solicitud cancelada." }
+                                        catch (e: Exception) { socialNotice = e.message }
+                                    } }) { Text("Cancelar") }
+                                }
+                            }
                         }
                         val incoming = (0 until dashboard.friendships.length()).mapNotNull { dashboard.friendships.optJSONObject(it) }
                             .filter { it.optString("addressee") == session.userId && it.optString("status") == "pending" }
                         if (incoming.isNotEmpty()) {
                             Text("Solicitudes recibidas", fontWeight = FontWeight.Bold)
                             incoming.forEach { request ->
+                                val requester = request.optString("requester")
+                                val person = socialPerson(requester)
                                 Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("Solicitud pendiente", color = Muted)
+                                    Text(person?.optString("name")?.ifBlank { person.optString("username") }?.ifBlank { "Solicitud pendiente" } ?: "Solicitud pendiente", color = Muted)
                                     TextButton(onClick = { scope.launch {
-                                        try { social.acceptFriend(request.optString("requester")); socialDashboard = social.load() }
+                                        try { social.acceptFriend(requester); socialDashboard = social.load() }
                                         catch (e: Exception) { catalogError = e.message }
                                     } }) { Text("Aceptar") }
                                     TextButton(onClick = { scope.launch {
-                                        try { social.removeFriend(request.optString("requester")); socialDashboard = social.load(); socialNotice = "Solicitud rechazada." }
+                                        try { social.removeFriend(requester); socialDashboard = social.load(); socialNotice = "Solicitud rechazada." }
                                         catch (e: Exception) { catalogError = e.message }
                                     } }) { Text("Rechazar") }
                                 }
