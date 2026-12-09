@@ -297,8 +297,10 @@ private fun NativeMainScreen(
         mediaDetails = null
         if (current != null) {
             detailsBusy = true
-            try { mediaDetails = catalog.details(current) }
-            catch (_: Exception) { mediaDetails = null }
+            try {
+                mediaDetails = catalog.details(current)
+                if (socialDashboard == null) socialDashboard = social.load()
+            } catch (_: Exception) { mediaDetails = null }
             finally { detailsBusy = false }
         }
     }
@@ -595,14 +597,29 @@ private fun NativeMainScreen(
                 }
             } },
             confirmButton = {
-                Row {
-                    TextButton(onClick = {
-                        onLibraryAction(media, "favorites", true)
-                    }) { Text("Favorito") }
-                    TextButton(onClick = {
-                        onLibraryAction(media, "watchlist", true)
-                        selectedMedia = null
-                    }) { Text("Pendiente") }
+                Column(horizontalAlignment = Alignment.End) {
+                    Row {
+                        TextButton(onClick = { onLibraryAction(media, "favorites", true) }) { Text("Favorito") }
+                        TextButton(onClick = { onLibraryAction(media, "watchlist", true); selectedMedia = null }) { Text("Pendiente") }
+                    }
+                    val friends = socialDashboard?.friends
+                    if (friends != null && friends.length() > 0) {
+                        Text("Recomendar a un amigo", color = Muted, fontSize = 11.sp)
+                        Row(Modifier.horizontalScroll(rememberScrollState())) {
+                            for (i in 0 until friends.length()) {
+                                val friend = friends.optJSONObject(i) ?: continue
+                                TextButton(onClick = { scope.launch {
+                                    try {
+                                        val item = org.json.JSONObject().put("key", media.key).put("title", media.title)
+                                            .put("poster", media.posterUrl ?: "").put("backdrop", media.backdropUrl ?: "")
+                                            .put("type", if (media.type == "tv") "serie" else "película")
+                                        social.sendRecommendation(listOf(friend.optString("user_id")), media.key, item)
+                                        socialNotice = "Recomendación enviada."
+                                    } catch (e: Exception) { socialNotice = e.message }
+                                } }) { Text("@${friend.optString("username")}", fontSize = 11.sp) }
+                            }
+                        }
+                    }
                 }
             },
             dismissButton = {
