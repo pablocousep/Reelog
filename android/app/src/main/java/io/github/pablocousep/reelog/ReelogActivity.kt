@@ -338,6 +338,16 @@ private fun NativeMainScreen(
                     Modifier.fillMaxWidth().height(150.dp), contentScale = ContentScale.Crop)
                 Text(media.overview.ifBlank { "Sin sinopsis disponible." }, color = Muted)
                 Text("Valoración TMDB: " + "%.1f".format(media.rating))
+                Text("Tu valoración", fontWeight = FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    (1..5).forEach { score ->
+                        TextButton(onClick = { onRate(media, score) }) {
+                            Text(if (score <= (data.optJSONObject("ratings")?.optInt(media.key) ?: 0)) "★" else "☆",
+                                color = Color(0xFFFFD166), fontSize = 21.sp)
+                        }
+                    }
+                    TextButton(onClick = { onRate(media, 0) }) { Text("Quitar") }
+                }
             } },
             confirmButton = {
                 Row {
