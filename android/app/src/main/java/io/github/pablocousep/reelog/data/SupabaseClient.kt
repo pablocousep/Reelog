@@ -60,8 +60,10 @@ class SupabaseClient(context: Context) {
     }
 
     suspend fun signUp(email: String, password: String): JSONObject = withContext(Dispatchers.IO) {
-        request("/auth/v1/signup", "POST",
+        val response = request("/auth/v1/signup", "POST",
             JSONObject().put("email", email).put("password", password), authenticated = false)
+        if (response.has("access_token")) saveSession(response)
+        response
     }
 
     suspend fun signInWithGoogle(idToken: String, nonce: String): Session = withContext(Dispatchers.IO) {
