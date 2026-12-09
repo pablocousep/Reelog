@@ -960,6 +960,12 @@ private fun NativeMainScreen(
                 if (media.backdropUrl != null) AsyncImage(media.backdropUrl, null,
                     Modifier.fillMaxWidth().height(150.dp), contentScale = ContentScale.Crop)
                 Text(media.overview.ifBlank { "Sin sinopsis disponible." }, color = Muted)
+                val videos = mediaDetails?.optJSONObject("videos")?.optJSONArray("results")
+                val trailer = videos?.let { rows -> (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
+                    .firstOrNull { it.optString("site") == "YouTube" && it.optString("type") == "Trailer" }?.optString("key") }
+                if (!trailer.isNullOrBlank()) OutlinedButton(onClick = {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/watch?v=" + trailer))) }
+                }, modifier = Modifier.fillMaxWidth()) { Text("Ver tráiler") }
                 Text("Valoración TMDB: " + "%.1f".format(media.rating))
                 if (media.type == "tv") {
                     val seasons = mediaDetails?.optJSONArray("seasons")
@@ -1006,6 +1012,26 @@ private fun NativeMainScreen(
                     if (names.isNotEmpty()) {
                         Text("Dónde verla", fontWeight = FontWeight.SemiBold)
                         Text(names.distinct().joinToString(" · "), color = Muted, fontSize = 12.sp)
+                    }
+                }
+                val recommendations = mediaDetails?.optJSONObject("recommendations")?.optJSONArray("results")
+                    ?: mediaDetails?.optJSONObject("similar")?.optJSONArray("results")
+                if (recommendations != null && recommendations.length() > 0) {
+                    Text("También te puede gustar", fontWeight = FontWeight.SemiBold)
+                    for (i in 0 until minOf(recommendations.length(), 8)) {
+                        val suggestion = recommendations.optJSONObject(i) ?: continue
+                        val suggestionTitle = suggestion.optString(if (media.type == "tv") "name" else "title")
+                        Row(Modifier.fillMaxWidth().clickable {
+                            scope.launch {
+                                try { selectedMedia = catalog.byKey((if (media.type == "tv") "t" else "m") + suggestion.optInt("id")) }
+                                catch (e: Exception) { catalogError = e.message }
+                            }
+                        }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                            AsyncImage("https://image.tmdb.org/t/p/w185" + suggestion.optString("poster_path"), null,
+                                Modifier.width(36.dp).height(52.dp), contentScale = ContentScale.Crop)
+                            Spacer(Modifier.width(8.dp))
+                            Text(suggestionTitle, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        }
                     }
                 }
                 if (media.type == "tv") {
