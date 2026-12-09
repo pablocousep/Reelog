@@ -50,6 +50,15 @@ class ExternalImportParserTest {
         assertEquals(4, row.episode)
     }
 
+    @Test fun importsIndividualTraktEpisodeHistory() {
+        val json = """[{"show":{"title":"Dark","ids":{"tmdb":70523}},"episode":{"season":2,"number":5},"watched_at":"2024-02-03T10:00:00Z"}]"""
+        val rows = ExternalImportParser.parse("history.json", json)
+        val episode = rows.first { it.episode == 5 }
+        assertEquals("Dark", episode.title)
+        assertEquals(2, episode.season)
+        assertTrue(episode.watched)
+    }
+
     @Test fun readsCsvFilesInsideZipArchives() {
         val output = ByteArrayOutputStream()
         ZipOutputStream(output).use { zip ->
