@@ -158,6 +158,13 @@ private fun ReelogRoot(
                 library.setEpisodeWatched(key, season, episode, watched)
                 data = library.local()
                 scope.launch { try { data = library.sync() } catch (_: Exception) { message = "Progreso guardado localmente." } }
+            },
+            onCreateList = { name ->
+                try {
+                    library.createList(name)
+                    data = library.local()
+                    scope.launch { try { data = library.sync() } catch (_: Exception) { message = "Lista guardada localmente." } }
+                } catch (e: Exception) { message = e.message }
             }
         )
     }
@@ -215,9 +222,12 @@ private fun NativeMainScreen(
     message: String?, catalog: TmdbRepository, onRefresh: () -> Unit, onSignOut: () -> Unit,
     onLibraryAction: (MediaTitle, String, Boolean) -> Unit,
     onRate: (MediaTitle, Int) -> Unit,
-    onEpisode: (String, Int, Int, Boolean) -> Unit
+    onEpisode: (String, Int, Int, Boolean) -> Unit,
+    onCreateList: (String) -> Unit
 ) {
     var selected by remember { mutableStateOf("Inicio") }
+    var showListDialog by remember { mutableStateOf(false) }
+    var newListName by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
     var titles by remember { mutableStateOf<List<MediaTitle>>(emptyList()) }
     var catalogBusy by remember { mutableStateOf(false) }
@@ -318,6 +328,16 @@ private fun NativeMainScreen(
                 }
                 "Biblioteca" -> {
                     Text("Tu colección personal", color = Muted)
+                    OutlinedButton(onClick = { showListDialog = true }, modifier = Modifier.fillMaxWidth()) { Text("＋ Nueva lista") }
+                    val customLists = data.optJSONArray("lists") ?: org.json.JSONArray()
+                    for (i in 0 until customLists.length()) {
+                        val list = customLists.optJSONObject(i) ?: continue
+                        val count = list.optJSONArray("items")?.length() ?: 0
+                        Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(list.optString("name")); Text("$count títulos", color = Muted)
+                        }
+                    }
                     counts.forEach { (label, count) ->
                         Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp)).padding(18.dp),
                             horizontalArrangement = Arrangement.SpaceBetween) {
@@ -368,6 +388,14 @@ private fun NativeMainScreen(
             if (message != null) Text(message, color = Muted, fontSize = 12.sp)
         }
     }
+    if (showListDialog) AlertDialog(
+        onDismissRequest = { showListDialog = false },
+        title = { Text("Nueva lista") },
+        text = { OutlinedTextField(newListName, { newListName = it }, label = { Text("Nombre") }, singleLine = true) },
+        confirmButton = { TextButton(onClick = { onCreateList(newListName); newListName = ""; showListDialog = false },
+            enabled = newListName.isNotBlank()) { Text("Crear") } },
+        dismissButton = { TextButton(onClick = { showListDialog = false }) { Text("Cancelar") } }
+    )
     selectedMedia?.let { media ->
         AlertDialog(onDismissRequest = { selectedMedia = null },
             title = { Text(media.title) },
