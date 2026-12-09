@@ -226,7 +226,8 @@ private fun ReelogRoot(
                             library.importBackup(raw)
                             message = "Copia de Reelog importada."
                         } else {
-                            val records = ExternalImportParser.parse(fileName, raw)
+                            val records = if (root?.optString("app") == "reelog-external-import") ExternalImportParser.decode(raw)
+                                else ExternalImportParser.parse(fileName, raw)
                             val groups = records.groupBy { listOf(it.tmdbId ?: 0, it.type.orEmpty(), it.title.trim().lowercase(), it.year ?: 0).joinToString("|") }
                             var imported = 0
                             var unresolved = 0
@@ -332,11 +333,14 @@ private fun NativeMainScreen(
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             try {
-                val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                     ?: error("No se pudo leer el archivo.")
                 val fileName = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
                     ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else "export.csv" } ?: "export.csv"
-                pendingImport = raw to fileName
+                val raw = bytes.toString(Charsets.UTF_8)
+                val app = runCatching { org.json.JSONObject(raw).optString("app") }.getOrNull()
+                pendingImport = if (app == "reelog" || app == "cinevault") raw to fileName
+                    else ExternalImportParser.encode(ExternalImportParser.parseBytes(fileName, bytes)) to fileName
             } catch (e: Exception) { catalogError = e.message ?: "No se pudo abrir el archivo." }
         }
     }
@@ -828,8 +832,10 @@ private fun NativeMainScreen(
         }
     }
     pendingImport?.let { (raw, fileName) ->
-        val backup = runCatching { org.json.JSONObject(raw) }.getOrNull()?.optString("app") in setOf("reelog", "cinevault")
-        val preview = if (backup) null else runCatching { ExternalImportParser.parse(fileName, raw) }.getOrNull()
+        val app = runCatching { org.json.JSONObject(raw).optString("app") }.getOrNull()
+        val backup = app == "reelog" || app == "cinevault"
+        val preview = if (app == "reelog-external-import") runCatching { ExternalImportParser.decode(raw) }.getOrNull()
+            else if (backup) null else runCatching { ExternalImportParser.parse(fileName, raw) }.getOrNull()
         AlertDialog(
             onDismissRequest = { pendingImport = null },
             title = { Text("Revisar importación") },
