@@ -20,7 +20,6 @@ import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlin.math.max
 
 /** Avisos de episodios, temporadas y estrenos, ejecutados por JobScheduler. */
 object Notifier {
@@ -47,8 +46,8 @@ object Notifier {
         val component = ComponentName(context, CheckService::class.java)
         val primary = JobInfo.Builder(JOB_ID, component).setPeriodic(PERIOD)
             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPersisted(true).build()
-        try { scheduler.schedule(primary) } catch (error: Throwable) {
-            error(context, error)
+        try { scheduler.schedule(primary) } catch (failure: Throwable) {
+            error(context, failure)
             try { scheduler.schedule(JobInfo.Builder(JOB_ID, component).setPeriodic(PERIOD).build()) }
             catch (fallback: Throwable) { error(context, fallback) }
         }
@@ -197,7 +196,7 @@ object Notifier {
         try {
             val status = connection.responseCode
             val body = (if (status in 200..299) connection.inputStream else connection.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
-            if (status !in 200..299) error("TMDB HTTP $status")
+            if (status !in 200..299) kotlin.error("TMDB HTTP $status")
             return JSONObject(body)
         } finally { connection.disconnect() }
     }
