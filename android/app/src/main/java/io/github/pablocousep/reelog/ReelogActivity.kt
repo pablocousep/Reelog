@@ -337,6 +337,7 @@ private fun NativeMainScreen(
     var selected by remember { mutableStateOf(if (initialSearch) "Explorar" else "Inicio") }
     var calendarMonth by remember { mutableStateOf(java.time.YearMonth.now()) }
     var showListDialog by remember { mutableStateOf(false) }
+    var selectedListId by remember { mutableStateOf<String?>(null) }
     var newListName by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
     var titles by remember { mutableStateOf<List<MediaTitle>>(emptyList()) }
@@ -517,8 +518,33 @@ private fun NativeMainScreen(
                         val count = list.optJSONArray("items")?.length() ?: 0
                         Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp),
                             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) { Text(list.optString("name")); Text("$count títulos", color = Muted, fontSize = 12.sp) }
-                            TextButton(onClick = { onDeleteList(list.optString("id")) }) { Text("Eliminar") }
+                            Column(Modifier.weight(1f).clickable { selectedListId = list.optString("id") }) {
+                                Text(list.optString("name")); Text("$count títulos · Abrir", color = Muted, fontSize = 12.sp)
+                            }
+                            TextButton(onClick = { onDeleteList(list.optString("id")); if (selectedListId == list.optString("id")) selectedListId = null }) { Text("Eliminar") }
+                        }
+                    }
+                    selectedListId?.let { listId ->
+                        val activeList = (0 until customLists.length()).mapNotNull { customLists.optJSONObject(it) }
+                            .firstOrNull { it.optString("id") == listId }
+                        if (activeList != null) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(activeList.optString("name"), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                TextButton(onClick = { selectedListId = null }) { Text("Cerrar") }
+                            }
+                            val listItems = activeList.optJSONArray("items") ?: org.json.JSONArray()
+                            for (i in 0 until listItems.length()) {
+                                val key = listItems.optString(i)
+                                val item = data.optJSONObject("items")?.optJSONObject(key) ?: continue
+                                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+                                    .clickable { scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } } }
+                                    .padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null,
+                                        Modifier.width(44.dp).height(64.dp), contentScale = ContentScale.Crop)
+                                    Spacer(Modifier.width(10.dp))
+                                    Text(item.optString("title"), fontWeight = FontWeight.SemiBold)
+                                }
+                            }
                         }
                     }
                     counts.forEach { (label, count) ->
