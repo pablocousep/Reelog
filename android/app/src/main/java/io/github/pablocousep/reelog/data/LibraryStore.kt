@@ -127,6 +127,12 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         val parsed = try { java.time.LocalDate.parse(clean) } catch (_: Exception) { error("Usa una fecha válida con formato AAAA-MM-DD.") }
         val normalized = parsed.toString()
         val data = local()
+        val watched = data.optJSONArray("watched").asStringSet()
+        watched.add(mediaKey)
+        data.put("watched", JSONArray(watched))
+        val watchlist = data.optJSONArray("watchlist").asStringSet()
+        watchlist.remove(mediaKey)
+        data.put("watchlist", JSONArray(watchlist))
         val dates = data.optJSONObject("watchedAt") ?: JSONObject()
         dates.put(mediaKey, normalized)
         data.put("watchedAt", dates)
