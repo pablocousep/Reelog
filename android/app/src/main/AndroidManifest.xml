@@ -13,10 +13,8 @@
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
 
-        <!-- Se conserva la Activity antigua como launcher hasta completar auth y paridad nativa.
-             ReelogActivity.kt ya contiene el primer destino Compose de la migración. -->
         <activity
-            android:name=".MainActivity"
+            android:name=".ReelogActivity"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
             android:exported="true"
             android:launchMode="singleTask"
@@ -32,11 +30,6 @@
                 <data android:scheme="reelog" android:host="auth" />
             </intent-filter>
         </activity>
-
-        <activity
-            android:name=".ReelogActivity"
-            android:exported="false" />
-
         <receiver
             android:name=".NextWidget"
             android:exported="true"
