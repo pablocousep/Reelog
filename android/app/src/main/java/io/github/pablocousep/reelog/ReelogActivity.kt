@@ -216,6 +216,8 @@ private fun NativeMainScreen(
     var catalogBusy by remember { mutableStateOf(false) }
     var catalogError by remember { mutableStateOf<String?>(null) }
     var selectedMedia by remember { mutableStateOf<MediaTitle?>(null) }
+    var mediaDetails by remember { mutableStateOf<org.json.JSONObject?>(null) }
+    var detailsBusy by remember { mutableStateOf(false) }
     LaunchedEffect(selected, query) {
         if (selected == "Inicio" || selected == "Explorar" || selected == "Series") {
             catalogBusy = true; catalogError = null
@@ -227,6 +229,16 @@ private fun NativeMainScreen(
                 }
             } catch (e: Exception) { catalogError = e.message ?: "No se pudo cargar el catálogo." }
             finally { catalogBusy = false }
+        }
+    }
+    LaunchedEffect(selectedMedia?.key) {
+        val current = selectedMedia
+        mediaDetails = null
+        if (current != null) {
+            detailsBusy = true
+            try { mediaDetails = catalog.details(current) }
+            catch (_: Exception) { mediaDetails = null }
+            finally { detailsBusy = false }
         }
     }
     val counts = remember(data.toString()) {
@@ -347,6 +359,32 @@ private fun NativeMainScreen(
                     Modifier.fillMaxWidth().height(150.dp), contentScale = ContentScale.Crop)
                 Text(media.overview.ifBlank { "Sin sinopsis disponible." }, color = Muted)
                 Text("Valoración TMDB: " + "%.1f".format(media.rating))
+                if (detailsBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                val cast = mediaDetails?.optJSONObject("credits")?.optJSONArray("cast")
+                if (cast != null && cast.length() > 0) {
+                    Text("Reparto", fontWeight = FontWeight.SemiBold)
+                    Text((0 until minOf(cast.length(), 8)).mapNotNull { cast.optJSONObject(it)?.optString("name") }
+                        .filter { it.isNotBlank() }.joinToString(" · "), color = Muted, fontSize = 12.sp)
+                }
+                val providers = mediaDetails?.optJSONObject("watch/providers")?.optJSONObject("results")?.optJSONObject("ES")
+                if (providers != null) {
+                    val names = mutableListOf<String>()
+                    listOf("flatrate", "rent", "buy").forEach { kind ->
+                        val rows = providers.optJSONArray(kind)
+                        if (rows != null) for (i in 0 until rows.length()) {
+                            val name = rows.optJSONObject(i)?.optString("provider_name").orEmpty()
+                            if (name.isNotBlank()) names.add(name)
+                        }
+                    }
+                    if (names.isNotEmpty()) {
+                        Text("Dónde verla", fontWeight = FontWeight.SemiBold)
+                        Text(names.distinct().joinToString(" · "), color = Muted, fontSize = 12.sp)
+                    }
+                }
+                if (media.type == "tv") {
+                    val seasons = mediaDetails?.optJSONArray("seasons")
+                    if (seasons != null) Text("${seasons.length()} temporadas", color = Muted, fontSize = 12.sp)
+                }
                 Text("Tu valoración", fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     (1..5).forEach { score ->
