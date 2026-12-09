@@ -6,6 +6,8 @@ import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
 import android.os.Build
+import android.provider.Settings
+import android.net.Uri
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -79,6 +81,13 @@ class Updater(private val activity: Activity, private val listener: Listener) {
 
     fun install() {
         if (!enabled()) return
+        if (Build.VERSION.SDK_INT >= 26 && !activity.packageManager.canRequestPackageInstalls()) {
+            val settings = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}"))
+            runCatching { activity.startActivity(settings) }
+            synchronized(this) { state = "ready"; errorMessage = "Permite instalar aplicaciones desde Reelog y vuelve a pulsar Instalar." }
+            publish()
+            return
+        }
         val code: Long
         synchronized(this) { if (state != "ready") return; code = remoteCode; state = "installing" }
         publish()
