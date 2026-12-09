@@ -152,6 +152,11 @@ private fun ReelogRoot(
                     try { data = library.sync() }
                     catch (_: Exception) { message = "Valoración guardada localmente; se sincronizará más tarde." }
                 }
+            },
+            onEpisode = { key, season, episode, watched ->
+                library.setEpisodeWatched(key, season, episode, watched)
+                data = library.local()
+                scope.launch { try { data = library.sync() } catch (_: Exception) { message = "Progreso guardado localmente." } }
             }
         )
     }
@@ -208,7 +213,8 @@ private fun NativeMainScreen(
     session: SupabaseClient.Session, data: org.json.JSONObject, syncing: Boolean,
     message: String?, catalog: TmdbRepository, onRefresh: () -> Unit, onSignOut: () -> Unit,
     onLibraryAction: (MediaTitle, String, Boolean) -> Unit,
-    onRate: (MediaTitle, Int) -> Unit
+    onRate: (MediaTitle, Int) -> Unit,
+    onEpisode: (String, Int, Int, Boolean) -> Unit
 ) {
     var selected by remember { mutableStateOf("Inicio") }
     var query by remember { mutableStateOf("") }
@@ -216,6 +222,8 @@ private fun NativeMainScreen(
     var catalogBusy by remember { mutableStateOf(false) }
     var catalogError by remember { mutableStateOf<String?>(null) }
     var selectedMedia by remember { mutableStateOf<MediaTitle?>(null) }
+    var selectedSeason by remember { mutableIntStateOf(1) }
+    var seasonEpisodes by remember { mutableStateOf<org.json.JSONArray?>(null) }
     var mediaDetails by remember { mutableStateOf<org.json.JSONObject?>(null) }
     var detailsBusy by remember { mutableStateOf(false) }
     LaunchedEffect(selected, query) {
@@ -239,6 +247,14 @@ private fun NativeMainScreen(
             try { mediaDetails = catalog.details(current) }
             catch (_: Exception) { mediaDetails = null }
             finally { detailsBusy = false }
+        }
+    }
+    LaunchedEffect(selectedMedia?.key, selectedSeason) {
+        val current = selectedMedia
+        seasonEpisodes = null
+        if (current?.type == "tv") {
+            try { seasonEpisodes = catalog.seasonDetails(current, selectedSeason).optJSONArray("episodes") }
+            catch (_: Exception) { seasonEpisodes = null }
         }
     }
     val counts = remember(data.toString()) {
@@ -354,11 +370,36 @@ private fun NativeMainScreen(
     selectedMedia?.let { media ->
         AlertDialog(onDismissRequest = { selectedMedia = null },
             title = { Text(media.title) },
-            text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            text = { Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (media.backdropUrl != null) AsyncImage(media.backdropUrl, null,
                     Modifier.fillMaxWidth().height(150.dp), contentScale = ContentScale.Crop)
                 Text(media.overview.ifBlank { "Sin sinopsis disponible." }, color = Muted)
                 Text("Valoración TMDB: " + "%.1f".format(media.rating))
+                if (media.type == "tv") {
+                    val seasons = mediaDetails?.optJSONArray("seasons")
+                    if (seasons != null) {
+                        Text("Temporadas", fontWeight = FontWeight.SemiBold)
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            for (i in 0 until seasons.length()) {
+                                val number = seasons.optJSONObject(i)?.optInt("season_number") ?: 0
+                                if (number > 0) FilterChip(selected = selectedSeason == number,
+                                    onClick = { selectedSeason = number }, label = { Text("T$number") })
+                            }
+                        }
+                        val episodes = seasonEpisodes
+                        if (episodes != null) for (i in 0 until episodes.length()) {
+                            val episode = episodes.optJSONObject(i) ?: continue
+                            val number = episode.optInt("episode_number")
+                            val episodeKey = "${selectedSeason}x${number}"
+                            val watched = data.optJSONObject("eps")?.optJSONObject(media.key)?.has(episodeKey) == true
+                            Row(Modifier.fillMaxWidth().clickable { onEpisode(media.key, selectedSeason, number, !watched) }
+                                .padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(checked = watched, onCheckedChange = { onEpisode(media.key, selectedSeason, number, it) })
+                                Text("E$number · ${episode.optString("name", "Episodio $number")}", fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
                 if (detailsBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 val cast = mediaDetails?.optJSONObject("credits")?.optJSONArray("cast")
                 if (cast != null && cast.length() > 0) {
