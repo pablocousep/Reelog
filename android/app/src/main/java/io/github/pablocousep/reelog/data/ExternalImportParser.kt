@@ -42,16 +42,17 @@ object ExternalImportParser {
                     val entry = zip.nextEntry ?: break
                     entries++
                     require(entries <= 500) { "El ZIP contiene demasiados archivos." }
-                    if (!entry.isDirectory && (entry.name.endsWith(".csv", true) || entry.name.endsWith(".json", true))) {
-                        val output = ByteArrayOutputStream()
-                        val buffer = ByteArray(8192)
-                        while (true) {
-                            val count = zip.read(buffer)
-                            if (count < 0) break
-                            expandedBytes += count
-                            require(expandedBytes <= 100L * 1024 * 1024) { "El ZIP supera el límite de 100 MB descomprimidos." }
-                            output.write(buffer, 0, count)
-                        }
+                    val relevant = !entry.isDirectory && (entry.name.endsWith(".csv", true) || entry.name.endsWith(".json", true))
+                    val output = ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val count = zip.read(buffer)
+                        if (count < 0) break
+                        expandedBytes += count
+                        require(expandedBytes <= 100L * 1024 * 1024) { "El ZIP supera el límite de 100 MB descomprimidos." }
+                        if (relevant) output.write(buffer, 0, count)
+                    }
+                    if (relevant) {
                         val content = output.toByteArray().toString(Charsets.UTF_8)
                         runCatching { parse(entry.name, content) }.getOrNull()?.let { result.addAll(it) }
                     }
