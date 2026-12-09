@@ -121,6 +121,27 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         data.put("diary", diary)
         saveLocal(data)
     }
+    fun setWatchedDate(mediaKey: String, date: String) {
+        require(mediaKey.matches(Regex("[mt]\\d+"))) { "Título no válido." }
+        val clean = date.trim()
+        val parsed = try { java.time.LocalDate.parse(clean) } catch (_: Exception) { error("Usa una fecha válida con formato AAAA-MM-DD.") }
+        val normalized = parsed.toString()
+        val data = local()
+        val dates = data.optJSONObject("watchedAt") ?: JSONObject()
+        dates.put(mediaKey, normalized)
+        data.put("watchedAt", dates)
+        val diary = data.optJSONArray("diary") ?: JSONArray()
+        var found = false
+        for (i in 0 until diary.length()) {
+            val entry = diary.optJSONObject(i) ?: continue
+            if (entry.optString("k") == mediaKey) { entry.put("d", normalized); found = true }
+        }
+        if (!found) diary.put(JSONObject().put("id", "v-" + mediaKey).put("k", mediaKey)
+            .put("d", normalized).put("r", data.optJSONObject("ratings")?.optInt(mediaKey) ?: 0).put("note", ""))
+        data.put("diary", diary)
+        saveLocal(data)
+    }
+
     fun setDiaryNote(mediaKey: String, note: String) {
         require(mediaKey.matches(Regex("[mt]\\d+"))) { "Título no válido." }
         val data = local()
