@@ -284,6 +284,26 @@ private fun NativeMainScreen(
         if (!granted) catalogError = "Permite las notificaciones en Ajustes de Android para recibir novedades."
     }
     var notificationsEnabled by remember { mutableStateOf(Notifier.enabled(context)) }
+    LaunchedEffect(data.toString(), notificationsEnabled) {
+        if (notificationsEnabled) {
+            val keys = LinkedHashSet<String>()
+            listOf("watchlist", "watched", "favorites").forEach { field ->
+                val arr = data.optJSONArray(field) ?: org.json.JSONArray()
+                for (i in 0 until arr.length()) keys.add(arr.optString(i))
+            }
+            (data.optJSONObject("eps")?.keys()?.asSequence()?.toList() ?: emptyList()).forEach { keys.add(it) }
+            val pending = data.optJSONArray("watchlist") ?: org.json.JSONArray()
+            val pendingKeys = (0 until pending.length()).map { pending.optString(it) }.toSet()
+            val items = org.json.JSONArray()
+            keys.filter { it.matches(Regex("[mt]\\d+")) }.take(60).forEach { key ->
+                val item = data.optJSONObject("items")?.optJSONObject(key)
+                items.put(org.json.JSONObject().put("k", key).put("t", item?.optString("title").orEmpty())
+                    .put("w", if (key in pendingKeys) 1 else 0))
+            }
+            Notifier.prefs(context).edit().putString("follow",
+                org.json.JSONObject().put("key", TmdbRepository.API_KEY).put("items", items).toString()).apply()
+        }
+    }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) try {
             context.contentResolver.openOutputStream(uri)?.use { it.write(onExportBackup().toByteArray(Charsets.UTF_8)) }
