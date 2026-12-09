@@ -40,7 +40,7 @@ import android.util.Base64
 private val Bg = Color(0xFF08090B)
 private val Panel = Color(0xFF15171B)
 private val Muted = Color(0xFF9298A3)
-private val Accent = Color(0xFFFF453A)
+private val Accent = Color(0xFF3B82F6)
 private const val GOOGLE_WEB_CLIENT_ID = "1769914864-mnt8ci2kav4kn3caqm81jo0t7tso7jr5.apps.googleusercontent.com"
 
 class ReelogActivity : ComponentActivity() {
