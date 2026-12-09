@@ -7,11 +7,12 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - No solicitar datos de origen/importación durante el primer inicio.
 - La importación de bibliotecas será voluntaria y accesible desde Ajustes.
 - Mantener cuentas y biblioteca en Supabase; no crear un backend paralelo.
-- No sustituir el launcher de producción hasta alcanzar paridad y validar la compilación.
+- La rama de migración ya usa la Activity Compose como launcher; `main` y las releases publicadas permanecen intactas hasta cerrar la paridad.
 
 ## Implementado en esta rama
 - [x] Kotlin y Jetpack Compose configurados.
-- [x] Activity nativa Compose.
+- [x] Activity nativa Compose como launcher de esta rama; se ha retirado la Activity WebView Java.
+- [x] Todo el código Android de la rama está en Kotlin (Activity, servicio, widget, notificaciones y actualizador).
 - [x] Inicio de sesión y registro por correo con Supabase Auth.
 - [x] Inicio de sesión Google mediante Credential Manager e intercambio de ID token con Supabase.
 - [x] Persistencia local de sesión y renovación de tokens.
@@ -21,21 +22,27 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] Fichas iniciales con sinopsis, reparto, proveedores en España y temporadas.
 - [x] Biblioteca: pendientes, vistas, favoritos y valoraciones de 1 a 5 estrellas.
 - [x] Seguimiento inicial de episodios y fechas de visionado.
-- [x] Creación y visualización de listas personalizadas.
-- [x] Primer módulo social nativo: búsqueda de perfiles, solicitudes de amistad, lista de amigos y recomendaciones recibidas.
+- [x] Creación, visualización, adición y eliminación de listas personalizadas.
+- [x] Edición de notas del diario y vista de visionados recientes.
+- [x] Copia de seguridad JSON: importación combinada y exportación desde Ajustes.
+- [x] Notificaciones nativas de episodios, temporadas y estrenos, con activación opcional.
+- [x] Widget de episodios alimentado por la biblioteca.
+- [x] Actualizador de APK de GitHub integrado en Ajustes de la variante GitHub.
+- [x] Enlaces desde notificaciones y widget a fichas Compose.
+- [x] Primer módulo social nativo: creación de perfil, búsqueda de perfiles, solicitudes de amistad, lista de amigos, actividad y recomendaciones recibidas.
 - [x] Repositorio social con operaciones de aceptar/eliminar amistades, bloquear, denunciar y enviar recomendaciones.
 - [x] Workflow de CI aislado para compilar la rama sin publicar ni sobrescribir releases.
 - [x] El flujo inicial no pregunta por la aplicación anterior ni fuerza importación.
 
 ## Pendiente para paridad funcional
-- [ ] Catálogo TMDB: recomendaciones, filtros, paginación y detalle completo.
-- [ ] Biblioteca completa: edición avanzada de listas, diario completo, ordenación y filtros.
-- [ ] Series: completar seguimiento, progreso global, siguiente episodio y calendario de emisión.
-- [ ] Inicio configurable, estadísticas y calendario.
-- [ ] Completar perfiles (alta/edición/foto), feed de actividad, enviar recomendaciones desde fichas y controles sociales completos.
-- [ ] Importación voluntaria desde Letterboxd, IMDb, TV Time, Trakt, Simkl, SeriesGuide, Moviebase y CSV.
-- [ ] Exportación de datos e imágenes.
-- [ ] Notificaciones, widgets y actualización del APK.
+- [ ] Catálogo TMDB: filtros, paginación, recomendaciones similares, tráileres y créditos completos.
+- [ ] Biblioteca completa: fechas de visionado editables, varias entradas de diario por título, ordenación y filtros.
+- [ ] Series: cálculo de progreso total/temporada, siguiente episodio real y calendario de emisión.
+- [ ] Inicio configurable, estadísticas anuales/mensuales y calendario visual.
+- [ ] Completar edición de perfil/foto, acciones de bloquear/denunciar y estados de solicitudes enviadas.
+- [ ] Importación voluntaria desde Letterboxd, IMDb, TV Time, Trakt, Simkl, SeriesGuide, Moviebase y CSV (el importador actual acepta copias JSON de Reelog).
+- [ ] Exportación avanzada de datos e imágenes (la copia JSON ya está disponible).
+- [ ] Validar notificaciones, widget y actualizador en dispositivos reales y revisar todos los estados de permisos/instalación.
 - [ ] Migrar y probar el resto de ajustes, enlaces, permisos y flujos de sistema.
 - [ ] Pruebas de sincronización concurrente y resolución de conflictos.
 - [ ] Paridad funcional, pruebas en dispositivo y publicación.
@@ -44,4 +51,4 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 La app usa la clave publishable de Supabase (no la clave `service_role`). El acceso a filas debe seguir protegido por RLS. La migración no ejecuta borrados ni cambios de esquema.
 
 ## Estado de lanzamiento
-La Activity antigua continúa como launcher hasta completar la paridad. La pantalla Compose actual y el repositorio inicial son una fase de trabajo, no una versión final ni un APK listo para distribuir.
+La rama `migration/kotlin-compose` ya arranca directamente en Compose y no contiene código Java ni WebView. Aún no se considera lista para distribución: faltan importadores externos, paridad de varias pantallas y validación en dispositivo. No se ha modificado `main` ni publicado una release.
