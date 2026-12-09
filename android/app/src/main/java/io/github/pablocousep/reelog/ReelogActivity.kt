@@ -578,9 +578,15 @@ private fun NativeMainScreen(
                         Text("Amigos", fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         for (i in 0 until dashboard.friends.length()) {
                             val friend = dashboard.friends.optJSONObject(i) ?: continue
-                            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(12.dp)) {
-                                Text(friend.optString("name").ifBlank { friend.optString("username") }, fontWeight = FontWeight.SemiBold)
-                                Text("@${friend.optString("username")}", color = Muted, fontSize = 12.sp)
+                            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(friend.optString("name").ifBlank { friend.optString("username") }, fontWeight = FontWeight.SemiBold)
+                                    Text("@${friend.optString("username")}", color = Muted, fontSize = 12.sp)
+                                }
+                                TextButton(onClick = { scope.launch {
+                                    try { social.removeFriend(friend.optString("user_id")); socialDashboard = social.load(); socialNotice = "Amistad eliminada." }
+                                    catch (e: Exception) { socialNotice = e.message }
+                                } }) { Text("Eliminar") }
                             }
                         }
                         val incoming = (0 until dashboard.friendships.length()).mapNotNull { dashboard.friendships.optJSONObject(it) }
