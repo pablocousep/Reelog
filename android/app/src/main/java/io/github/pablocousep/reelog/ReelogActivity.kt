@@ -144,6 +144,14 @@ private fun ReelogRoot(
                     catch (e: Exception) { message = "Guardado localmente; se sincronizará más tarde." }
                     finally { busy = false }
                 }
+            },
+            onRate = { media, rating ->
+                library.setRating(media, rating)
+                data = library.local()
+                scope.launch {
+                    try { data = library.sync() }
+                    catch (_: Exception) { message = "Valoración guardada localmente; se sincronizará más tarde." }
+                }
             }
         )
     }
