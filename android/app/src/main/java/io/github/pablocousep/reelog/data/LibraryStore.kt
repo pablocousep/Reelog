@@ -68,7 +68,7 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         data.put("items", items)
         if (collection == "watched") {
             val dates = data.optJSONObject("watchedAt") ?: JSONObject()
-            val diary = data.optJSONArray("diary") ?: JSONArray()
+            var diary = data.optJSONArray("diary") ?: JSONArray()
             if (enabled) {
                 val stamp = dates.optString(media.key).ifBlank { java.time.LocalDate.now().toString() }
                 dates.put(media.key, stamp)
@@ -85,7 +85,7 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
                     val entry = diary.optJSONObject(i) ?: continue
                     if (entry.optString("k") != media.key) kept.put(entry)
                 }
-                data.put("diary", kept)
+                diary = kept
             }
             data.put("watchedAt", dates)
             data.put("diary", diary)
@@ -148,29 +148,21 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         val result = JSONObject(cloud.toString())
         val arrayKeys = listOf("watchlist", "watched", "favorites")
         for (key in arrayKeys) {
-            val merged = LinkedHashSet<String>()
-            listOf(cloud.optJSONArray(key), local.optJSONArray(key)).forEach { array ->
-                if (array != null) for (i in 0 until array.length()) merged.add(array.optString(i))
-            }
-            result.put(key, JSONArray(merged.toList()))
+            val source = local.optJSONArray(key) ?: cloud.optJSONArray(key)
+            if (source != null) result.put(key, JSONArray(source.toString()))
         }
-        listOf("ratings", "items", "eps", "epv", "watchedAt").forEach { key ->
-            val obj = JSONObject(cloud.optJSONObject(key)?.toString() ?: "{}")
-            val localObj = local.optJSONObject(key)
-            if (localObj != null) localObj.keys().forEach { k -> obj.put(k, localObj.get(k)) }
-            result.put(key, obj)
+        listOf("ratings", "eps", "epv", "watchedAt").forEach { key ->
+            val source = local.optJSONObject(key) ?: cloud.optJSONObject(key)
+            if (source != null) result.put(key, JSONObject(source.toString()))
         }
+        val mergedItems = JSONObject(cloud.optJSONObject("items")?.toString() ?: "{}")
+        local.optJSONObject("items")?.keys()?.forEach { key ->
+            mergedItems.put(key, local.getJSONObject("items").get(key))
+        }
+        if (cloud.has("items") || local.has("items")) result.put("items", mergedItems)
         listOf("lists", "activity", "diary").forEach { key ->
-            val merged = JSONArray()
-            val seen = LinkedHashSet<String>()
-            listOf(cloud.optJSONArray(key), local.optJSONArray(key)).forEach { array ->
-                if (array != null) for (i in 0 until array.length()) {
-                    val value = array.optJSONObject(i) ?: continue
-                    val identity = value.optString("id").ifBlank { value.optString("k") + ":" + value.optLong("t") }
-                    if (seen.add(identity)) merged.put(value)
-                }
-            }
-            if (merged.length() > 0 || cloud.has(key) || local.has(key)) result.put(key, merged)
+            val source = local.optJSONArray(key) ?: cloud.optJSONArray(key)
+            if (source != null) result.put(key, JSONArray(source.toString()))
         }
         return result
     }
