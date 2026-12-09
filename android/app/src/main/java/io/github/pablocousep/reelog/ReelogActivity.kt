@@ -417,8 +417,6 @@ private fun NativeMainScreen(
     var profileName by remember { mutableStateOf(session.name.orEmpty()) }
     var profilePhoto by remember { mutableStateOf("") }
     var editingProfile by remember { mutableStateOf(false) }
-    var reportTarget by remember { mutableStateOf<String?>(null) }
-    var reportReason by remember { mutableStateOf("") }
     var socialNotice by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(selected, query) {
         if (selected == "Inicio" || selected == "Explorar" || selected == "Series") {
@@ -780,7 +778,6 @@ private fun NativeMainScreen(
                                     try { social.block(friend.optString("user_id")); socialDashboard = social.load(); socialNotice = "Usuario bloqueado." }
                                     catch (e: Exception) { socialNotice = e.message }
                                 } }) { Text("Bloquear") }
-                                TextButton(onClick = { reportTarget = friend.optString("user_id") }) { Text("Denunciar") }
                             }
                         }
                         val blocked = (0 until dashboard.friendships.length()).mapNotNull { dashboard.friendships.optJSONObject(it) }
@@ -920,26 +917,6 @@ private fun NativeMainScreen(
         }
     }
 
-    reportTarget?.let { target ->
-        AlertDialog(
-            onDismissRequest = { reportTarget = null; reportReason = "" },
-            title = { Text("Denunciar perfil") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Describe brevemente el motivo de la denuncia.")
-                    OutlinedTextField(reportReason, { reportReason = it.take(500) }, Modifier.fillMaxWidth(),
-                        minLines = 3, maxLines = 5, label = { Text("Motivo") })
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { scope.launch {
-                    try { social.report(target, reportReason); socialNotice = "Denuncia enviada."; reportTarget = null; reportReason = "" }
-                    catch (e: Exception) { socialNotice = e.message }
-                } }, enabled = reportReason.isNotBlank()) { Text("Enviar denuncia") }
-            },
-            dismissButton = { TextButton(onClick = { reportTarget = null; reportReason = "" }) { Text("Cancelar") } }
-        )
-    }
     pendingImport?.let { (raw, fileName) ->
         val app = runCatching { org.json.JSONObject(raw).optString("app") }.getOrNull()
         val backup = app == "reelog" || app == "cinevault"
