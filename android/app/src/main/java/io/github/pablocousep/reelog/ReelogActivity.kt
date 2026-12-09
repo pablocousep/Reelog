@@ -326,10 +326,15 @@ private fun NativeMainScreen(
                 Text("Valoración TMDB: " + "%.1f".format(media.rating))
             } },
             confirmButton = {
-                TextButton(onClick = {
-                    onLibraryAction(media, "watchlist", true)
-                    selectedMedia = null
-                }) { Text("Añadir a pendientes") }
+                Row {
+                    TextButton(onClick = {
+                        onLibraryAction(media, "favorites", true)
+                    }) { Text("Favorito") }
+                    TextButton(onClick = {
+                        onLibraryAction(media, "watchlist", true)
+                        selectedMedia = null
+                    }) { Text("Pendiente") }
+                }
             },
             dismissButton = {
                 Row {
