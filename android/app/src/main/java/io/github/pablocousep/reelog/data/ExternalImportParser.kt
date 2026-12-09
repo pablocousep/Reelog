@@ -3,6 +3,8 @@ package io.github.pablocousep.reelog.data
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
+import java.io.ByteArrayInputStream
+import java.util.zip.ZipInputStream
 
 data class ExternalImportRecord(
     val title: String,
@@ -28,6 +30,53 @@ object ExternalImportParser {
         return records
     }
 
+    fun parseBytes(fileName: String, bytes: ByteArray): List<ExternalImportRecord> {
+        require(bytes.isNotEmpty()) { "El archivo está vacío." }
+        if (bytes.size >= 4 && bytes[0] == 0x50.toByte() && bytes[1] == 0x4b.toByte()) {
+            val result = mutableListOf<ExternalImportRecord>()
+            ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    if (!entry.isDirectory && (entry.name.endsWith(".csv", true) || entry.name.endsWith(".json", true))) {
+                        val content = zip.readBytes().toString(Charsets.UTF_8)
+                        runCatching { parse(entry.name, content) }.getOrNull()?.let { result.addAll(it) }
+                    }
+                    zip.closeEntry()
+                }
+            }
+            require(result.isNotEmpty()) { "El ZIP no contiene exportaciones CSV o JSON reconocibles." }
+            return result
+        }
+        return parse(fileName, bytes.toString(Charsets.UTF_8))
+    }
+
+    fun encode(records: List<ExternalImportRecord>): String {
+        val array = JSONArray()
+        records.forEach { r ->
+            val item = JSONObject().put("title", r.title).put("watched", r.watched).put("watchlist", r.watchlist)
+            r.year?.let { item.put("year", it) }
+            r.type?.let { item.put("type", it) }
+            r.tmdbId?.let { item.put("tmdbId", it) }
+            r.rating?.let { item.put("rating", it) }
+            r.date?.let { item.put("date", it) }
+            r.season?.let { item.put("season", it) }
+            r.episode?.let { item.put("episode", it) }
+            array.put(item)
+        }
+        return JSONObject().put("app", "reelog-external-import").put("records", array).toString()
+    }
+
+    fun decode(encoded: String): List<ExternalImportRecord> {
+        val array = JSONObject(encoded).getJSONArray("records")
+        return (0 until array.length()).mapNotNull { i ->
+            val o = array.optJSONObject(i) ?: return@mapNotNull null
+            ExternalImportRecord(o.optString("title"), o.optInt("year").takeIf { o.has("year") },
+                o.optString("type").takeIf { o.has("type") }, o.optInt("tmdbId").takeIf { o.has("tmdbId") },
+                o.optBoolean("watched"), o.optBoolean("watchlist"), o.optInt("rating").takeIf { o.has("rating") },
+                o.optString("date").takeIf { o.has("date") }, o.optInt("season").takeIf { o.has("season") },
+                o.optInt("episode").takeIf { o.has("episode") })
+        }
+    }
     private fun JSONObjectOrArray(raw: String): Any =
         if (raw.startsWith("[")) JSONArray(raw) else JSONObject(raw)
 
