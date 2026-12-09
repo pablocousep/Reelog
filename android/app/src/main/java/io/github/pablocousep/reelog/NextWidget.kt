@@ -22,6 +22,36 @@ class NextWidget : AppWidgetProvider() {
         private val TITLES = intArrayOf(R.id.w_t1, R.id.w_t2, R.id.w_t3)
         private val EPS = intArrayOf(R.id.w_e1, R.id.w_e2, R.id.w_e3)
 
+        @JvmStatic fun refreshFromLibrary(context: Context, data: JSONObject) {
+            val keys = LinkedHashSet<String>()
+            listOf("watchlist", "watched").forEach { field ->
+                val array = data.optJSONArray(field) ?: JSONArray()
+                for (i in 0 until array.length()) {
+                    val key = array.optString(i)
+                    if (key.startsWith("t")) keys.add(key)
+                }
+            }
+            val eps = data.optJSONObject("eps")
+            eps?.keys()?.forEach { if (it.startsWith("t")) keys.add(it) }
+            val items = data.optJSONObject("items") ?: JSONObject()
+            val output = JSONArray()
+            keys.take(3).forEach { key ->
+                val item = items.optJSONObject(key) ?: return@forEach
+                val progress = eps?.optJSONObject(key)
+                var maxSeason = 0
+                var maxEpisode = 0
+                progress?.keys()?.forEach { episodeKey ->
+                    val parts = episodeKey.split("x")
+                    val season = parts.getOrNull(0)?.toIntOrNull() ?: 0
+                    val episode = parts.getOrNull(1)?.toIntOrNull() ?: 0
+                    if (season * 1000 + episode > maxSeason * 1000 + maxEpisode) { maxSeason = season; maxEpisode = episode }
+                }
+                val next = if (maxSeason > 0) "Siguiente: T$maxSeason · E${maxEpisode + 1}" else "Empieza a verla"
+                output.put(JSONObject().put("k", key).put("t", item.optString("title")).put("e", next))
+            }
+            Notifier.prefs(context).edit().putString("widget", output.toString()).apply()
+            refresh(context)
+        }
         @JvmStatic fun refresh(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
             manager.getAppWidgetIds(ComponentName(context, NextWidget::class.java))
