@@ -183,6 +183,13 @@ object ExternalImportParser {
                     type, tmdb, watched = !watchlist && (entry.optBoolean("watched") || entry.optInt("plays") > 0 || date != null || rating != null),
                     watchlist = watchlist, rating = rating, date = date))
             }
+            val episodeObject = entry.optJSONObject("episode")
+            if (episodeObject != null && entry.optJSONObject("show") != null) {
+                val season = episodeObject.optInt("season")
+                val number = episodeObject.optInt("number")
+                if (season > 0 && number > 0) result.add(ExternalImportRecord(title, type = "tv", tmdbId = tmdb,
+                    watched = true, date = date, season = season, episode = number))
+            }
             val seasons = entry.optJSONArray("seasons")
             if (seasons != null) for (si in 0 until seasons.length()) {
                 val seasonObj = seasons.optJSONObject(si) ?: continue
