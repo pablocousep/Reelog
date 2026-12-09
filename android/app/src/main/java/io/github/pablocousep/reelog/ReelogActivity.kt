@@ -383,9 +383,12 @@ private fun NativeMainScreen(
         }
     }
     val counts = remember(data.toString()) {
+        val eps = data.optJSONObject("eps")
+        val episodeCount = eps?.keys()?.asSequence()?.sumOf { eps.optJSONObject(it)?.length() ?: 0 } ?: 0
         listOf("Pendientes" to (data.optJSONArray("watchlist")?.length() ?: 0),
             "Vistas" to (data.optJSONArray("watched")?.length() ?: 0),
             "Favoritos" to (data.optJSONArray("favorites")?.length() ?: 0),
+            "Episodios vistos" to episodeCount,
             "Listas" to (data.optJSONArray("lists")?.length() ?: 0))
     }
     Scaffold(containerColor = Bg, bottomBar = {
