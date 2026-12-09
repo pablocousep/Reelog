@@ -46,12 +46,14 @@ class ReelogActivity : ComponentActivity() {
     private lateinit var supabase: SupabaseClient
     private lateinit var library: LibraryStore
     private lateinit var catalog: TmdbRepository
+    private lateinit var social: SocialRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         supabase = SupabaseClient(this)
         library = LibraryStore(this, supabase)
         catalog = TmdbRepository()
+        social = SocialRepository(supabase)
         window.statusBarColor = android.graphics.Color.rgb(8, 9, 11)
         window.navigationBarColor = android.graphics.Color.rgb(8, 9, 11)
         setContent {
@@ -59,7 +61,7 @@ class ReelogActivity : ComponentActivity() {
                 background = Bg, surface = Panel, primary = Accent,
                 onBackground = Color.White, onSurface = Color.White
             )) {
-                ReelogRoot(supabase, library, catalog, { googleSignIn() })
+                ReelogRoot(supabase, library, catalog, social, { googleSignIn() })
             }
         }
     }
@@ -85,7 +87,7 @@ class ReelogActivity : ComponentActivity() {
 @Composable
 private fun ReelogRoot(
     supabase: SupabaseClient, library: LibraryStore, catalog: TmdbRepository,
-    googleLogin: suspend () -> SupabaseClient.Session
+    social: SocialRepository, googleLogin: suspend () -> SupabaseClient.Session
 ) {
     val scope = rememberCoroutineScope()
     var session by remember { mutableStateOf(supabase.session()) }
@@ -128,7 +130,7 @@ private fun ReelogRoot(
             } }
         )
     } else {
-        NativeMainScreen(session!!, data, busy, message, catalog,
+        NativeMainScreen(session!!, data, busy, message, catalog, social,
             onRefresh = { scope.launch {
                 busy = true
                 try { data = library.sync(); message = "Biblioteca sincronizada." }
@@ -219,7 +221,8 @@ private fun NativeLoginScreen(
 @Composable
 private fun NativeMainScreen(
     session: SupabaseClient.Session, data: org.json.JSONObject, syncing: Boolean,
-    message: String?, catalog: TmdbRepository, onRefresh: () -> Unit, onSignOut: () -> Unit,
+    message: String?, catalog: TmdbRepository, social: SocialRepository,
+    onRefresh: () -> Unit, onSignOut: () -> Unit,
     onLibraryAction: (MediaTitle, String, Boolean) -> Unit,
     onRate: (MediaTitle, Int) -> Unit,
     onEpisode: (String, Int, Int, Boolean) -> Unit,
@@ -237,6 +240,10 @@ private fun NativeMainScreen(
     var seasonEpisodes by remember { mutableStateOf<org.json.JSONArray?>(null) }
     var mediaDetails by remember { mutableStateOf<org.json.JSONObject?>(null) }
     var detailsBusy by remember { mutableStateOf(false) }
+    var socialDashboard by remember { mutableStateOf<SocialRepository.Dashboard?>(null) }
+    var socialQuery by remember { mutableStateOf("") }
+    var socialResults by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
+    var socialBusy by remember { mutableStateOf(false) }
     LaunchedEffect(selected, query) {
         if (selected == "Inicio" || selected == "Explorar" || selected == "Series") {
             catalogBusy = true; catalogError = null
@@ -268,6 +275,14 @@ private fun NativeMainScreen(
             catch (_: Exception) { seasonEpisodes = null }
         }
     }
+    LaunchedEffect(selected) {
+        if (selected == "Social") {
+            socialBusy = true
+            try { socialDashboard = social.load() }
+            catch (e: Exception) { catalogError = e.message ?: "No se pudo cargar la parte social." }
+            finally { socialBusy = false }
+        }
+    }
     val counts = remember(data.toString()) {
         listOf("Pendientes" to (data.optJSONArray("watchlist")?.length() ?: 0),
             "Vistas" to (data.optJSONArray("watched")?.length() ?: 0),
@@ -276,9 +291,9 @@ private fun NativeMainScreen(
     }
     Scaffold(containerColor = Bg, bottomBar = {
         NavigationBar(containerColor = Panel) {
-            listOf("Inicio", "Explorar", "Biblioteca", "Series", "Ajustes").forEach { tab ->
+            listOf("Inicio", "Explorar", "Biblioteca", "Series", "Social", "Ajustes").forEach { tab ->
                 NavigationBarItem(selected == tab, { selected = tab },
-                    icon = { Text(when(tab) { "Inicio" -> "⌂"; "Explorar" -> "⌕"; "Biblioteca" -> "▤"; "Series" -> "▣"; else -> "⚙" }, fontSize = 20.sp) },
+                    icon = { Text(when(tab) { "Inicio" -> "⌂"; "Explorar" -> "⌕"; "Biblioteca" -> "▤"; "Series" -> "▣"; "Social" -> "♧"; else -> "⚙" }, fontSize = 20.sp) },
                     label = { Text(tab) })
             }
         }
@@ -293,7 +308,7 @@ private fun NativeMainScreen(
                     color = if (syncing) Muted else Color(0xFF75D69C))
             }
             Text(when(selected) { "Inicio" -> "Tu próxima historia."; "Explorar" -> "Explorar"
-                "Biblioteca" -> "Tu biblioteca"; "Series" -> "Mis series"; else -> "Ajustes" },
+                "Biblioteca" -> "Tu biblioteca"; "Series" -> "Mis series"; "Social" -> "Tu comunidad"; else -> "Ajustes" },
                 fontSize = 28.sp, fontWeight = FontWeight.Bold)
             when (selected) {
                 "Inicio", "Explorar", "Series" -> {
@@ -367,6 +382,67 @@ private fun NativeMainScreen(
                                 }
                                 val rating = data.optJSONObject("ratings")?.optInt(key) ?: 0
                                 Text(if (rating > 0) "$status · ★ $rating/5" else status, color = Muted, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+                "Social" -> {
+                    Text("Encuentra amigos y comparte lo que estás viendo.", color = Muted)
+                    OutlinedTextField(socialQuery, { socialQuery = it }, Modifier.fillMaxWidth(), label = { Text("Buscar por @usuario") }, singleLine = true)
+                    Button(onClick = { scope.launch {
+                        socialBusy = true
+                        try {
+                            val found = social.searchProfiles(socialQuery)
+                            socialResults = (0 until found.length()).mapNotNull { found.optJSONObject(it) }
+                        } catch (e: Exception) { catalogError = e.message }
+                        finally { socialBusy = false }
+                    } }, enabled = !socialBusy && socialQuery.trim().length >= 2, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (socialBusy) "Buscando…" else "Buscar personas")
+                    }
+                    socialResults.forEach { person ->
+                        Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(person.optString("name").ifBlank { person.optString("username") }, fontWeight = FontWeight.SemiBold)
+                                Text("@${person.optString("username")}", color = Muted, fontSize = 12.sp)
+                            }
+                            TextButton(onClick = { scope.launch {
+                                try { social.requestFriend(person.optString("user_id")); socialDashboard = social.load(); socialResults = emptyList() }
+                                catch (e: Exception) { catalogError = e.message }
+                            } }) { Text("Añadir") }
+                        }
+                    }
+                    if (socialBusy && socialDashboard == null) CircularProgressIndicator()
+                    val dashboard = socialDashboard
+                    if (dashboard != null) {
+                        Text("Amigos", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        for (i in 0 until dashboard.friends.length()) {
+                            val friend = dashboard.friends.optJSONObject(i) ?: continue
+                            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(12.dp)) {
+                                Text(friend.optString("name").ifBlank { friend.optString("username") }, fontWeight = FontWeight.SemiBold)
+                                Text("@${friend.optString("username")}", color = Muted, fontSize = 12.sp)
+                            }
+                        }
+                        val incoming = (0 until dashboard.friendships.length()).mapNotNull { dashboard.friendships.optJSONObject(it) }
+                            .filter { it.optString("addressee") == session.userId && it.optString("status") != "accepted" }
+                        if (incoming.isNotEmpty()) {
+                            Text("Solicitudes recibidas", fontWeight = FontWeight.Bold)
+                            incoming.forEach { request ->
+                                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("Solicitud pendiente", color = Muted)
+                                    TextButton(onClick = { scope.launch {
+                                        try { social.acceptFriend(request.optString("requester")); socialDashboard = social.load() }
+                                        catch (e: Exception) { catalogError = e.message }
+                                    } }) { Text("Aceptar") }
+                                }
+                            }
+                        }
+                        Text("Recomendaciones", fontWeight = FontWeight.Bold)
+                        for (i in 0 until dashboard.recommendations.length()) {
+                            val rec = dashboard.recommendations.optJSONObject(i) ?: continue
+                            val item = rec.optJSONObject("item")
+                            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(12.dp)) {
+                                Text(item?.optString("title").orEmpty().ifBlank { "Título recomendado" }, fontWeight = FontWeight.SemiBold)
+                                if (rec.optString("note").isNotBlank()) Text(rec.optString("note"), color = Muted, fontSize = 12.sp)
                             }
                         }
                     }
