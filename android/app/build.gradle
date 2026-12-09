@@ -1,5 +1,7 @@
 plugins {
     id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'org.jetbrains.kotlin.plugin.compose'
 }
 
 android {
@@ -11,20 +13,16 @@ android {
         applicationId 'io.github.pablocousep.reelog'
         minSdk 24
         targetSdk 36
-        // Versión visible: 1.0 hasta que se publique la app.
-        // Número interno (versionCode): minutos desde el 1-1-2026, así cada compilación (GitHub o Android Studio)
-        // es mayor que la anterior y se instala encima sin perder datos.
-        // El workflow pasa -PversionCode para que el APK, el .aab y version.json lleven el mismo número.
         versionCode(project.hasProperty('versionCode') ? (project.property('versionCode') as int)
                 : (int) ((System.currentTimeMillis() - 1767225600000L).intdiv(60000L)) + 1000)
         versionName '1.0'
-
     }
 
-    buildFeatures { buildConfig true }
+    buildFeatures {
+        buildConfig true
+        compose true
+    }
 
-    // Dos variantes: «github» (el APK de releases, se actualiza solo desde GitHub) y «play» (el .aab de Google Play,
-    // que no puede actualizarse por su cuenta: lo prohíbe la política de Play). Solo cambia el actualizador.
     flavorDimensions 'store'
     productFlavors {
         github {
@@ -39,9 +37,6 @@ android {
         }
     }
 
-    // Clave de firma: NO está en el repositorio. En local se lee de android/keystore.properties y
-    // android/app/reelog.keystore (los dos ignorados por git); en GitHub Actions, de los secretos del repositorio
-    // (variables de entorno REELOG_*). Es siempre la misma clave, así el APK nuevo se instala encima del anterior.
     def ks = new Properties()
     def ksProps = rootProject.file('keystore.properties')
     if (ksProps.exists()) ksProps.withInputStream { ks.load(it) }
@@ -62,7 +57,6 @@ android {
     }
 
     buildTypes {
-        // Sin la clave, el debug usa la de depuración de Android y el release sale sin firmar
         debug { if (hasKey) signingConfig signingConfigs.shared }
         release {
             if (hasKey) signingConfig signingConfigs.shared
@@ -75,26 +69,24 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
+    kotlinOptions { jvmTarget = '17' }
+
     lint {
         checkReleaseBuilds false
         abortOnError false
     }
 }
 
-// La app web (index.html de la raíz del repositorio, con su manifiesto e icono) se mete en el APK
-// en cada compilación, también desde Android Studio. Así basta con editar index.html y darle a Run.
-def webAssets = layout.buildDirectory.dir('generated/webapp').get().asFile
-def copyWebApp = tasks.register('copyWebApp', Copy) {
-    from(rootProject.file('..')) {
-        include 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon.svg', 'logo-r.svg'
-    }
-    into webAssets
-}
-android.sourceSets.main.assets.srcDir(webAssets)
-tasks.named('preBuild').configure { dependsOn copyWebApp }
-
 dependencies {
+    implementation 'androidx.core:core-ktx:1.16.0'
+    implementation 'androidx.activity:activity-compose:1.10.1'
+    implementation platform('androidx.compose:compose-bom:2025.08.00')
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.ui:ui-tooling-preview'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.9.2'
     implementation 'androidx.credentials:credentials:1.5.0'
     implementation 'androidx.credentials:credentials-play-services-auth:1.5.0'
     implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'
+    debugImplementation 'androidx.compose.ui:ui-tooling'
 }
