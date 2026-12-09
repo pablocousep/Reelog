@@ -463,7 +463,11 @@ private fun NativeMainScreen(
     LaunchedEffect(selected) {
         if (selected == "Social") {
             socialBusy = true
-            try { socialDashboard = social.load() }
+            try {
+                socialDashboard = social.load()
+                social.markRecommendationsSeen()
+                socialDashboard = social.load()
+            }
             catch (e: Exception) { catalogError = e.message ?: "No se pudo cargar la parte social." }
             finally { socialBusy = false }
         }
@@ -811,6 +815,10 @@ private fun NativeMainScreen(
                                         try { social.acceptFriend(request.optString("requester")); socialDashboard = social.load() }
                                         catch (e: Exception) { catalogError = e.message }
                                     } }) { Text("Aceptar") }
+                                    TextButton(onClick = { scope.launch {
+                                        try { social.removeFriend(request.optString("requester")); socialDashboard = social.load(); socialNotice = "Solicitud rechazada." }
+                                        catch (e: Exception) { catalogError = e.message }
+                                    } }) { Text("Rechazar") }
                                 }
                             }
                         }
