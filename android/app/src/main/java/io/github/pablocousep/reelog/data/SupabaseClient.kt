@@ -22,6 +22,7 @@ class SupabaseClient(context: Context) {
 
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val refreshMutex = Mutex()
+    private val sessionLock = Any()
 
     data class Session(
         val accessToken: String,
@@ -41,7 +42,7 @@ class SupabaseClient(context: Context) {
             prefs.getString("name", null), prefs.getString("avatar", null))
     }
 
-    private fun saveSession(json: JSONObject): Session {
+    private fun saveSession(json: JSONObject): Session = synchronized(sessionLock) {
         val user = json.getJSONObject("user")
         val metadata = user.optJSONObject("user_metadata") ?: JSONObject()
         val expires = json.optLong("expires_at", System.currentTimeMillis() / 1000 + json.optLong("expires_in", 3600))
@@ -54,7 +55,14 @@ class SupabaseClient(context: Context) {
             .putString("name", metadata.optString("full_name", metadata.optString("name")))
             .putString("avatar", metadata.optString("avatar_url", metadata.optString("picture")))
             .apply()
-        return session()!!
+        session()!!
+    }
+
+    /** Clears credentials only when they still belong to the session that failed or signed out. */
+    private fun clearSessionIfCurrent(expected: Session) = synchronized(sessionLock) {
+        val sameUser = prefs.getString("user_id", null) == expected.userId
+        val sameRefreshToken = prefs.getString("refresh_token", null) == expected.refreshToken
+        if (sameUser && sameRefreshToken) prefs.edit().clear().apply()
     }
 
     suspend fun signIn(email: String, password: String): Session = withContext(Dispatchers.IO) {
@@ -102,16 +110,26 @@ class SupabaseClient(context: Context) {
             val current = session() ?: return@withLock null
             if (current.expiresAt - 60 > System.currentTimeMillis() / 1000) return@withLock current
             try {
-                saveSession(request("/auth/v1/token?grant_type=refresh_token", "POST",
-                    JSONObject().put("refresh_token", current.refreshToken), authenticated = false))
+                val refreshed = request("/auth/v1/token?grant_type=refresh_token", "POST",
+                    JSONObject().put("refresh_token", current.refreshToken), authenticated = false)
+                synchronized(sessionLock) {
+                    val latest = session()
+                    if (latest == null || latest.userId != current.userId ||
+                        latest.refreshToken != current.refreshToken) {
+                        // A sign-out or a new login completed while the refresh request was in flight.
+                        latest
+                    } else {
+                        saveSession(refreshed)
+                    }
+                }
             } catch (e: Exception) {
                 // A temporary network/server failure must not erase a valid local session.
-                // Only discard credentials when Supabase explicitly rejects the refresh token.
+                // Only discard the exact session whose refresh token Supabase rejected.
                 val reason = e.message.orEmpty().lowercase()
                 if (reason.contains("invalid refresh token") ||
                     reason.contains("refresh_token_not_found") ||
                     reason.contains("refresh token not found")) {
-                    signOut()
+                    clearSessionIfCurrent(current)
                 }
                 throw e
             }
@@ -201,16 +219,18 @@ class SupabaseClient(context: Context) {
      * Sign-out must still complete when the device is offline or Supabase is unavailable.
      */
     suspend fun signOut() = withContext(Dispatchers.IO) {
-        val current = session()
-        try {
-            if (current != null && current.accessToken.isNotBlank()) {
-                requestBlocking("/auth/v1/logout", "POST", authenticated = true,
-                    bearerToken = current.accessToken)
+        refreshMutex.withLock {
+            val current = session() ?: return@withLock
+            try {
+                if (current.accessToken.isNotBlank()) {
+                    requestBlocking("/auth/v1/logout", "POST", authenticated = true,
+                        bearerToken = current.accessToken)
+                }
+            } catch (_: Exception) {
+                // Local sign-out is authoritative on this device; remote revocation is best effort.
+            } finally {
+                clearSessionIfCurrent(current)
             }
-        } catch (_: Exception) {
-            // Local sign-out is authoritative on this device; remote revocation is best effort.
-        } finally {
-            prefs.edit().clear().apply()
         }
     }
 }
