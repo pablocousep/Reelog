@@ -21,6 +21,7 @@ class CheckService : JobService() {
 
     override fun onStopJob(params: JobParameters): Boolean {
         running = false
+        Notifier.cancelCurrentCheck()
         return true
     }
 }
