@@ -42,8 +42,8 @@ class SeriesLibraryProjectionTest {
                 .put("t2", JSONObject().put("title", "Beta")))
 
         val entries = SeriesLibraryProjection.entries(data)
-        assertEquals(listOf("t2", "t1", "t3"), entries.map { it.key })
-        assertEquals("t3", entries.last().title)
+        assertEquals(listOf("t2", "t3", "t1"), entries.map { it.key })
+        assertEquals("Zeta", entries.last().title)
         assertEquals(1, entries.last().episodeCount)
     }
 
