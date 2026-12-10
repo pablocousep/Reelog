@@ -145,7 +145,8 @@ class SupabaseClient(context: Context) {
         } else {
             val result = request("/rest/v1/libraries?user_id=eq.${current.userId}&rev=eq.$revision",
                 "PATCH", JSONObject().put("data", data).put("rev", revision + 1)
-                    .put("updated_at", now), authenticated = true, prefer = "return=representation")
+                    .put("updated_at", now), authenticated = true, prefer = "return=representation",
+                bearerToken = current.accessToken)
             if ((result.optJSONArray("rows")?.length() ?: 0) == 0) error("La biblioteca cambió en otro dispositivo. Vuelve a sincronizar.")
             revision + 1
         }
