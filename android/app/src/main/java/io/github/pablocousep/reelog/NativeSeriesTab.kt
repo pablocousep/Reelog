@@ -137,10 +137,6 @@ internal fun NativeSeriesTab(
     val todayMillis = remember(today) {
         today.atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
     }
-    val markDatePicker = androidx.compose.material3.rememberDatePickerState(
-        initialSelectedDateMillis = todayMillis
-    )
-
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
             Modifier.horizontalScroll(rememberScrollState()),
@@ -261,7 +257,11 @@ internal fun NativeSeriesTab(
     }
 
     selectedMarkKey?.let { key ->
-        DatePickerDialog(
+        androidx.compose.runtime.key(key) {
+            val markDatePicker = androidx.compose.material3.rememberDatePickerState(
+                initialSelectedDateMillis = todayMillis
+            )
+            DatePickerDialog(
             onDismissRequest = { selectedMarkKey = null; markDateError = null },
             confirmButton = {
                 TextButton(onClick = {
@@ -302,6 +302,7 @@ internal fun NativeSeriesTab(
                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
                 }
             }
+            )
         }
     }
 }
