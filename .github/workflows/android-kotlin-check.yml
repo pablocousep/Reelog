@@ -32,8 +32,8 @@ jobs:
             find android/app/src -type f -name '*.java'
             exit 1
           fi
-      - name: Compilar variantes de depuración y ejecutar pruebas
-        run: cd android && ./gradlew assembleGithubDebug assemblePlayDebug testGithubDebugUnitTest testPlayDebugUnitTest --no-daemon --stacktrace
+      - name: Compilar variantes debug y distribución, y ejecutar pruebas
+        run: cd android && ./gradlew assembleGithubDebug assemblePlayDebug assembleGithubRelease bundlePlayRelease testGithubDebugUnitTest testPlayDebugUnitTest --no-daemon --stacktrace
 
       - name: Guardar APKs de depuración para pruebas manuales
         uses: actions/upload-artifact@v4
