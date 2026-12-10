@@ -45,6 +45,23 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import android.util.Base64
 
+private fun readImportBytes(context: android.content.Context, uri: android.net.Uri): ByteArray {
+    val maxBytes = 50L * 1024 * 1024
+    val output = java.io.ByteArrayOutputStream()
+    context.contentResolver.openInputStream(uri)?.use { input ->
+        val buffer = ByteArray(8192)
+        var total = 0L
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            total += count
+            require(total <= maxBytes) { "El archivo supera el límite de 50 MB." }
+            output.write(buffer, 0, count)
+        }
+    } ?: error("No se pudo leer el archivo.")
+    return output.toByteArray()
+}
+
 private val Bg = Color(0xFF08090B)
 private val Panel = Color(0xFF15171B)
 private val Muted = Color(0xFF9298A3)
@@ -341,8 +358,7 @@ private fun NativeMainScreen(
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             try {
-                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                    ?: error("No se pudo leer el archivo.")
+                val bytes = readImportBytes(context, uri)
                 val fileName = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
                     ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else "export.csv" } ?: "export.csv"
                 val raw = bytes.toString(Charsets.UTF_8)
