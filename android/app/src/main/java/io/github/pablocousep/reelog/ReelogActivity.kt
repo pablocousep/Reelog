@@ -1002,6 +1002,335 @@ private fun NativeHomeDashboard(
     }
 }
 
+@Composable
+private fun NativeSocialTab(
+    session: SupabaseClient.Session,
+    social: SocialRepository,
+    socialDashboard: SocialRepository.Dashboard?,
+    onDashboardChange: (SocialRepository.Dashboard?) -> Unit,
+    profileUsername: String,
+    onProfileUsernameChange: (String) -> Unit,
+    profileName: String,
+    onProfileNameChange: (String) -> Unit,
+    profilePhoto: String,
+    onProfilePhotoChange: (String) -> Unit,
+    editingProfile: Boolean,
+    onEditingProfileChange: (Boolean) -> Unit,
+    profilePhotoImportBusy: Boolean,
+    onPickProfilePhoto: () -> Unit,
+    socialBusy: Boolean,
+    onSocialBusyChange: (Boolean) -> Unit,
+    socialQuery: String,
+    onSocialQueryChange: (String) -> Unit,
+    socialResults: List<org.json.JSONObject>,
+    onSocialResultsChange: (List<org.json.JSONObject>) -> Unit,
+    socialNotice: String?,
+    onSocialNotice: (String?) -> Unit,
+    onSocialError: (String?) -> Unit,
+    onOpenActivityThread: (String, String, String) -> Unit,
+    onReportUser: (String, String) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Encuentra amigos y comparte lo que estás viendo.", color = Muted)
+        val myProfile = socialDashboard?.profile
+        if (myProfile == null) {
+            Text("Crea tu perfil para que tus amigos puedan encontrarte.", fontWeight = FontWeight.SemiBold)
+            OutlinedTextField(profileUsername, { onProfileUsernameChange(it.lowercase().filter { ch -> ch.isLetterOrDigit() || ch.code == 95 || ch.code == 46 }.take(20)) },
+                Modifier.fillMaxWidth(), label = { Text("@Nombre de usuario") }, singleLine = true)
+            OutlinedTextField(profileName, { onProfileNameChange(it.take(60)) }, Modifier.fillMaxWidth(),
+                label = { Text("Nombre (opcional)") }, singleLine = true)
+            OutlinedTextField(profilePhoto, { onProfilePhotoChange(it.take(150000)) }, Modifier.fillMaxWidth(),
+                label = { Text("URL o foto de perfil (opcional)") }, singleLine = true)
+            OutlinedButton(onClick = { onPickProfilePhoto() },
+                enabled = !profilePhotoImportBusy, modifier = Modifier.fillMaxWidth()) {
+                Text(if (profilePhotoImportBusy) "Procesando foto…" else "Elegir foto de la galería")
+            }
+            Button(onClick = { scope.launch {
+                onSocialBusyChange(true)
+                try { social.saveProfile(profileUsername, profileName, profilePhoto.takeIf { it.isNotBlank() }); onDashboardChange(social.load()); onSocialNotice("Perfil creado.") }
+                catch (e: Exception) { onSocialNotice(e.message ?: "No se pudo guardar el perfil.") }
+                finally { onSocialBusyChange(false) }
+            } }, enabled = !socialBusy && profileUsername.length >= 3, modifier = Modifier.fillMaxWidth()) {
+                Text(if (socialBusy) "Guardando…" else "Crear perfil")
+            }
+        } else {
+            Text("${myProfile.optString("name").ifBlank { myProfile.optString("username") }} · @${myProfile.optString("username")}", fontWeight = FontWeight.SemiBold)
+            TextButton(onClick = {
+                onProfileUsernameChange(myProfile.optString("username"))
+                onProfileNameChange(myProfile.optString("name"))
+                onProfilePhotoChange(myProfile.optString("photo"))
+                onEditingProfileChange(!editingProfile)
+            }) { Text(if (editingProfile) "Cancelar edición" else "Editar perfil") }
+            if (editingProfile) {
+                OutlinedTextField(profileUsername, { onProfileUsernameChange(it.lowercase().filter { ch -> ch.isLetterOrDigit() || ch.code == 95 || ch.code == 46 }.take(20)) },
+                    Modifier.fillMaxWidth(), label = { Text("@Nombre de usuario") }, singleLine = true)
+                OutlinedTextField(profileName, { onProfileNameChange(it.take(60)) }, Modifier.fillMaxWidth(),
+                    label = { Text("Nombre visible") }, singleLine = true)
+                OutlinedTextField(profilePhoto, { onProfilePhotoChange(it.take(150000)) }, Modifier.fillMaxWidth(),
+                    label = { Text("URL o foto de perfil") }, singleLine = true)
+                OutlinedButton(onClick = { onPickProfilePhoto() },
+                    enabled = !profilePhotoImportBusy, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (profilePhotoImportBusy) "Procesando foto…" else "Elegir foto de la galería")
+                }
+                Button(onClick = { scope.launch {
+                    onSocialBusyChange(true)
+                    try { social.saveProfile(profileUsername, profileName, profilePhoto.ifBlank { null }); onDashboardChange(social.load()); onEditingProfileChange(false); onSocialNotice("Perfil actualizado.") }
+                    catch (e: Exception) { onSocialNotice(e.message) }
+                    finally { onSocialBusyChange(false) }
+                } }, enabled = !socialBusy && profileUsername.length >= 3) { Text("Guardar perfil") }
+            }
+        }
+        OutlinedTextField(socialQuery, { onSocialQueryChange(it) }, Modifier.fillMaxWidth(), label = { Text("Buscar por @usuario") }, singleLine = true)
+        Button(onClick = { scope.launch {
+            onSocialBusyChange(true)
+            try {
+                val found = social.searchProfiles(socialQuery)
+                onSocialResultsChange((0 until found.length()).mapNotNull { found.optJSONObject(it) })
+            } catch (e: Exception) { onSocialError(e.message) }
+            finally { onSocialBusyChange(false) }
+        } }, enabled = !socialBusy && socialQuery.trim().length >= 2, modifier = Modifier.fillMaxWidth()) {
+            Text(if (socialBusy) "Buscando…" else "Buscar personas")
+        }
+        socialResults.forEach { person ->
+            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(person.optString("name").ifBlank { person.optString("username") }, fontWeight = FontWeight.SemiBold)
+                    Text("@${person.optString("username")}", color = Muted, fontSize = 12.sp)
+                }
+                TextButton(onClick = { scope.launch {
+                    try { social.requestFriend(person.optString("user_id")); onDashboardChange(social.load()); onSocialResultsChange(emptyList()) }
+                    catch (e: Exception) { onSocialError(e.message) }
+                } }) { Text("Añadir") }
+            }
+        }
+        if (socialBusy && socialDashboard == null) CircularProgressIndicator()
+        val dashboard = socialDashboard
+        if (socialNotice != null) Text(socialNotice!!, color = Muted, fontSize = 12.sp)
+        if (dashboard != null) {
+            fun socialPerson(id: String): org.json.JSONObject? =
+                (0 until dashboard.people.length()).mapNotNull { dashboard.people.optJSONObject(it) }
+                    .firstOrNull { it.optString("user_id") == id }
+            Text("Amigos", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            for (i in 0 until dashboard.friends.length()) {
+                val friend = dashboard.friends.optJSONObject(i) ?: continue
+                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(friend.optString("name").ifBlank { friend.optString("username") }, fontWeight = FontWeight.SemiBold)
+                        Text("@${friend.optString("username")}", color = Muted, fontSize = 12.sp)
+                    }
+                    TextButton(onClick = { scope.launch {
+                        try { social.removeFriend(friend.optString("user_id")); onDashboardChange(social.load()); onSocialNotice("Amistad eliminada.") }
+                        catch (e: Exception) { onSocialNotice(e.message) }
+                    } }) { Text("Eliminar") }
+                    TextButton(onClick = { scope.launch {
+                        try { social.block(friend.optString("user_id")); onDashboardChange(social.load()); onSocialNotice("Usuario bloqueado.") }
+                        catch (e: Exception) { onSocialNotice(e.message) }
+                    } }) { Text("Bloquear") }
+                    TextButton(onClick = {
+                        onReportUser(friend.optString("user_id"), friend.optString("username"))
+                        
+                    }) { Text("Denunciar") }
+                }
+            }
+            val blocked = (0 until dashboard.friendships.length()).mapNotNull { dashboard.friendships.optJSONObject(it) }
+                .filter { it.optString("requester") == session.userId && it.optString("status") == "blocked" }
+            if (blocked.isNotEmpty()) {
+                Text("Usuarios bloqueados", fontWeight = FontWeight.Bold)
+                blocked.forEach { entry ->
+                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        val person = socialPerson(entry.optString("addressee"))
+                        Text(person?.let { it.optString("name").ifBlank { it.optString("username") } }
+                            ?.ifBlank { entry.optString("addressee") } ?: entry.optString("addressee"),
+                            color = Muted, fontSize = 12.sp)
+                        TextButton(onClick = { scope.launch {
+                            try { social.unblock(entry.optString("addressee")); onDashboardChange(social.load()); onSocialNotice("Usuario desbloqueado.") }
+                            catch (e: Exception) { onSocialNotice(e.message) }
+                        } }) { Text("Desbloquear") }
+                    }
+                }
+            }
+            val outgoing = (0 until dashboard.friendships.length()).mapNotNull { dashboard.friendships.optJSONObject(it) }
+                .filter { it.optString("requester") == session.userId && it.optString("status") == "pending" }
+            if (outgoing.isNotEmpty()) {
+                Text("Solicitudes enviadas", fontWeight = FontWeight.Bold)
+                outgoing.forEach { request ->
+                    val target = request.optString("addressee")
+                    val person = socialPerson(target)
+                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(person?.let { it.optString("name").ifBlank { it.optString("username") } }?.ifBlank { target } ?: target)
+                            Text("@${person?.optString("username").orEmpty()} · Pendiente", color = Muted, fontSize = 12.sp)
+                        }
+                        TextButton(onClick = { scope.launch {
+                            try { social.removeFriend(target); onDashboardChange(social.load()); onSocialNotice("Solicitud cancelada.") }
+                            catch (e: Exception) { onSocialNotice(e.message) }
+                        } }) { Text("Cancelar") }
+                    }
+                }
+            }
+            val incoming = (0 until dashboard.friendships.length()).mapNotNull { dashboard.friendships.optJSONObject(it) }
+                .filter { it.optString("addressee") == session.userId && it.optString("status") == "pending" }
+            if (incoming.isNotEmpty()) {
+                Text("Solicitudes recibidas", fontWeight = FontWeight.Bold)
+                incoming.forEach { request ->
+                    val requester = request.optString("requester")
+                    val person = socialPerson(requester)
+                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(person?.let { it.optString("name").ifBlank { it.optString("username") } }?.ifBlank { "Solicitud pendiente" } ?: "Solicitud pendiente", color = Muted)
+                        TextButton(onClick = { scope.launch {
+                            try { social.acceptFriend(requester); onDashboardChange(social.load()) }
+                            catch (e: Exception) { onSocialError(e.message) }
+                        } }) { Text("Aceptar") }
+                        TextButton(onClick = { scope.launch {
+                            try { social.removeFriend(requester); onDashboardChange(social.load()); onSocialNotice("Solicitud rechazada.") }
+                            catch (e: Exception) { onSocialError(e.message) }
+                        } }) { Text("Rechazar") }
+                    }
+                }
+            }
+            Text("Actividad de tus amigos", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            for (i in 0 until dashboard.friends.length()) {
+                val friend = dashboard.friends.optJSONObject(i) ?: continue
+                val friendData = friend.optJSONObject("data") ?: org.json.JSONObject()
+                val activity = friendData.optJSONArray("activity") ?: org.json.JSONArray()
+                for (j in 0 until minOf(activity.length(), 5)) {
+                    val event = activity.optJSONObject(j) ?: continue
+                    val media = friendData.optJSONObject("items")?.optJSONObject(event.optString("k"))
+                    if (media == null) continue
+                    val verb = when (event.optString("verb")) {
+                        "watched" -> "ha visto"
+                        "rated" -> "ha valorado"
+                        "ep" -> "ha visto un episodio"
+                        "fav" -> "ha marcado como favorita"
+                        "added" -> "ha añadido a pendientes"
+                        else -> "ha actualizado"
+                    }
+                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        AsyncImage(media.optString("poster").takeIf { it.isNotBlank() }, null, Modifier.width(38.dp).height(54.dp), contentScale = ContentScale.Crop)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(media.optString("title"), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            Text(friend.optString("username") + " " + verb, color = Muted, fontSize = 11.sp)
+                        }
+                        TextButton(onClick = {
+                            onOpenActivityThread(friend.optString("user_id"), event.optString("k"), media.optString("title"))
+                        }) { Text("Conversación") }
+                    }
+                }
+            }
+            Text("Recomendaciones", fontWeight = FontWeight.Bold)
+            for (i in 0 until dashboard.recommendations.length()) {
+                val rec = dashboard.recommendations.optJSONObject(i) ?: continue
+                val item = rec.optJSONObject("item")
+                Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(12.dp)) {
+                    Text(item?.optString("title").orEmpty().ifBlank { "Título recomendado" }, fontWeight = FontWeight.SemiBold)
+                    if (rec.optString("note").isNotBlank()) Text(rec.optString("note"), color = Muted, fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativeSettingsTab(
+    session: SupabaseClient.Session,
+    data: org.json.JSONObject,
+    syncing: Boolean,
+    notificationsEnabled: Boolean,
+    onNotificationsEnabledChange: (Boolean) -> Unit,
+    updateState: org.json.JSONObject?,
+    onRefresh: () -> Unit,
+    onExportCopy: () -> Unit,
+    onImportFile: () -> Unit,
+    onSetPreference: (String, Boolean) -> Unit,
+    onRequestNotificationPermission: () -> Unit,
+    onCheckUpdate: () -> Unit,
+    onInstallUpdate: () -> Unit,
+    onSignOut: () -> Unit
+) {
+    val context = LocalContext.current
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(session.email ?: "Cuenta conectada", color = Muted)
+        Button(onClick = onRefresh, enabled = !syncing, modifier = Modifier.fillMaxWidth()) { Text("Sincronizar biblioteca") }
+        OutlinedButton(onClick = onExportCopy, modifier = Modifier.fillMaxWidth()) { Text("Exportar copia de seguridad") }
+        OutlinedButton(onClick = onImportFile, modifier = Modifier.fillMaxWidth()) { Text("Importar biblioteca (CSV / JSON)") }
+        Text("Importa exportaciones CSV o JSON de Letterboxd, IMDb, Trakt y formatos compatibles. También admite copias de Reelog. La importación se combina con tu biblioteca actual; no borra tus datos.",
+            color = Muted, lineHeight = 21.sp)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween) {
+            Column(Modifier.weight(1f)) {
+                Text("Escudo anti-spoilers", fontWeight = FontWeight.SemiBold)
+                Text("Oculta los nombres de episodios que todavía no has visto.",
+                    color = Muted, fontSize = 12.sp)
+            }
+            Switch(
+                checked = data.optJSONObject("prefs")?.optBoolean("spoil", false) == true,
+                onCheckedChange = { onSetPreference("spoil", it) }
+            )
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween) {
+            Column(Modifier.weight(1f)) {
+                Text("Valorar episodios", fontWeight = FontWeight.SemiBold)
+                Text("Pregunta por una reacción y el personaje MVP al marcar un episodio como visto.",
+                    color = Muted, fontSize = 12.sp)
+            }
+            Switch(
+                checked = data.optJSONObject("prefs")?.optBoolean("epPoll", true) == true,
+                onCheckedChange = { onSetPreference("epPoll", it) }
+            )
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Column(Modifier.weight(1f)) {
+                Text("Avisos de novedades", fontWeight = FontWeight.SemiBold)
+                Text("Episodios nuevos, temporadas y estrenos.", color = Muted, fontSize = 12.sp)
+            }
+            Switch(checked = notificationsEnabled, onCheckedChange = { enabled ->
+                onNotificationsEnabledChange(enabled)
+                val keys = LinkedHashSet<String>()
+                listOf("watchlist", "watched", "favorites").forEach { field ->
+                    val arr = data.optJSONArray(field) ?: org.json.JSONArray()
+                    for (i in 0 until arr.length()) keys.add(arr.optString(i))
+                }
+                (data.optJSONObject("eps")?.keys()?.asSequence()?.toList() ?: emptyList()).forEach { keys.add(it) }
+                val items = org.json.JSONArray()
+                val pending = data.optJSONArray("watchlist") ?: org.json.JSONArray()
+                val pendingKeys = (0 until pending.length()).map { pending.optString(it) }.toSet()
+                keys.filter { it.matches(Regex("[mt]\\d+")) }.take(60).forEach { key ->
+                    val item = data.optJSONObject("items")?.optJSONObject(key)
+                    items.put(org.json.JSONObject().put("k", key).put("t", item?.optString("title").orEmpty())
+                        .put("w", if (key in pendingKeys) 1 else 0))
+                }
+                Notifier.prefs(context).edit().putBoolean("enabled", enabled)
+                    .putString("follow", org.json.JSONObject().put("key", TmdbRepository.API_KEY).put("items", items).toString()).apply()
+                Notifier.channel(context)
+                Notifier.schedule(context)
+                if (enabled && Build.VERSION.SDK_INT >= 33 && !Notifier.permitted(context))
+                    onRequestNotificationPermission()
+            })
+        }
+        if (notificationsEnabled) OutlinedButton(onClick = { Notifier.test(context) }, modifier = Modifier.fillMaxWidth()) { Text("Enviar notificación de prueba") }
+        if (BuildConfig.SELF_UPDATE) {
+            Text("Actualizaciones", fontWeight = FontWeight.SemiBold)
+            val state = updateState?.optString("state").orEmpty()
+            Text(when (state) {
+                "checking" -> "Buscando una versión nueva…"
+                "downloading" -> "Descargando actualización · ${updateState?.optInt("progress") ?: 0}%"
+                "ready" -> "Actualización lista para instalar."
+                "installing" -> "Abriendo el instalador de Android…"
+                "error" -> updateState?.optString("error").orEmpty()
+                else -> "Versión ${updateState?.optLong("current") ?: BuildConfig.VERSION_CODE}"
+            }, color = Muted, fontSize = 12.sp)
+            Button(onClick = onCheckUpdate, enabled = state != "checking" && state != "downloading" && state != "installing", modifier = Modifier.fillMaxWidth()) { Text("Buscar actualizaciones") }
+            if (state == "ready") OutlinedButton(onClick = onInstallUpdate, modifier = Modifier.fillMaxWidth()) { Text("Instalar actualización") }
+        }
+        OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Cerrar sesión") }
+    }
+}
+
 private fun NativeMainScreen(
     session: SupabaseClient.Session, data: org.json.JSONObject, syncing: Boolean,
     activeCheckIn: org.json.JSONObject?, message: String?, catalog: TmdbRepository, social: SocialRepository,
@@ -1713,285 +2042,48 @@ if (selected == "Inicio") {
                     onOpenMedia = { selectedMedia = it }
                 )
 "Estadísticas" -> NativeStatisticsTab(data) { selected = "Inicio" }
-                "Social" -> {
-                    Text("Encuentra amigos y comparte lo que estás viendo.", color = Muted)
-                    val myProfile = socialDashboard?.profile
-                    if (myProfile == null) {
-                        Text("Crea tu perfil para que tus amigos puedan encontrarte.", fontWeight = FontWeight.SemiBold)
-                        OutlinedTextField(profileUsername, { profileUsername = it.lowercase().filter { ch -> ch.isLetterOrDigit() || ch.code == 95 || ch.code == 46 }.take(20) },
-                            Modifier.fillMaxWidth(), label = { Text("@Nombre de usuario") }, singleLine = true)
-                        OutlinedTextField(profileName, { profileName = it.take(60) }, Modifier.fillMaxWidth(),
-                            label = { Text("Nombre (opcional)") }, singleLine = true)
-                        OutlinedTextField(profilePhoto, { profilePhoto = it.take(150000) }, Modifier.fillMaxWidth(),
-                            label = { Text("URL o foto de perfil (opcional)") }, singleLine = true)
-                        OutlinedButton(onClick = { profilePhotoLauncher.launch(arrayOf("image/*")) },
-                            enabled = !profilePhotoImportBusy, modifier = Modifier.fillMaxWidth()) {
-                            Text(if (profilePhotoImportBusy) "Procesando foto…" else "Elegir foto de la galería")
-                        }
-                        Button(onClick = { scope.launch {
-                            socialBusy = true
-                            try { social.saveProfile(profileUsername, profileName, profilePhoto.takeIf { it.isNotBlank() }); socialDashboard = social.load(); socialNotice = "Perfil creado." }
-                            catch (e: Exception) { socialNotice = e.message ?: "No se pudo guardar el perfil." }
-                            finally { socialBusy = false }
-                        } }, enabled = !socialBusy && profileUsername.length >= 3, modifier = Modifier.fillMaxWidth()) {
-                            Text(if (socialBusy) "Guardando…" else "Crear perfil")
-                        }
-                    } else {
-                        Text("${myProfile.optString("name").ifBlank { myProfile.optString("username") }} · @${myProfile.optString("username")}", fontWeight = FontWeight.SemiBold)
-                        TextButton(onClick = {
-                            profileUsername = myProfile.optString("username")
-                            profileName = myProfile.optString("name")
-                            profilePhoto = myProfile.optString("photo")
-                            editingProfile = !editingProfile
-                        }) { Text(if (editingProfile) "Cancelar edición" else "Editar perfil") }
-                        if (editingProfile) {
-                            OutlinedTextField(profileUsername, { profileUsername = it.lowercase().filter { ch -> ch.isLetterOrDigit() || ch.code == 95 || ch.code == 46 }.take(20) },
-                                Modifier.fillMaxWidth(), label = { Text("@Nombre de usuario") }, singleLine = true)
-                            OutlinedTextField(profileName, { profileName = it.take(60) }, Modifier.fillMaxWidth(),
-                                label = { Text("Nombre visible") }, singleLine = true)
-                            OutlinedTextField(profilePhoto, { profilePhoto = it.take(150000) }, Modifier.fillMaxWidth(),
-                                label = { Text("URL o foto de perfil") }, singleLine = true)
-                            OutlinedButton(onClick = { profilePhotoLauncher.launch(arrayOf("image/*")) },
-                                enabled = !profilePhotoImportBusy, modifier = Modifier.fillMaxWidth()) {
-                                Text(if (profilePhotoImportBusy) "Procesando foto…" else "Elegir foto de la galería")
-                            }
-                            Button(onClick = { scope.launch {
-                                socialBusy = true
-                                try { social.saveProfile(profileUsername, profileName, profilePhoto.ifBlank { null }); socialDashboard = social.load(); editingProfile = false; socialNotice = "Perfil actualizado." }
-                                catch (e: Exception) { socialNotice = e.message }
-                                finally { socialBusy = false }
-                            } }, enabled = !socialBusy && profileUsername.length >= 3) { Text("Guardar perfil") }
-                        }
-                    }
-                    OutlinedTextField(socialQuery, { socialQuery = it }, Modifier.fillMaxWidth(), label = { Text("Buscar por @usuario") }, singleLine = true)
-                    Button(onClick = { scope.launch {
-                        socialBusy = true
-                        try {
-                            val found = social.searchProfiles(socialQuery)
-                            socialResults = (0 until found.length()).mapNotNull { found.optJSONObject(it) }
-                        } catch (e: Exception) { catalogError = e.message }
-                        finally { socialBusy = false }
-                    } }, enabled = !socialBusy && socialQuery.trim().length >= 2, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (socialBusy) "Buscando…" else "Buscar personas")
-                    }
-                    socialResults.forEach { person ->
-                        Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(person.optString("name").ifBlank { person.optString("username") }, fontWeight = FontWeight.SemiBold)
-                                Text("@${person.optString("username")}", color = Muted, fontSize = 12.sp)
-                            }
-                            TextButton(onClick = { scope.launch {
-                                try { social.requestFriend(person.optString("user_id")); socialDashboard = social.load(); socialResults = emptyList() }
-                                catch (e: Exception) { catalogError = e.message }
-                            } }) { Text("Añadir") }
-                        }
-                    }
-                    if (socialBusy && socialDashboard == null) CircularProgressIndicator()
-                    val dashboard = socialDashboard
-                    if (socialNotice != null) Text(socialNotice!!, color = Muted, fontSize = 12.sp)
-                    if (dashboard != null) {
-                        fun socialPerson(id: String): org.json.JSONObject? =
-                            (0 until dashboard.people.length()).mapNotNull { dashboard.people.optJSONObject(it) }
-                                .firstOrNull { it.optString("user_id") == id }
-                        Text("Amigos", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        for (i in 0 until dashboard.friends.length()) {
-                            val friend = dashboard.friends.optJSONObject(i) ?: continue
-                            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(friend.optString("name").ifBlank { friend.optString("username") }, fontWeight = FontWeight.SemiBold)
-                                    Text("@${friend.optString("username")}", color = Muted, fontSize = 12.sp)
-                                }
-                                TextButton(onClick = { scope.launch {
-                                    try { social.removeFriend(friend.optString("user_id")); socialDashboard = social.load(); socialNotice = "Amistad eliminada." }
-                                    catch (e: Exception) { socialNotice = e.message }
-                                } }) { Text("Eliminar") }
-                                TextButton(onClick = { scope.launch {
-                                    try { social.block(friend.optString("user_id")); socialDashboard = social.load(); socialNotice = "Usuario bloqueado." }
-                                    catch (e: Exception) { socialNotice = e.message }
-                                } }) { Text("Bloquear") }
-                                TextButton(onClick = {
-                                    reportTarget = friend.optString("user_id") to friend.optString("username")
-                                    reportReason = ""
-                                }) { Text("Denunciar") }
-                            }
-                        }
-                        val blocked = (0 until dashboard.friendships.length()).mapNotNull { dashboard.friendships.optJSONObject(it) }
-                            .filter { it.optString("requester") == session.userId && it.optString("status") == "blocked" }
-                        if (blocked.isNotEmpty()) {
-                            Text("Usuarios bloqueados", fontWeight = FontWeight.Bold)
-                            blocked.forEach { entry ->
-                                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(10.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    val person = socialPerson(entry.optString("addressee"))
-                                    Text(person?.let { it.optString("name").ifBlank { it.optString("username") } }
-                                        ?.ifBlank { entry.optString("addressee") } ?: entry.optString("addressee"),
-                                        color = Muted, fontSize = 12.sp)
-                                    TextButton(onClick = { scope.launch {
-                                        try { social.unblock(entry.optString("addressee")); socialDashboard = social.load(); socialNotice = "Usuario desbloqueado." }
-                                        catch (e: Exception) { socialNotice = e.message }
-                                    } }) { Text("Desbloquear") }
-                                }
-                            }
-                        }
-                        val outgoing = (0 until dashboard.friendships.length()).mapNotNull { dashboard.friendships.optJSONObject(it) }
-                            .filter { it.optString("requester") == session.userId && it.optString("status") == "pending" }
-                        if (outgoing.isNotEmpty()) {
-                            Text("Solicitudes enviadas", fontWeight = FontWeight.Bold)
-                            outgoing.forEach { request ->
-                                val target = request.optString("addressee")
-                                val person = socialPerson(target)
-                                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(10.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Column(Modifier.weight(1f)) {
-                                        Text(person?.let { it.optString("name").ifBlank { it.optString("username") } }?.ifBlank { target } ?: target)
-                                        Text("@${person?.optString("username").orEmpty()} · Pendiente", color = Muted, fontSize = 12.sp)
-                                    }
-                                    TextButton(onClick = { scope.launch {
-                                        try { social.removeFriend(target); socialDashboard = social.load(); socialNotice = "Solicitud cancelada." }
-                                        catch (e: Exception) { socialNotice = e.message }
-                                    } }) { Text("Cancelar") }
-                                }
-                            }
-                        }
-                        val incoming = (0 until dashboard.friendships.length()).mapNotNull { dashboard.friendships.optJSONObject(it) }
-                            .filter { it.optString("addressee") == session.userId && it.optString("status") == "pending" }
-                        if (incoming.isNotEmpty()) {
-                            Text("Solicitudes recibidas", fontWeight = FontWeight.Bold)
-                            incoming.forEach { request ->
-                                val requester = request.optString("requester")
-                                val person = socialPerson(requester)
-                                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(person?.let { it.optString("name").ifBlank { it.optString("username") } }?.ifBlank { "Solicitud pendiente" } ?: "Solicitud pendiente", color = Muted)
-                                    TextButton(onClick = { scope.launch {
-                                        try { social.acceptFriend(requester); socialDashboard = social.load() }
-                                        catch (e: Exception) { catalogError = e.message }
-                                    } }) { Text("Aceptar") }
-                                    TextButton(onClick = { scope.launch {
-                                        try { social.removeFriend(requester); socialDashboard = social.load(); socialNotice = "Solicitud rechazada." }
-                                        catch (e: Exception) { catalogError = e.message }
-                                    } }) { Text("Rechazar") }
-                                }
-                            }
-                        }
-                        Text("Actividad de tus amigos", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        for (i in 0 until dashboard.friends.length()) {
-                            val friend = dashboard.friends.optJSONObject(i) ?: continue
-                            val friendData = friend.optJSONObject("data") ?: org.json.JSONObject()
-                            val activity = friendData.optJSONArray("activity") ?: org.json.JSONArray()
-                            for (j in 0 until minOf(activity.length(), 5)) {
-                                val event = activity.optJSONObject(j) ?: continue
-                                val media = friendData.optJSONObject("items")?.optJSONObject(event.optString("k"))
-                                if (media == null) continue
-                                val verb = when (event.optString("verb")) {
-                                    "watched" -> "ha visto"
-                                    "rated" -> "ha valorado"
-                                    "ep" -> "ha visto un episodio"
-                                    "fav" -> "ha marcado como favorita"
-                                    "added" -> "ha añadido a pendientes"
-                                    else -> "ha actualizado"
-                                }
-                                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    AsyncImage(media.optString("poster").takeIf { it.isNotBlank() }, null, Modifier.width(38.dp).height(54.dp), contentScale = ContentScale.Crop)
-                                    Spacer(Modifier.width(10.dp))
-                                    Column(Modifier.weight(1f)) {
-                                        Text(media.optString("title"), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                        Text(friend.optString("username") + " " + verb, color = Muted, fontSize = 11.sp)
-                                    }
-                                    TextButton(onClick = {
-                                        openActivityThread(friend.optString("user_id"), event.optString("k"), media.optString("title"))
-                                    }) { Text("Conversación") }
-                                }
-                            }
-                        }
-                        Text("Recomendaciones", fontWeight = FontWeight.Bold)
-                        for (i in 0 until dashboard.recommendations.length()) {
-                            val rec = dashboard.recommendations.optJSONObject(i) ?: continue
-                            val item = rec.optJSONObject("item")
-                            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(12.dp)) {
-                                Text(item?.optString("title").orEmpty().ifBlank { "Título recomendado" }, fontWeight = FontWeight.SemiBold)
-                                if (rec.optString("note").isNotBlank()) Text(rec.optString("note"), color = Muted, fontSize = 12.sp)
-                            }
-                        }
-                    }
-                }
-                "Ajustes" -> {
-                    Text(session.email ?: "Cuenta conectada", color = Muted)
-                    Button(onClick = onRefresh, enabled = !syncing, modifier = Modifier.fillMaxWidth()) { Text("Sincronizar biblioteca") }
-                    OutlinedButton(onClick = { exportLauncher.launch("reelog-copia.json") }, modifier = Modifier.fillMaxWidth()) { Text("Exportar copia de seguridad") }
-                    OutlinedButton(onClick = { importLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "application/json", "text/plain", "*/*")) }, modifier = Modifier.fillMaxWidth()) { Text("Importar biblioteca (CSV / JSON)") }
-                    Text("Importa exportaciones CSV o JSON de Letterboxd, IMDb, Trakt y formatos compatibles. También admite copias de Reelog. La importación se combina con tu biblioteca actual; no borra tus datos.",
-                        color = Muted, lineHeight = 21.sp)
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Escudo anti-spoilers", fontWeight = FontWeight.SemiBold)
-                            Text("Oculta los nombres de episodios que todavía no has visto.",
-                                color = Muted, fontSize = 12.sp)
-                        }
-                        Switch(
-                            checked = data.optJSONObject("prefs")?.optBoolean("spoil", false) == true,
-                            onCheckedChange = { onSetPreference("spoil", it) }
-                        )
-                    }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Valorar episodios", fontWeight = FontWeight.SemiBold)
-                            Text("Pregunta por una reacción y el personaje MVP al marcar un episodio como visto.",
-                                color = Muted, fontSize = 12.sp)
-                        }
-                        Switch(
-                            checked = data.optJSONObject("prefs")?.optBoolean("epPoll", true) == true,
-                            onCheckedChange = { onSetPreference("epPoll", it) }
-                        )
-                    }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Avisos de novedades", fontWeight = FontWeight.SemiBold)
-                            Text("Episodios nuevos, temporadas y estrenos.", color = Muted, fontSize = 12.sp)
-                        }
-                        Switch(checked = notificationsEnabled, onCheckedChange = { enabled ->
-                            notificationsEnabled = enabled
-                            val keys = LinkedHashSet<String>()
-                            listOf("watchlist", "watched", "favorites").forEach { field ->
-                                val arr = data.optJSONArray(field) ?: org.json.JSONArray()
-                                for (i in 0 until arr.length()) keys.add(arr.optString(i))
-                            }
-                            (data.optJSONObject("eps")?.keys()?.asSequence()?.toList() ?: emptyList()).forEach { keys.add(it) }
-                            val items = org.json.JSONArray()
-                            val pending = data.optJSONArray("watchlist") ?: org.json.JSONArray()
-                            val pendingKeys = (0 until pending.length()).map { pending.optString(it) }.toSet()
-                            keys.filter { it.matches(Regex("[mt]\\d+")) }.take(60).forEach { key ->
-                                val item = data.optJSONObject("items")?.optJSONObject(key)
-                                items.put(org.json.JSONObject().put("k", key).put("t", item?.optString("title").orEmpty())
-                                    .put("w", if (key in pendingKeys) 1 else 0))
-                            }
-                            Notifier.prefs(context).edit().putBoolean("enabled", enabled)
-                                .putString("follow", org.json.JSONObject().put("key", TmdbRepository.API_KEY).put("items", items).toString()).apply()
-                            Notifier.channel(context)
-                            Notifier.schedule(context)
-                            if (enabled && Build.VERSION.SDK_INT >= 33 && !Notifier.permitted(context))
-                                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        })
-                    }
-                    if (notificationsEnabled) OutlinedButton(onClick = { Notifier.test(context) }, modifier = Modifier.fillMaxWidth()) { Text("Enviar notificación de prueba") }
-                    if (BuildConfig.SELF_UPDATE) {
-                        Text("Actualizaciones", fontWeight = FontWeight.SemiBold)
-                        val state = updateState?.optString("state").orEmpty()
-                        Text(when (state) {
-                            "checking" -> "Buscando una versión nueva…"
-                            "downloading" -> "Descargando actualización · ${updateState?.optInt("progress") ?: 0}%"
-                            "ready" -> "Actualización lista para instalar."
-                            "installing" -> "Abriendo el instalador de Android…"
-                            "error" -> updateState?.optString("error").orEmpty()
-                            else -> "Versión ${updateState?.optLong("current") ?: BuildConfig.VERSION_CODE}"
-                        }, color = Muted, fontSize = 12.sp)
-                        Button(onClick = onCheckUpdate, enabled = state != "checking" && state != "downloading" && state != "installing", modifier = Modifier.fillMaxWidth()) { Text("Buscar actualizaciones") }
-                        if (state == "ready") OutlinedButton(onClick = onInstallUpdate, modifier = Modifier.fillMaxWidth()) { Text("Instalar actualización") }
-                    }
-                    OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Cerrar sesión") }
-                }
-                else -> Text("Esta sección está pendiente de migración nativa. Tu cuenta y biblioteca siguen conectadas.",
+                "Social" -> NativeSocialTab(
+                    session = session,
+                    social = social,
+                    socialDashboard = socialDashboard,
+                    onDashboardChange = { socialDashboard = it },
+                    profileUsername = profileUsername,
+                    onProfileUsernameChange = { profileUsername = it },
+                    profileName = profileName,
+                    onProfileNameChange = { profileName = it },
+                    profilePhoto = profilePhoto,
+                    onProfilePhotoChange = { profilePhoto = it },
+                    editingProfile = editingProfile,
+                    onEditingProfileChange = { editingProfile = it },
+                    profilePhotoImportBusy = profilePhotoImportBusy,
+                    onPickProfilePhoto = { profilePhotoLauncher.launch(arrayOf("image/*")) },
+                    socialBusy = socialBusy,
+                    onSocialBusyChange = { socialBusy = it },
+                    socialQuery = socialQuery,
+                    onSocialQueryChange = { socialQuery = it },
+                    socialResults = socialResults,
+                    onSocialResultsChange = { socialResults = it },
+                    socialNotice = socialNotice,
+                    onSocialNotice = { socialNotice = it },
+                    onSocialError = { catalogError = it },
+                    onOpenActivityThread = openActivityThread,
+                    onReportUser = { userId, username -> reportTarget = userId to username; reportReason = "" }
+                )"Ajustes" -> NativeSettingsTab(
+                    session = session,
+                    data = data,
+                    syncing = syncing,
+                    notificationsEnabled = notificationsEnabled,
+                    onNotificationsEnabledChange = onNotificationsEnabledChange,
+                    updateState = updateState,
+                    onRefresh = onRefresh,
+                    onExportCopy = onExportCopy,
+                    onImportFile = onImportFile,
+                    onSetPreference = onSetPreference,
+                    onRequestNotificationPermission = onRequestNotificationPermission,
+                    onCheckUpdate = onCheckUpdate,
+                    onInstallUpdate = onInstallUpdate,
+                    onSignOut = onSignOut
+                )else -> Text("Esta sección está pendiente de migración nativa. Tu cuenta y biblioteca siguen conectadas.",
                     color = Muted, lineHeight = 22.sp)
             }
             if (message != null) Text(message, color = Muted, fontSize = 12.sp)
