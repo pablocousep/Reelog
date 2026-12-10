@@ -2131,6 +2131,7 @@ private fun NativeMainScreen(
         } catch (e: Exception) { catalogError = e.message ?: "No se pudo exportar el diario." }
     }
     var selected by remember { mutableStateOf(if (initialSearch) "Explorar" else "Inicio") }
+    var showMoreMenu by remember { mutableStateOf(false) }
     var calendarMonth by remember { mutableStateOf(java.time.YearMonth.now()) }
     var selectedCalendarDay by remember { mutableStateOf<String?>(null) }
     var calendarMode by remember { mutableStateOf("Diario") }
@@ -2374,12 +2375,12 @@ private fun NativeMainScreen(
         }
     }
     LaunchedEffect(selected, calendarMode, data.toString()) {
-        if (selected == "Calendario" && calendarMode != "Diario") {
+        if ((selected == "Calendario" && calendarMode != "Diario") || selected == "Películas") {
             calendarEventsBusy = true
             calendarEventsError = null
             try {
                 val today = java.time.LocalDate.now().toString()
-                if (calendarMode == "Películas") {
+                if (selected == "Películas" || calendarMode == "Películas") {
                     val watchlist = data.optJSONArray("watchlist") ?: org.json.JSONArray()
                     val ownPendingKeys = (0 until watchlist.length()).map { watchlist.optString(it) }
                         .filter { it.startsWith("m") }.take(20).toSet()
@@ -2515,10 +2516,21 @@ private fun NativeMainScreen(
     }
     Scaffold(containerColor = Bg, bottomBar = {
         NavigationBar(containerColor = Panel) {
-            listOf("Inicio", "Explorar", "Biblioteca", "Series", "Calendario", "Social", "Ajustes").forEach { tab ->
+            listOf("Inicio", "Series", "Películas", "Actividad", "Biblioteca").forEach { tab ->
                 NavigationBarItem(selected == tab, { selected = tab },
-                    icon = { Text(when(tab) { "Inicio" -> "⌂"; "Explorar" -> "⌕"; "Biblioteca" -> "▤"; "Series" -> "▣"; "Calendario" -> "▦"; "Social" -> "♧"; else -> "⚙" }, fontSize = 20.sp) },
-                    label = { Text(tab) })
+                    icon = { Text(when(tab) { "Inicio" -> "⌂"; "Series" -> "▣"; "Películas" -> "▤"; "Actividad" -> "◷"; else -> "▥" }, fontSize = 20.sp) },
+                    label = { Text(tab, maxLines = 1) })
+            }
+            Box {
+                NavigationBarItem(selected in setOf("Explorar", "Calendario", "Social", "Ajustes"),
+                    { showMoreMenu = true },
+                    icon = { Text("•••", fontSize = 18.sp) },
+                    label = { Text("Más") })
+                DropdownMenu(expanded = showMoreMenu, onDismissRequest = { showMoreMenu = false }) {
+                    listOf("Explorar", "Calendario", "Social", "Ajustes").forEach { tab ->
+                        DropdownMenuItem(text = { Text(tab) }, onClick = { selected = tab; showMoreMenu = false })
+                    }
+                }
             }
         }
     }) { padding ->
@@ -2749,7 +2761,18 @@ if (selected == "Inicio") {
                         )
                     }
                 }
-"Biblioteca" -> NativeLibraryTab(
+"Películas" -> NativeMoviesTab(
+                    data = data,
+                    upcoming = calendarMovieEvents,
+                    upcomingBusy = calendarEventsBusy,
+                    upcomingError = calendarEventsError,
+                    onOpenKey = { key -> scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } } }
+                )
+                "Actividad" -> NativeActivityTab(
+                    data = data,
+                    onOpenKey = { key -> scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } } }
+                )
+                "Biblioteca" -> NativeLibraryTab(
                     data = data,
                     counts = counts,
                     onShowListDialog = { showListDialog = true },
