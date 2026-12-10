@@ -36,6 +36,7 @@ import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import io.github.pablocousep.reelog.data.LibraryStore
 import io.github.pablocousep.reelog.data.LibraryAnalytics
+import io.github.pablocousep.reelog.data.WatchProvider
 import io.github.pablocousep.reelog.data.SupabaseClient
 import io.github.pablocousep.reelog.data.TmdbRepository
 import io.github.pablocousep.reelog.data.MediaTitle
@@ -417,7 +418,7 @@ private fun NativeMainScreen(
     var catalogSort by remember { mutableStateOf("Popularidad") }
     var catalogYear by remember { mutableStateOf("") }
     var catalogMinRating by remember { mutableFloatStateOf(0f) }
-    var catalogProviders by remember { mutableStateOf<List<TmdbRepository.WatchProvider>>(emptyList()) }
+    var catalogProviders by remember { mutableStateOf<List<WatchProvider>>(emptyList()) }
     var catalogProviderId by remember { mutableStateOf<Int?>(null) }
     var selectedMedia by remember { mutableStateOf<MediaTitle?>(null) }
     var selectedSeason by remember { mutableIntStateOf(1) }
