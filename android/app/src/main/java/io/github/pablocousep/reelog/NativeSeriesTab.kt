@@ -302,7 +302,7 @@ internal fun NativeSeriesTab(
                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
                 }
             }
-            )
+        }
         }
     }
 }
