@@ -23,6 +23,41 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         return "$uid:$key"
     }
 
+    /**
+     * Preserve the pre-login library when a user signs in for the first time on this
+     * device. Account values win duplicate-key conflicts; guest-only entries are added.
+     * The guest cache is retained until a cloud sync succeeds, making retries idempotent.
+     */
+    private fun adoptGuestLibrary(uid: String) = synchronized(localLock) {
+        val guestLibrary = runCatching {
+            JSONObject(prefs.getString("signed_out:library", "{}") ?: "{}")
+        }.getOrDefault(JSONObject())
+        val accountKey = "$uid:library"
+        val accountLibrary = runCatching {
+            JSONObject(prefs.getString(accountKey, "{}") ?: "{}")
+        }.getOrDefault(JSONObject())
+        val editor = prefs.edit()
+        if (guestLibrary.length() > 0) {
+            val merged = LibraryMergeEngine.mergeGuestIntoAccount(guestLibrary, accountLibrary)
+            editor.putString(accountKey, merged.toString())
+                .putBoolean("$uid:dirty", true)
+        }
+        val guestCheckIn = prefs.getString("signed_out:active_checkin", null)
+        if (guestCheckIn != null && !prefs.contains("$uid:active_checkin")) {
+            editor.putString("$uid:active_checkin", guestCheckIn)
+        }
+        editor.apply()
+    }
+
+    private fun clearGuestLibraryCache() = synchronized(localLock) {
+        prefs.edit()
+            .remove("signed_out:library")
+            .remove("signed_out:dirty")
+            .remove("signed_out:synced_library")
+            .remove("signed_out:active_checkin")
+            .apply()
+    }
+
     data class Snapshot(
         val watchlist: JSONArray,
         val watched: JSONArray,
@@ -77,6 +112,8 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
 
     suspend fun sync(): JSONObject = withContext(Dispatchers.IO) {
         syncMutex.withLock {
+            val accountId = supabase.session()?.userId ?: error("Inicia sesión para continuar.")
+            adoptGuestLibrary(accountId)
             var lastConflict: Exception? = null
             for (attempt in 0 until LibrarySyncRetryPolicy.MAX_ATTEMPTS) {
                 // Reload the cloud snapshot after every revision conflict. The original
@@ -122,6 +159,7 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
                             .putString(scoped("synced_library"), merged.toString()).apply()
                     }
                 }
+                clearGuestLibraryCache()
                 return@withLock merged
             }
             throw lastConflict ?: IllegalStateException("No se pudo sincronizar la biblioteca tras varios intentos.")
