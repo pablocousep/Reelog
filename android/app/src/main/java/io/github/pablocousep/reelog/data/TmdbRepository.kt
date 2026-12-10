@@ -40,11 +40,11 @@ class TmdbRepository {
     suspend fun upcomingSeries(
         fromDate: String = java.time.LocalDate.now().toString(),
         page: Int = 1,
-        toDate: String = java.time.LocalDate.parse(fromDate).plusDays(150).toString()
+        toDate: String? = null
     ): List<MediaTitle> {
         val start = try { java.time.LocalDate.parse(fromDate) }
             catch (_: Exception) { error("Fecha inicial del calendario no válida.") }
-        val end = try { java.time.LocalDate.parse(toDate) }
+        val end = try { toDate?.let { java.time.LocalDate.parse(it) } ?: start.plusDays(150) }
             catch (_: Exception) { error("Fecha final del calendario no válida.") }
         require(!end.isBefore(start)) { "El intervalo del calendario no es válido." }
         return list("discover/tv", mapOf(
@@ -54,6 +54,12 @@ class TmdbRepository {
             "include_null_first_air_dates" to "false"
         ), page)
     }
+    /** Fetches the lightweight series metadata needed for progress and next-episode summaries. */
+    suspend fun seriesDetails(mediaKey: String): JSONObject = withContext(Dispatchers.IO) {
+        require(mediaKey.matches(Regex("t\\d+"))) { "Serie no válida." }
+        get("tv/${mediaKey.drop(1)}", emptyMap())
+    }
+
     suspend fun search(query: String, page: Int = 1): List<MediaTitle> {
         if (query.isBlank()) return emptyList()
         return list("search/multi", mapOf("query" to query, "include_adult" to "false"), page)
