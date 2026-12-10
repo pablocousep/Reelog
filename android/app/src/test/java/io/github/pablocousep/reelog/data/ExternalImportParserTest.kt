@@ -1,6 +1,7 @@
 package io.github.pablocousep.reelog.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
@@ -85,6 +86,19 @@ class ExternalImportParserTest {
         assertEquals(70523, row.tmdbId)
         assertEquals("tv", row.type)
         assertEquals("2024-02-03", row.date)
+    }
+
+    @Test fun parsesQuotedCsvFieldsContainingCommas() {
+        val csv = "Date,Name,Year,Letterboxd URI\\n2024-01-02,\\"Arrival, Redux\\",2016,https://letterboxd.com/film/arrival/"
+        val row = ExternalImportParser.parse("diary.csv", csv).single()
+        assertEquals("Arrival, Redux", row.title)
+    }
+
+    @Test fun rejectsCsvWithUnclosedQuotedField() {
+        val csv = "Date,Name,Year,Letterboxd URI\\n2024-01-02,\\"Arrival,2016,https://letterboxd.com/film/arrival/"
+        assertThrows(IllegalArgumentException::class.java) {
+            ExternalImportParser.parse("diary.csv", csv)
+        }
     }
 
     @Test fun rejectsImpossibleIsoDatesFromImports() {
