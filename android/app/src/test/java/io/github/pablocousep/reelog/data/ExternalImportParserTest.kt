@@ -187,11 +187,12 @@ class ExternalImportParserTest {
         val json = """{
           "movies": [{"status":"completed","last_watched_at":"2024-06-05T12:00:00Z",
             "user_rating":8,"movie":{"title":"Arrival","year":2016,"ids":{"tmdb":329865}}}],
-          "shows": [{"status":"watching","show":{"title":"Dark","year":2017,"ids":{"tmdb":70523}}}],
+          "shows": [{"status":"watching","last_watched_at":"2024-03-01T10:00:00Z",
+            "show":{"title":"Dark","year":2017,"ids":{"tmdb":70523}}}],
           "anime": [
             {"status":"plantowatch","show":{"title":"Cowboy Bebop","year":1998,"ids":{"tmdb":30991}}},
             {"status":"completed","anime_type":"movie","last_watched_at":"2024-07-12T10:00:00Z",
-              "user_rating":9,"movie":{"title":"Perfect Blue","year":1997,"ids":{"tmdb":10494}}}
+              "user_rating":9,"show":{"title":"Perfect Blue","year":1997,"ids":{"tmdb":10494}}}
           ]
         }"""
         val rows = ExternalImportParser.parse("SimklBackup.json", json)

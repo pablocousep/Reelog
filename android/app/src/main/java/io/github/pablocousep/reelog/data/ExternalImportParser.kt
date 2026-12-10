@@ -168,8 +168,8 @@ object ExternalImportParser {
                 status.contains("watchlist") || status.contains("pending") || status.contains("plan to watch") || status.contains("pendiente")
             val typeText = get(values, typeIndex).lowercase(Locale.ROOT)
             val type = when {
-                typeText.contains("series") || typeText.contains("tv") || typeText.contains("show") || typeText.contains("anime") -> "tv"
                 typeText.contains("movie") || typeText.contains("film") -> "movie"
+                typeText.contains("series") || typeText.contains("tv") || typeText.contains("show") || typeText.contains("anime") -> "tv"
                 seasonIndex >= 0 || episodeIndex >= 0 || headers.any { it.startsWith("tv_show") || it == "series_name" } -> "tv"
                 else -> if (fileName.contains("series") || fileName.contains("show")) "tv" else "movie"
             }
