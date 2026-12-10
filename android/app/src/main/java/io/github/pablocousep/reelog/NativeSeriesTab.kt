@@ -91,7 +91,7 @@ internal fun NativeSeriesTab(
                             seasons.optJSONObject(it)?.optInt("episode_count")?.coerceAtLeast(0) ?: 0
                         }
                         val last = details.optJSONObject("last_episode_to_air")
-                        val lastSeason = last?.optInt("season_number")?.takeIf { it > 0 }
+                        val lastSeason = last?.optInt("season_number")?.takeIf { it >= 0 }
                         val lastEpisode = last?.optInt("episode_number")?.takeIf { it > 0 }
                         val aired = if (lastSeason != null && lastEpisode != null) {
                             (0 until seasons.length()).sumOf { index ->
