@@ -3,9 +3,8 @@ package io.github.pablocousep.reelog.data
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Supabase-backed social operations using the same RLS-protected schema as Reelog web. */
 internal object SocialIdentifiers {
-    private val userIdPattern = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$")
+    private val userIdPattern = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 
     fun requireUserId(value: String) {
         require(userIdPattern.matches(value)) { "Identificador de usuario no válido." }
@@ -106,11 +105,13 @@ class SocialRepository(private val supabase: SupabaseClient) {
     }
 
     suspend fun sendRecommendation(targets: Collection<String>, key: String, item: JSONObject, note: String = "") {
-        ensureSession()
+        require(key.matches(Regex("[mt]\\d+"))) { "Título no válido." }
         require(targets.isNotEmpty()) { "Selecciona al menos un amigo." }
+        targets.distinct().forEach(SocialIdentifiers::requireUserId)
+        ensureSession()
+        val currentUserId = userId()
         targets.distinct().forEach { target ->
-            SocialIdentifiers.requireUserId(target)
-            require(target != userId()) { "No puedes recomendar títulos a tu propia cuenta." }
+            require(target != currentUserId) { "No puedes recomendar títulos a tu propia cuenta." }
             supabase.request("/rest/v1/recommendations", "POST",
                 JSONObject().put("recipient", target).put("k", key)
                     .put("item", item).put("note", note.trim().take(280)), prefer = "return=minimal")
@@ -165,7 +166,7 @@ class SocialRepository(private val supabase: SupabaseClient) {
         ensureSession()
         val clean = body.trim()
         require(clean.isNotEmpty() && clean.length <= 1000) { "El comentario debe tener entre 1 y 1.000 caracteres." }
-        if (parentId != null) require(parentId.matches(Regex("[0-9a-fA-F-]{36}"))) { "Respuesta no válida." }
+        if (parentId != null) SocialIdentifiers.requireUserId(parentId)
         val payload = JSONObject().put("activity_owner", owner).put("item_key", key).put("body", clean)
         if (parentId != null) payload.put("parent_id", parentId)
         supabase.request("/rest/v1/activity_comments", "POST", payload, prefer = "return=minimal")
