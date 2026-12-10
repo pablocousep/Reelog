@@ -102,7 +102,7 @@ class ExternalImportParserTest {
     }
 
     @Test fun parsesSeriesGuideStyleEpisodeExport() {
-        val csv = "Show Title,Season Number,Episode Number,Status,Watched Date\\nSeverance,1,4,watched,2024-02-01"
+        val csv = "Show Title,Season Number,Episode Number,Status,Watched Date\nSeverance,1,4,watched,2024-02-01"
         val row = ExternalImportParser.parse("seriesguide.csv", csv).single()
         assertEquals("Severance", row.title)
         assertEquals("tv", row.type)
@@ -113,7 +113,7 @@ class ExternalImportParserTest {
     }
 
     @Test fun parsesMoviebaseStyleExplicitWatchlistRows() {
-        val csv = "Title,Year,Type,Status,TMDB ID\\nArrival,2016,Movie,watchlist,329865"
+        val csv = "Title,Year,Type,Status,TMDB ID\nArrival,2016,Movie,watchlist,329865"
         val row = ExternalImportParser.parse("moviebase.csv", csv).single()
         assertEquals("Arrival", row.title)
         assertEquals(329865, row.tmdbId)
