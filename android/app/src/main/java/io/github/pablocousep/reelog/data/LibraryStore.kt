@@ -148,16 +148,15 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
                         JSONObject(prefs.getString(scoped("library"), "{}") ?: "{}")
                     } catch (_: Exception) { JSONObject() }
                     val changedDuringSync = currentLocal.toString() != localBeforeSync.toString()
-                    if (!changedDuringSync) {
-                        prefs.edit().putString(scoped("library"), merged.toString())
-                            .putBoolean(scoped("dirty"), false)
-                            .putString(scoped("synced_library"), merged.toString()).apply()
-                    } else {
-                        // Keep edits made while the network request was in flight. The merged
-                        // cloud snapshot becomes the next three-way merge base.
-                        prefs.edit().putBoolean(scoped("dirty"), true)
-                            .putString(scoped("synced_library"), merged.toString()).apply()
-                    }
+                    // Rebase edits made while the request was in flight on top of the
+                    // snapshot that was just saved. Otherwise the next sync would mistake
+                    // cloud-only keys in that snapshot for local deletions.
+                    val localAfterSync = if (changedDuringSync) {
+                        LibraryMergeEngine.merge(currentLocal, merged, localBeforeSync)
+                    } else merged
+                    prefs.edit().putString(scoped("library"), localAfterSync.toString())
+                        .putBoolean(scoped("dirty"), changedDuringSync)
+                        .putString(scoped("synced_library"), merged.toString()).apply()
                 }
                 clearGuestLibraryCache()
                 return@withLock merged

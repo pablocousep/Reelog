@@ -195,4 +195,29 @@ class LibraryMergeEngineTest {
         assertEquals(listOf(40L, 30L, 20L, 10L),
             (0 until rows.length()).map { rows.optJSONObject(it)!!.optLong("t") })
     }
+
+    @Test fun rebasesEditsMadeDuringSyncWithoutDroppingCloudOnlyChanges() {
+        val localBeforeSync = JSONObject()
+            .put("watchlist", JSONArray(listOf("m1")))
+            .put("ratings", JSONObject().put("m1", 3))
+            .put("prefs", JSONObject().put("spoil", false))
+        val localChangedDuringSync = JSONObject()
+            .put("watchlist", JSONArray(listOf("m1", "m2")))
+            .put("ratings", JSONObject().put("m1", 5))
+            .put("prefs", JSONObject().put("spoil", true))
+        val cloudSnapshotJustSaved = JSONObject()
+            .put("watchlist", JSONArray(listOf("m1", "m3")))
+            .put("ratings", JSONObject().put("m1", 3).put("t9", 4))
+            .put("prefs", JSONObject().put("spoil", false).put("epPoll", false))
+
+        val rebased = LibraryMergeEngine.merge(
+            localChangedDuringSync, cloudSnapshotJustSaved, localBeforeSync
+        )
+
+        assertEquals(setOf("m1", "m2", "m3"), ids(rebased.optJSONArray("watchlist")))
+        assertEquals(5, rebased.optJSONObject("ratings")?.optInt("m1"))
+        assertEquals(4, rebased.optJSONObject("ratings")?.optInt("t9"))
+        assertEquals(true, rebased.optJSONObject("prefs")?.optBoolean("spoil"))
+        assertEquals(false, rebased.optJSONObject("prefs")?.optBoolean("epPoll"))
+    }
 }
