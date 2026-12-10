@@ -6,6 +6,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Cliente REST mínimo de Supabase. La clave publishable es pública; RLS sigue siendo
@@ -19,6 +21,7 @@ class SupabaseClient(context: Context) {
     }
 
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val refreshMutex = Mutex()
 
     data class Session(
         val accessToken: String,
@@ -73,21 +76,25 @@ class SupabaseClient(context: Context) {
     }
 
     suspend fun refreshIfNeeded(): Session? = withContext(Dispatchers.IO) {
-        val current = session() ?: return@withContext null
-        if (current.expiresAt - 60 > System.currentTimeMillis() / 1000) return@withContext current
-        try {
-            saveSession(request("/auth/v1/token?grant_type=refresh_token", "POST",
-                JSONObject().put("refresh_token", current.refreshToken), authenticated = false))
-        } catch (e: Exception) {
-            // A temporary network/server failure must not erase a valid local session.
-            // Only discard credentials when Supabase explicitly rejects the refresh token.
-            val reason = e.message.orEmpty().lowercase()
-            if (reason.contains("invalid refresh token") ||
-                reason.contains("refresh_token_not_found") ||
-                reason.contains("refresh token not found")) {
-                signOut()
+        // Supabase rotates refresh tokens. Serialize refreshes and re-read the session
+        // after acquiring the lock so concurrent requests cannot reuse an old token.
+        refreshMutex.withLock {
+            val current = session() ?: return@withLock null
+            if (current.expiresAt - 60 > System.currentTimeMillis() / 1000) return@withLock current
+            try {
+                saveSession(request("/auth/v1/token?grant_type=refresh_token", "POST",
+                    JSONObject().put("refresh_token", current.refreshToken), authenticated = false))
+            } catch (e: Exception) {
+                // A temporary network/server failure must not erase a valid local session.
+                // Only discard credentials when Supabase explicitly rejects the refresh token.
+                val reason = e.message.orEmpty().lowercase()
+                if (reason.contains("invalid refresh token") ||
+                    reason.contains("refresh_token_not_found") ||
+                    reason.contains("refresh token not found")) {
+                    signOut()
+                }
+                throw e
             }
-            throw e
         }
     }
 
