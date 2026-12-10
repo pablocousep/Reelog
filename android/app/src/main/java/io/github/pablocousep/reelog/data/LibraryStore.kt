@@ -91,7 +91,7 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
     fun rememberMetadata(mediaKey: String, details: JSONObject) {
         val data = local()
         val enriched = LibraryMetadataEnricher.enrich(data, mediaKey, details) ?: return
-        saveLocal(enriched)
+        if (enriched.toString() != data.toString()) saveLocal(enriched)
     }
 
     /** Device-local playback timer, scoped per authenticated user and not synced to cloud. */
