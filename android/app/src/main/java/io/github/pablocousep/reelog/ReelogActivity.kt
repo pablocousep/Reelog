@@ -420,15 +420,22 @@ private fun NativeMainScreen(
     var socialNotice by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(selected, query) {
         if (selected == "Inicio" || selected == "Explorar" || selected == "Series") {
-            catalogBusy = true; catalogError = null
+            // Debounce search input so typing quickly does not fire one TMDB request per character.
+            if (selected == "Explorar" && query.isNotBlank()) kotlinx.coroutines.delay(350)
+            catalogBusy = true
+            catalogError = null
             try {
                 titles = when {
                     selected == "Series" -> catalog.popularSeries()
-                    selected == "Explorar" && query.isNotBlank() -> catalog.search(query)
+                    selected == "Explorar" && query.isNotBlank() -> catalog.search(query.trim())
                     else -> catalog.trending()
                 }
-            } catch (e: Exception) { catalogError = e.message ?: "No se pudo cargar el catálogo." }
-            finally { catalogBusy = false }
+            } catch (e: Exception) {
+                if (e !is kotlinx.coroutines.CancellationException)
+                    catalogError = e.message ?: "No se pudo cargar el catálogo."
+            } finally {
+                catalogBusy = false
+            }
         }
     }
     LaunchedEffect(initialSearch) { if (initialSearch) selected = "Explorar" }
