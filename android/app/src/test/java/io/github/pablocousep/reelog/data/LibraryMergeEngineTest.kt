@@ -1,0 +1,114 @@
+package io.github.pablocousep.reelog.data
+
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LibraryMergeEngineTest {
+    private fun ids(array: JSONArray?): Set<String> =
+        if (array == null) emptySet() else (0 until array.length()).map { array.optString(it) }.toSet()
+
+    private fun objects(array: JSONArray?): Map<String, JSONObject> {
+        if (array == null) return emptyMap()
+        return (0 until array.length()).mapNotNull { array.optJSONObject(it) }
+            .associateBy { it.optString("id") }
+    }
+
+    @Test fun mergesSetAdditionsAndRemovalsWithCloudOnlyChanges() {
+        val base = JSONObject()
+            .put("watchlist", JSONArray(listOf("m1")))
+            .put("watched", JSONArray(listOf("m2")))
+            .put("favorites", JSONArray())
+        val local = JSONObject()
+            .put("watchlist", JSONArray())
+            .put("watched", JSONArray(listOf("m2", "m1")))
+            .put("favorites", JSONArray(listOf("t9")))
+        val cloud = JSONObject()
+            .put("watchlist", JSONArray(listOf("m1", "m3")))
+            .put("watched", JSONArray(listOf("m2")))
+            .put("favorites", JSONArray(listOf("t8")))
+
+        val merged = LibraryMergeEngine.merge(local, cloud, base)
+
+        assertEquals(setOf("m3"), ids(merged.optJSONArray("watchlist")))
+        assertEquals(setOf("m1", "m2"), ids(merged.optJSONArray("watched")))
+        assertEquals(setOf("t8", "t9"), ids(merged.optJSONArray("favorites")))
+    }
+
+    @Test fun localWinsSameKeyConflictsButCloudOnlyMapChangesSurvive() {
+        val base = JSONObject().put("ratings",
+            JSONObject().put("m1", 3).put("m2", 4))
+        val local = JSONObject().put("ratings", JSONObject().put("m1", 5))
+        val cloud = JSONObject().put("ratings",
+            JSONObject().put("m1", 2).put("m2", 4).put("t3", 4))
+
+        val merged = LibraryMergeEngine.merge(local, cloud, base)
+        val ratings = merged.optJSONObject("ratings")!!
+
+        assertEquals(5, ratings.optInt("m1"))
+        assertFalse(ratings.has("m2"))
+        assertEquals(4, ratings.optInt("t3"))
+    }
+
+    @Test fun mergesDiaryAndCustomListsByIdIncludingDeletes() {
+        val baseDiary = JSONArray()
+            .put(JSONObject().put("id", "v1").put("k", "m1").put("note", "base"))
+            .put(JSONObject().put("id", "v-delete").put("k", "m2").put("note", "old"))
+        val localDiary = JSONArray()
+            .put(JSONObject().put("id", "v1").put("k", "m1").put("note", "local edit"))
+            .put(JSONObject().put("id", "v2").put("k", "m1").put("note", "local new"))
+        val cloudDiary = JSONArray()
+            .put(JSONObject().put("id", "v1").put("k", "m1").put("note", "cloud edit"))
+            .put(JSONObject().put("id", "v-delete").put("k", "m2").put("note", "cloud edit"))
+            .put(JSONObject().put("id", "v3").put("k", "t3").put("note", "cloud new"))
+
+        val baseLists = JSONArray()
+            .put(JSONObject().put("id", "l1").put("name", "base"))
+        val localLists = JSONArray()
+            .put(JSONObject().put("id", "l1").put("name", "local edit"))
+            .put(JSONObject().put("id", "l2").put("name", "local new"))
+        val cloudLists = JSONArray()
+            .put(JSONObject().put("id", "l1").put("name", "cloud edit"))
+            .put(JSONObject().put("id", "l3").put("name", "cloud new"))
+
+        val merged = LibraryMergeEngine.merge(
+            JSONObject().put("diary", localDiary).put("lists", localLists),
+            JSONObject().put("diary", cloudDiary).put("lists", cloudLists),
+            JSONObject().put("diary", baseDiary).put("lists", baseLists)
+        )
+
+        val diary = objects(merged.optJSONArray("diary"))
+        assertEquals(setOf("v1", "v2", "v3"), diary.keys)
+        assertEquals("local edit", diary["v1"]?.optString("note"))
+        assertEquals("cloud new", diary["v3"]?.optString("note"))
+        val lists = objects(merged.optJSONArray("lists"))
+        assertEquals(setOf("l1", "l2", "l3"), lists.keys)
+        assertEquals("local edit", lists["l1"]?.optString("name"))
+        assertEquals("cloud new", lists["l3"]?.optString("name"))
+    }
+
+    @Test fun watchedStateAlwaysWinsOverPendingAfterMerge() {
+        val merged = LibraryMergeEngine.merge(
+            JSONObject().put("watched", JSONArray(listOf("m1"))).put("watchlist", JSONArray(listOf("m1", "m2"))),
+            JSONObject().put("watched", JSONArray(listOf("m1"))).put("watchlist", JSONArray(listOf("m1", "m3"))),
+            JSONObject().put("watched", JSONArray()).put("watchlist", JSONArray())
+        )
+        assertTrue("m1" in ids(merged.optJSONArray("watched")))
+        assertFalse("m1" in ids(merged.optJSONArray("watchlist")))
+        assertTrue("m3" in ids(merged.optJSONArray("watchlist")))
+    }
+
+    @Test fun combinesUniqueActivityEventsFromBothDevices() {
+        val localEvent = JSONObject().put("k", "m1").put("verb", "watched").put("t", 10)
+        val cloudEvent = JSONObject().put("k", "t2").put("verb", "fav").put("t", 20)
+        val merged = LibraryMergeEngine.merge(
+            JSONObject().put("activity", JSONArray().put(localEvent)),
+            JSONObject().put("activity", JSONArray().put(cloudEvent)),
+            JSONObject()
+        )
+        assertEquals(2, merged.optJSONArray("activity")?.length())
+    }
+}

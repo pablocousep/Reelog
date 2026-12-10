@@ -51,8 +51,7 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] Importación voluntaria desde CSV/JSON genérico y ZIP con revisión previa; reconoce estructuras comunes de Letterboxd, IMDb, Trakt y exportaciones de seguimiento de series.
 - [x] Importador: ampliar alias CSV y reconocer filas sintéticas de episodios/estados de SeriesGuide, Moviebase y estados Simkl comunes.
 - [ ] Validar los formatos con exportaciones reales de Simkl, SeriesGuide y Moviebase.
-- [x] Exportación del historial a CSV importable; la copia JSON completa conserva notas, listas y preferencias.
-- [ ] Exportación avanzada de selecciones parciales y otros datos multimedia.
+- [ ] Exportación avanzada de datos e imágenes (la copia JSON ya está disponible).
 - [x] Tier Lists S/A/B/C/D con clasificación por título y reordenación manual accesible.
 - [x] Exportación de tier lists a PNG en la galería (límite actual de 120 títulos por imagen).
 - [x] Reordenación táctil de listas con controles de accesibilidad por flechas.
@@ -60,7 +59,8 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] Encuestas de episodio con reacción y MVP del reparto.
 - [ ] Validar notificaciones, widget, check-in y actualizador en dispositivos reales y revisar permisos/instalación.
 - [ ] Migrar y probar el resto de ajustes, enlaces, permisos y flujos de sistema.
-- [ ] Pruebas de sincronización concurrente y resolución de conflictos.
+- [x] Pruebas unitarias del merge de tres vías: altas/bajas en colecciones, mapas, diario, listas y eventos de actividad; el cambio local gana los conflictos de la misma clave.
+- [ ] Pruebas de sincronización concurrente y resolución de conflictos entre dispositivos/solicitudes reales.
 - [ ] Paridad funcional, pruebas en dispositivo y publicación.
 
 ## Seguridad y datos
