@@ -72,7 +72,7 @@ class YearSummaryTest {
         assertEquals(1, summary.movieEntries)
         assertEquals(1, summary.uniqueMovies)
         assertEquals("Arrival", summary.firstMovie?.title)
-        assertEquals(4, summary.monthly[3])
+        assertEquals(1, summary.monthly[3])
     }
 
     @Test

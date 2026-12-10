@@ -43,7 +43,6 @@ data class YearSummary(
                 val date = parseDate(diary.optJSONObject(index)?.optString("d").orEmpty())
                 if (date != null) result.add(date.year)
             }
-            val watchedAt = data.optJSONObject("watchedAt")
             val episodes = data.optJSONObject("eps")
             if (episodes != null) {
                 val keys = episodes.keys()
