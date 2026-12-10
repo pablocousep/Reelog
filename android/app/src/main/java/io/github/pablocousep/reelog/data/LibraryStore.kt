@@ -174,9 +174,6 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         val ratings = data.optJSONObject("ratings") ?: JSONObject()
         if (rating == 0) ratings.remove(media.key) else ratings.put(media.key, rating)
         data.put("ratings", ratings)
-        val diary = data.optJSONArray("diary") ?: JSONArray()
-        for (i in 0 until diary.length()) diary.optJSONObject(i)?.takeIf { it.optString("k") == media.key }?.put("r", rating)
-        data.put("diary", diary)
         saveLocal(data)
     }
     @Synchronized
@@ -480,26 +477,11 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
     fun applyImported(media: MediaTitle, record: ExternalImportRecord) {
         if (record.watchlist && !record.watched) setMembership(media, "watchlist", true)
         if (record.watched && record.season == null && record.episode == null) {
-            setMembership(media, "watched", true)
             val date = record.date ?: java.time.LocalDate.now().toString()
-            val data = local()
-            val dates = data.optJSONObject("watchedAt") ?: JSONObject()
-            dates.put(media.key, date)
-            data.put("watchedAt", dates)
-            val diary = data.optJSONArray("diary") ?: JSONArray()
-            var found = false
-            for (i in 0 until diary.length()) {
-                val entry = diary.optJSONObject(i) ?: continue
-                if (entry.optString("k") == media.key) {
-                    entry.put("d", date)
-                    if (record.rating != null) entry.put("r", record.rating)
-                    found = true
-                }
-            }
-            if (!found) diary.put(JSONObject().put("id", "v-" + media.key).put("k", media.key)
-                .put("d", date).put("r", record.rating ?: 0).put("note", ""))
-            data.put("diary", diary)
-            saveLocal(data)
+            saveLocal(DiaryImportMerger.addImportedEvent(local(), media.key, date, record.rating ?: 0))
+            // The imported event exists before membership is applied, so setMembership
+            // does not synthesize and duplicate the legacy single diary entry.
+            setMembership(media, "watched", true)
         }
         record.rating?.let { setRating(media, it) }
         if (record.season != null && record.episode != null) {

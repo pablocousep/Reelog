@@ -49,6 +49,7 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] Ficha pública nativa de amigos: avatar, nombre, usuario, contadores de biblioteca/episodios y diario reciente.
 - [ ] Ampliar controles de privacidad y presentación del perfil público.
 - [x] Importación voluntaria desde CSV/JSON genérico y ZIP con revisión previa; reconoce estructuras comunes de Letterboxd, IMDb, Trakt y exportaciones de seguimiento de series.
+- [x] Importar varias filas de visionado mantiene cada entrada del diario y la reimportación del mismo evento no duplica el registro.
 - [x] Importador: ampliar alias CSV y reconocer filas sintéticas de episodios/estados de SeriesGuide, Moviebase y estados Simkl comunes.
 - [ ] Validar los formatos con exportaciones reales de Simkl, SeriesGuide y Moviebase.
 - [ ] Exportación avanzada de datos e imágenes (la copia JSON ya está disponible).
