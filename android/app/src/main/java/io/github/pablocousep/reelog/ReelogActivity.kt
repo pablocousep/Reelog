@@ -308,10 +308,12 @@ private fun ReelogRoot(
                 } finally { busy = false }
             } },
             onCancel = {
-                Notifier.clearAccountData(context)
-                supabase.signOut()
-                session = null
-                onRecoveryComplete()
+                scope.launch {
+                    Notifier.clearAccountData(context)
+                    supabase.signOut()
+                    session = null
+                    onRecoveryComplete()
+                }
             }
         )
     } else if (session == null) {
@@ -357,7 +359,14 @@ private fun ReelogRoot(
                 catch (e: Exception) { message = e.message }
                 finally { busy = false }
             } },
-            onSignOut = { Notifier.clearAccountData(context); supabase.signOut(); session = null; message = null },
+            onSignOut = {
+                scope.launch {
+                    Notifier.clearAccountData(context)
+                    supabase.signOut()
+                    session = null
+                    message = null
+                }
+            },
             onDeleteAccount = {
                 scope.launch {
                     busy = true
