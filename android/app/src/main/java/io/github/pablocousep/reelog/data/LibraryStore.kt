@@ -18,9 +18,15 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
     private var revision: Long? = null
     private val syncMutex = Mutex()
     private val localLock = this
-    private fun scoped(key: String): String {
-        val uid = supabase.session()?.userId ?: return "signed_out:$key"
-        return "$uid:$key"
+    private fun scoped(userId: String, key: String): String = "$userId:$key"
+
+    private fun scoped(key: String): String =
+        scoped(supabase.session()?.userId ?: "signed_out", key)
+
+    private fun localFor(userId: String): JSONObject = synchronized(localLock) {
+        runCatching {
+            JSONObject(prefs.getString(scoped(userId, "library"), "{}") ?: "{}")
+        }.getOrElse { JSONObject() }
     }
 
     /**
@@ -119,14 +125,14 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
                 // Reload the cloud snapshot after every revision conflict. The original
                 // local snapshot and synced base remain intact, so the next three-way
                 // merge can incorporate edits made by the other device.
-                val remote = supabase.loadLibrary()
+                val remote = supabase.loadLibrary(accountId)
                 val cloudData = remote.optJSONObject("data") ?: JSONObject()
                 revision = if (remote.isNull("rev")) null else remote.optLong("rev")
-                val localBeforeSync = local()
+                val localBeforeSync = localFor(accountId)
                 val base = try {
-                    JSONObject(prefs.getString(scoped("synced_library"), "{}") ?: "{}")
+                    JSONObject(prefs.getString(scoped(accountId, "synced_library"), "{}") ?: "{}")
                 } catch (_: Exception) { JSONObject() }
-                val dirty = prefs.getBoolean(scoped("dirty"), false)
+                val dirty = prefs.getBoolean(scoped(accountId, "dirty"), false)
                 val merged = if (dirty && localBeforeSync.length() > 0) {
                     LibraryMergeEngine.merge(localBeforeSync, cloudData, base)
                 } else {
@@ -135,7 +141,7 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
                 val changed = merged.toString() != cloudData.toString()
                 if (changed) {
                     try {
-                        revision = supabase.saveLibrary(merged, revision)
+                        revision = supabase.saveLibrary(merged, revision, accountId)
                     } catch (e: Exception) {
                         if (!LibrarySyncRetryPolicy.shouldRetry(e, attempt)) throw e
                         lastConflict = e
@@ -145,7 +151,7 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
                 }
                 synchronized(localLock) {
                     val currentLocal = try {
-                        JSONObject(prefs.getString(scoped("library"), "{}") ?: "{}")
+                        JSONObject(prefs.getString(scoped(accountId, "library"), "{}") ?: "{}")
                     } catch (_: Exception) { JSONObject() }
                     val changedDuringSync = currentLocal.toString() != localBeforeSync.toString()
                     // Rebase edits made while the request was in flight on top of the
@@ -154,9 +160,9 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
                     val localAfterSync = if (changedDuringSync) {
                         LibraryMergeEngine.merge(currentLocal, merged, localBeforeSync)
                     } else merged
-                    prefs.edit().putString(scoped("library"), localAfterSync.toString())
-                        .putBoolean(scoped("dirty"), changedDuringSync)
-                        .putString(scoped("synced_library"), merged.toString()).apply()
+                    prefs.edit().putString(scoped(accountId, "library"), localAfterSync.toString())
+                        .putBoolean(scoped(accountId, "dirty"), changedDuringSync)
+                        .putString(scoped(accountId, "synced_library"), merged.toString()).apply()
                 }
                 clearGuestLibraryCache()
                 return@withLock merged

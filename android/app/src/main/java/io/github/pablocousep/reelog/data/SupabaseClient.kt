@@ -118,17 +118,23 @@ class SupabaseClient(context: Context) {
         }
     }
 
-    suspend fun loadLibrary(): JSONObject = withContext(Dispatchers.IO) {
+    suspend fun loadLibrary(expectedUserId: String? = null): JSONObject = withContext(Dispatchers.IO) {
         val current = refreshIfNeeded() ?: error("Inicia sesión para continuar.")
+        require(expectedUserId == null || current.userId == expectedUserId) {
+            "La cuenta activa cambió durante la sincronización."
+        }
         val rows = request("/rest/v1/libraries?user_id=eq.${current.userId}&select=data,rev",
-            "GET", authenticated = true)
+            "GET", authenticated = true, bearerToken = current.accessToken)
         val first = rows.optJSONArray("rows")?.optJSONObject(0)
         JSONObject().put("data", first?.optJSONObject("data") ?: JSONObject())
             .put("rev", if (first == null) JSONObject.NULL else first.optLong("rev"))
     }
 
-    suspend fun saveLibrary(data: JSONObject, revision: Long?): Long = withContext(Dispatchers.IO) {
+    suspend fun saveLibrary(data: JSONObject, revision: Long?, expectedUserId: String? = null): Long = withContext(Dispatchers.IO) {
         val current = refreshIfNeeded() ?: error("Inicia sesión para continuar.")
+        require(expectedUserId == null || current.userId == expectedUserId) {
+            "La cuenta activa cambió durante la sincronización."
+        }
         val now = java.time.Instant.now().toString()
         if (revision == null) {
             request("/rest/v1/libraries", "POST",
