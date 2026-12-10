@@ -30,6 +30,7 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] Actualizador de APK de GitHub integrado en Ajustes de la variante GitHub.
 - [x] Enlaces desde notificaciones y widget a fichas Compose.
 - [x] Módulo social nativo: creación y edición de perfil, búsqueda, solicitudes enviadas/recibidas, amistades, bloqueo/desbloqueo, denuncias, actividad y recomendaciones recibidas.
+- [x] Interacciones en actividad de amigos: me gusta y comentarios.
 - [x] Repositorio social con operaciones de aceptar/eliminar amistades, bloquear, denunciar y enviar recomendaciones.
 - [x] Workflow de CI aislado para compilar la rama sin publicar ni sobrescribir releases.
 - [x] El flujo inicial no pregunta por la aplicación anterior ni fuerza importación.
@@ -39,10 +40,11 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] Listas normales y tier lists S/A/B/C/D con orden manual mediante controles nativos.
 - [ ] Biblioteca completa: historial con varias entradas por título, arrastre libre y exportación PNG.
 - [x] Series: progreso total y por temporada, protección de títulos de episodios con escudo anti-spoilers y siguiente episodio anunciado cuando TMDB lo proporciona.
-- [ ] Calendario de emisión completo para todas las series seguidas.
+- [x] Calendario de series: próximos episodios de títulos seguidos, estrenados futuros y escudo de spoilers.
+- [x] Calendario de cine: estrenos próximos y películas pendientes con fecha futura.
 - [x] Estadísticas nativas de biblioteca con películas, series, episodios, valoraciones, días activos y actividad mensual.
 - [x] Calendario visual por días con navegación mensual y detalle de visionados.
-- [ ] Completar perfiles públicos de amigos, carga gestionada de fotos (actualmente se admite URL) y mejorar presentación de solicitudes.
+- [ ] Completar perfiles públicos de amigos y carga gestionada de fotos (actualmente se admite URL).
 - [x] Importación voluntaria desde CSV/JSON genérico y ZIP con revisión previa; reconoce estructuras comunes de Letterboxd, IMDb, Trakt y exportaciones de seguimiento de series.\n- [x] Importador: ampliar alias CSV y reconocer filas sintéticas de episodios/estados de SeriesGuide, Moviebase y estados Simkl comunes.
 - [ ] Validar los formatos con exportaciones reales de Simkl, SeriesGuide y Moviebase.
 - [ ] Exportación avanzada de datos e imágenes (la copia JSON ya está disponible).
@@ -58,4 +60,4 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 La app usa la clave publishable de Supabase (no la clave `service_role`). El acceso a filas debe seguir protegido por RLS. La migración no ejecuta borrados ni cambios de esquema.
 
 ## Estado de lanzamiento
-La rama `migration/kotlin-compose` ya arranca directamente en Compose y no contiene código Java ni WebView. Aún no se considera lista para distribución: faltan importadores externos, paridad de varias pantallas y validación en dispositivo. El último commit anterior a este bloque de trabajo es `60a5a84`. Sus workflows de compilación y tests estaban en ejecución al preparar estas mejoras; el resultado y los APK de este commit deben comprobarse en GitHub Actions antes de considerar validada la rama. No se ha modificado `main` ni publicado una release.
+La rama `migration/kotlin-compose` ya arranca directamente en Compose y no contiene código Java ni WebView. Aún no se considera lista para distribución: faltan importadores externos, paridad de varias pantallas y validación en dispositivo. El CI del commit más reciente debe quedar en verde antes de considerar validada esta revisión. Se han añadido pruebas unitarias para cálculos de estadísticas y formatos de importación; los flujos que dependen de TMDB/Supabase todavía requieren pruebas funcionales en un dispositivo real. No se ha modificado `main` ni publicado una release.

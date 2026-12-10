@@ -42,8 +42,7 @@ class TmdbRepository {
         return list("discover/tv", mapOf(
             "first_air_date.gte" to fromDate,
             "sort_by" to "first_air_date.asc",
-            "include_null_first_air_dates" to "false",
-            "with_original_language" to "es|en"
+            "include_null_first_air_dates" to "false"
         ), page)
     }
     suspend fun search(query: String, page: Int = 1): List<MediaTitle> {

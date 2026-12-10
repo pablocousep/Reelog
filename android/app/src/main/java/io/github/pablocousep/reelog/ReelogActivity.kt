@@ -43,6 +43,8 @@ import io.github.pablocousep.reelog.data.MediaTitle
 import io.github.pablocousep.reelog.data.ExternalImportParser
 import io.github.pablocousep.reelog.data.SocialRepository
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.security.MessageDigest
@@ -603,7 +605,7 @@ private fun NativeMainScreen(
                 if (calendarMode == "Películas") {
                     val watchlist = data.optJSONArray("watchlist") ?: org.json.JSONArray()
                     val ownPendingKeys = (0 until watchlist.length()).map { watchlist.optString(it) }
-                        .filter { it.startsWith("m") }.toSet()
+                        .filter { it.startsWith("m") }.take(20).toSet()
                     val ownPending = ownPendingKeys.mapNotNull { key ->
                         val item = catalog.byKey(key) ?: return@mapNotNull null
                         item.takeIf { it.releaseDate.length >= 10 && it.releaseDate >= today }
@@ -628,7 +630,7 @@ private fun NativeMainScreen(
                     episodes?.keys()?.asSequence()?.filter { it.startsWith("t") }?.forEach { trackedKeys.add(it) }
                     val tracked = kotlinx.coroutines.coroutineScope {
                         trackedKeys.take(20).map { key ->
-                            kotlinx.coroutines.async {
+                            async {
                                 runCatching {
                                     val media = catalog.byKey(key) ?: return@async emptyList<CalendarEvent>()
                                     val next = catalog.details(media).optJSONObject("next_episode_to_air")
