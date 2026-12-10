@@ -5,7 +5,7 @@ on:
     branches: [migration/kotlin-compose]
     paths: ["android/**", ".github/workflows/android-kotlin-check.yml"]
   pull_request:
-    branches: [main]
+    branches: [main, migration/kotlin-compose]
     paths: ["android/**"]
 
 concurrency:
