@@ -2155,6 +2155,7 @@ private fun NativePasswordRecoveryScreen(
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun NativeMainScreen(
     session: SupabaseClient.Session, data: org.json.JSONObject, syncing: Boolean,
@@ -2942,9 +2943,9 @@ if (selected == "Inicio") {
                                             .map { it.optString("character").ifBlank { it.optString("name") } }
                                             .filter { it.isNotBlank() }.distinct()
                                 }
-                                message = "T$season · E$episode marcado como visto."
+                                checkInNotice = "T$season · E$episode marcado como visto."
                             } catch (e: Exception) {
-                                message = e.message ?: "No se pudo marcar el siguiente episodio."
+                                checkInNotice = e.message ?: "No se pudo marcar el siguiente episodio."
                             }
                         }
                     }
