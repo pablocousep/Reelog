@@ -765,6 +765,24 @@ private fun NativeLibraryTab(
     onExportTierList: (String) -> Unit,
     onOpenKey: (String) -> Unit
 ) {
+    val context = LocalContext.current
+    var selectedForExport by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var pendingExportKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var exportNotice by remember { mutableStateOf<String?>(null) }
+    val selectedBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            try {
+                val json = LibraryBackupExporter.selectedBackup(data, pendingExportKeys)
+                context.contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+                    ?: error("No se pudo escribir la exportación seleccionada.")
+                exportNotice = "Copia parcial exportada correctamente."
+            } catch (e: Exception) {
+                exportNotice = e.message ?: "No se pudo exportar la selección."
+            }
+        }
+    }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Tu colección personal", color = Muted)
         OutlinedButton(onClick = onShowListDialog, modifier = Modifier.fillMaxWidth()) { Text("＋ Nueva lista") }
@@ -908,6 +926,27 @@ private fun NativeLibraryTab(
             minRating = libraryMinRating,
             sort = librarySort
         )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Seleccionados: ${selectedForExport.size}", color = Muted, fontSize = 12.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = {
+                    selectedForExport = if (sortedKeys.isNotEmpty() && sortedKeys.all { it in selectedForExport })
+                        selectedForExport - sortedKeys.toSet() else selectedForExport + sortedKeys
+                }, enabled = sortedKeys.isNotEmpty()) { Text("Seleccionar visibles") }
+                TextButton(onClick = { selectedForExport = emptySet() },
+                    enabled = selectedForExport.isNotEmpty()) { Text("Limpiar") }
+            }
+        }
+        OutlinedButton(
+            onClick = {
+                pendingExportKeys = selectedForExport
+                selectedBackupLauncher.launch("reelog-seleccion.json")
+            },
+            enabled = selectedForExport.isNotEmpty(),
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Exportar selección como copia JSON") }
+        exportNotice?.let { Text(it, color = Muted, fontSize = 12.sp) }
         val watchedRows = data.optJSONArray("watched") ?: org.json.JSONArray()
         val watchedKeys = (0 until watchedRows.length()).map { watchedRows.optString(it) }.toSet()
         val favoriteRows = data.optJSONArray("favorites") ?: org.json.JSONArray()
@@ -921,6 +960,12 @@ private fun NativeLibraryTab(
             Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp))
                 .clickable { onOpenKey(key) }
                 .padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(
+                    checked = key in selectedForExport,
+                    onCheckedChange = { checked ->
+                        selectedForExport = if (checked) selectedForExport + key else selectedForExport - key
+                    }
+                )
                 AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null,
                     Modifier.width(54.dp).height(78.dp), contentScale = ContentScale.Crop)
                 Spacer(Modifier.width(12.dp))
