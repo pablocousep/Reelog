@@ -498,18 +498,6 @@ private fun NativeMainScreen(
             } catch (e: Exception) { catalogError = e.message ?: "No se pudo abrir el archivo." }
         }
     }
-    var profilePhotoImportBusy by remember { mutableStateOf(false) }
-    val profilePhotoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch {
-            profilePhotoImportBusy = true
-            try {
-                profilePhoto = withContext(Dispatchers.IO) { readAvatarDataUrl(context, uri) }
-                socialNotice = "Foto preparada. Guarda el perfil para publicarla."
-            } catch (e: Exception) {
-                socialNotice = e.message ?: "No se pudo preparar la foto."
-            } finally { profilePhotoImportBusy = false }
-        }
-    }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) catalogError = "Permite las notificaciones en Ajustes de Android para recibir novedades."
     }
@@ -628,6 +616,18 @@ private fun NativeMainScreen(
     var profilePhoto by remember { mutableStateOf("") }
     var editingProfile by remember { mutableStateOf(false) }
     var socialNotice by remember { mutableStateOf<String?>(null) }
+    var profilePhotoImportBusy by remember { mutableStateOf(false) }
+    val profilePhotoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            profilePhotoImportBusy = true
+            try {
+                profilePhoto = withContext(Dispatchers.IO) { readAvatarDataUrl(context, uri) }
+                socialNotice = "Foto preparada. Guarda el perfil para publicarla."
+            } catch (e: Exception) {
+                socialNotice = e.message ?: "No se pudo preparar la foto."
+            } finally { profilePhotoImportBusy = false }
+        }
+    }
     var selectedActivityThread by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     var activityThread by remember { mutableStateOf<SocialRepository.ActivityThread?>(null) }
     var activityThreadBusy by remember { mutableStateOf(false) }
