@@ -100,7 +100,7 @@ object Notifier {
                     if (includeProviders) "&append_to_response=watch/providers" else ""
                 val details = try { get(url) } catch (_: Exception) { if (old != null) next.put(key, old); continue }
                 val title = details.optString(if (tv) "name" else "title", entry.optString("t", "Reelog"))
-                if (runGeneration != accountGeneration || !p.getBoolean("enabled", false)) return 0
+                if (!accountGeneration.isCurrent(runGeneration) || !p.getBoolean("enabled", false)) return 0
                 val messages = mutableListOf<String>()
                 val snapshot = if (tv) diffSeries(details, old, messages) else diffMovie(details, old, messages)
                 if (includeProviders) diffProviders(details, old, snapshot, providers, messages)
@@ -111,11 +111,11 @@ object Notifier {
                     shown++
                 }
             }
-            if (runGeneration != accountGeneration || !p.getBoolean("enabled", false)) return 0
+            if (!accountGeneration.isCurrent(runGeneration) || !p.getBoolean("enabled", false)) return 0
             p.edit().putString("snaps", next.toString()).putLong("last", System.currentTimeMillis()).apply()
             shown
         } catch (failure: Throwable) {
-            if (runGeneration == accountGeneration) error(context, failure)
+            if (accountGeneration.isCurrent(runGeneration)) error(context, failure)
             0
         }
     }
