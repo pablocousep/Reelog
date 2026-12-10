@@ -1607,6 +1607,9 @@ private fun NativeMainScreen(
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val preferredProviderIds = remember(data.optJSONObject("prefs")?.optJSONArray("myProv")?.toString()) {
+        ProviderPreferences.ids(data)
+    }
     var catalogError by remember { mutableStateOf<String?>(null) }
     var checkInNotice by remember { mutableStateOf<String?>(null) }
     var clockNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -1731,9 +1734,6 @@ private fun NativeMainScreen(
     var catalogProviders by remember { mutableStateOf<List<WatchProvider>>(emptyList()) }
     var catalogProviderId by remember { mutableStateOf<Int?>(null) }
     var catalogUseMyProviders by remember { mutableStateOf(false) }
-    val preferredProviderIds = remember(data.optJSONObject("prefs")?.optJSONArray("myProv")?.toString()) {
-        ProviderPreferences.ids(data)
-    }
     var homeMovies by remember { mutableStateOf<List<MediaTitle>>(emptyList()) }
     var homeSeries by remember { mutableStateOf<List<MediaTitle>>(emptyList()) }
     var selectedMedia by remember { mutableStateOf<MediaTitle?>(null) }
