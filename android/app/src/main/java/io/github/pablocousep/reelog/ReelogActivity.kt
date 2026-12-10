@@ -470,7 +470,6 @@ private fun NativeLoginScreen(
 }
 
 @Composable
-@Composable
 private fun NativeStatisticsTab(data: org.json.JSONObject, onBack: () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val analytics = remember(data.toString()) { LibraryAnalytics.from(data) }
@@ -1331,6 +1330,7 @@ private fun NativeSettingsTab(
     }
 }
 
+@Composable
 private fun NativeMainScreen(
     session: SupabaseClient.Session, data: org.json.JSONObject, syncing: Boolean,
     activeCheckIn: org.json.JSONObject?, message: String?, catalog: TmdbRepository, social: SocialRepository,
