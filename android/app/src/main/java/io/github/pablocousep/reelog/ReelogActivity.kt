@@ -51,6 +51,44 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import android.util.Base64
 
+
+/** Compresses a chosen profile image into the small data URL accepted by public.profiles.photo. */
+private fun readAvatarDataUrl(context: android.content.Context, uri: android.net.Uri): String {
+    val sourceSize = context.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } ?: -1L
+    require(sourceSize in 1..(12L * 1024 * 1024)) { "La imagen supera el límite de 12 MB." }
+    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    context.contentResolver.openInputStream(uri)?.use {
+        android.graphics.BitmapFactory.decodeStream(it, null, bounds)
+    } ?: error("No se pudo leer la imagen.")
+    require(bounds.outWidth > 0 && bounds.outHeight > 0) { "El archivo no contiene una imagen válida." }
+    var sample = 1
+    while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 1024) sample *= 2
+    val options = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+    val decoded = context.contentResolver.openInputStream(uri)?.use {
+        android.graphics.BitmapFactory.decodeStream(it, null, options)
+    } ?: error("No se pudo decodificar la imagen.")
+    val maxSide = maxOf(decoded.width, decoded.height)
+    val scale = minOf(1f, 512f / maxSide)
+    val bitmap = if (scale < 1f) android.graphics.Bitmap.createScaledBitmap(
+        decoded, (decoded.width * scale).toInt().coerceAtLeast(1),
+        (decoded.height * scale).toInt().coerceAtLeast(1), true
+    ) else decoded
+    if (bitmap !== decoded) decoded.recycle()
+    try {
+        for (quality in listOf(88, 80, 72, 64, 56, 48)) {
+            val output = java.io.ByteArrayOutputStream()
+            bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, quality, output)
+            if (output.size() <= 105_000) {
+                val encoded = android.util.Base64.encodeToString(output.toByteArray(), android.util.Base64.NO_WRAP)
+                return "data:image/jpeg;base64,$encoded"
+            }
+        }
+        error("No se pudo reducir la foto a menos de 105 KB.")
+    } finally {
+        bitmap.recycle()
+    }
+}
+
 private fun readImportBytes(context: android.content.Context, uri: android.net.Uri): ByteArray {
     val maxBytes = 50L * 1024 * 1024
     val output = java.io.ByteArrayOutputStream()
@@ -454,6 +492,18 @@ private fun NativeMainScreen(
             } catch (e: Exception) { catalogError = e.message ?: "No se pudo abrir el archivo." }
         }
     }
+    var profilePhotoImportBusy by remember { mutableStateOf(false) }
+    val profilePhotoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            profilePhotoImportBusy = true
+            try {
+                profilePhoto = withContext(Dispatchers.IO) { readAvatarDataUrl(context, uri) }
+                socialNotice = "Foto preparada. Guarda el perfil para publicarla."
+            } catch (e: Exception) {
+                socialNotice = e.message ?: "No se pudo preparar la foto."
+            } finally { profilePhotoImportBusy = false }
+        }
+    }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) catalogError = "Permite las notificaciones en Ajustes de Android para recibir novedades."
     }
@@ -572,11 +622,16 @@ private fun NativeMainScreen(
     var activityThreadBusy by remember { mutableStateOf(false) }
     var activityThreadError by remember { mutableStateOf<String?>(null) }
     var activityCommentDraft by remember { mutableStateOf("") }
+    var activityReplyParentId by remember { mutableStateOf<String?>(null) }
+    var reportTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var reportReason by remember { mutableStateOf("") }
+    var reportBusy by remember { mutableStateOf(false) }
     val openActivityThread: (String, String, String) -> Unit = { owner, key, title ->
         selectedActivityThread = Triple(owner, key, title)
         activityThread = null
         activityThreadError = null
         activityCommentDraft = ""
+        activityReplyParentId = null
         scope.launch {
             activityThreadBusy = true
             try { activityThread = social.loadActivityThread(owner, key) }
@@ -1346,8 +1401,12 @@ private fun NativeMainScreen(
                             Modifier.fillMaxWidth(), label = { Text("@Nombre de usuario") }, singleLine = true)
                         OutlinedTextField(profileName, { profileName = it.take(60) }, Modifier.fillMaxWidth(),
                             label = { Text("Nombre (opcional)") }, singleLine = true)
-                        OutlinedTextField(profilePhoto, { profilePhoto = it.take(1000) }, Modifier.fillMaxWidth(),
-                            label = { Text("URL de foto (opcional)") }, singleLine = true)
+                        OutlinedTextField(profilePhoto, { profilePhoto = it.take(150000) }, Modifier.fillMaxWidth(),
+                            label = { Text("URL o foto de perfil (opcional)") }, singleLine = true)
+                        OutlinedButton(onClick = { profilePhotoLauncher.launch(arrayOf("image/*")) },
+                            enabled = !profilePhotoImportBusy, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (profilePhotoImportBusy) "Procesando foto…" else "Elegir foto de la galería")
+                        }
                         Button(onClick = { scope.launch {
                             socialBusy = true
                             try { social.saveProfile(profileUsername, profileName, profilePhoto.takeIf { it.isNotBlank() }); socialDashboard = social.load(); socialNotice = "Perfil creado." }
@@ -1369,8 +1428,12 @@ private fun NativeMainScreen(
                                 Modifier.fillMaxWidth(), label = { Text("@Nombre de usuario") }, singleLine = true)
                             OutlinedTextField(profileName, { profileName = it.take(60) }, Modifier.fillMaxWidth(),
                                 label = { Text("Nombre visible") }, singleLine = true)
-                            OutlinedTextField(profilePhoto, { profilePhoto = it.take(1000) }, Modifier.fillMaxWidth(),
-                                label = { Text("URL de foto") }, singleLine = true)
+                            OutlinedTextField(profilePhoto, { profilePhoto = it.take(150000) }, Modifier.fillMaxWidth(),
+                                label = { Text("URL o foto de perfil") }, singleLine = true)
+                            OutlinedButton(onClick = { profilePhotoLauncher.launch(arrayOf("image/*")) },
+                                enabled = !profilePhotoImportBusy, modifier = Modifier.fillMaxWidth()) {
+                                Text(if (profilePhotoImportBusy) "Procesando foto…" else "Elegir foto de la galería")
+                            }
                             Button(onClick = { scope.launch {
                                 socialBusy = true
                                 try { social.saveProfile(profileUsername, profileName, profilePhoto.ifBlank { null }); socialDashboard = social.load(); editingProfile = false; socialNotice = "Perfil actualizado." }
@@ -1425,6 +1488,10 @@ private fun NativeMainScreen(
                                     try { social.block(friend.optString("user_id")); socialDashboard = social.load(); socialNotice = "Usuario bloqueado." }
                                     catch (e: Exception) { socialNotice = e.message }
                                 } }) { Text("Bloquear") }
+                                TextButton(onClick = {
+                                    reportTarget = friend.optString("user_id") to friend.optString("username")
+                                    reportReason = ""
+                                }) { Text("Denunciar") }
                             }
                         }
                         val blocked = (0 until dashboard.friendships.length()).mapNotNull { dashboard.friendships.optJSONObject(it) }
@@ -1712,6 +1779,42 @@ private fun NativeMainScreen(
             }
         }
     )
+    reportTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { reportTarget = null; reportReason = "" },
+            title = { Text("Denunciar a @${target.second}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("La denuncia se enviará de forma privada para su revisión.",
+                        color = Muted, fontSize = 12.sp)
+                    OutlinedTextField(
+                        value = reportReason,
+                        onValueChange = { reportReason = it.take(500) },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Motivo de la denuncia") },
+                        minLines = 3,
+                        maxLines = 5
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = reportReason.isNotBlank() && !reportBusy, onClick = {
+                    scope.launch {
+                        reportBusy = true
+                        try {
+                            social.reportUser(target.first, reportReason)
+                            socialNotice = "Denuncia enviada."
+                            reportTarget = null
+                            reportReason = ""
+                        } catch (e: Exception) {
+                            socialNotice = e.message ?: "No se pudo enviar la denuncia."
+                        } finally { reportBusy = false }
+                    }
+                }) { Text(if (reportBusy) "Enviando…" else "Enviar denuncia") }
+            },
+            dismissButton = { TextButton(onClick = { reportTarget = null; reportReason = "" }) { Text("Cancelar") } }
+        )
+    }
     selectedActivityThread?.let { thread ->
         AlertDialog(
             onDismissRequest = { selectedActivityThread = null; activityThread = null },
@@ -1754,6 +1857,17 @@ private fun NativeMainScreen(
                             Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(10.dp)) {
                                 Text(author, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                                 Text(comment.optString("body"), fontSize = 13.sp)
+                                TextButton(onClick = {
+                                    activityReplyParentId = comment.optString("id").takeIf { it.isNotBlank() }
+                                    activityCommentDraft = ""
+                                }) { Text("Responder") }
+                            }
+                        }
+                        if (activityReplyParentId != null) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Respondiendo a un comentario", color = Muted, fontSize = 12.sp)
+                                TextButton(onClick = { activityReplyParentId = null }) { Text("Cancelar respuesta") }
                             }
                         }
                         OutlinedTextField(
@@ -1771,8 +1885,9 @@ private fun NativeMainScreen(
                 TextButton(onClick = {
                     scope.launch {
                         try {
-                            social.commentActivity(thread.first, thread.second, activityCommentDraft)
+                            social.commentActivity(thread.first, thread.second, activityCommentDraft, activityReplyParentId)
                             activityCommentDraft = ""
+                            activityReplyParentId = null
                             activityThread = social.loadActivityThread(thread.first, thread.second)
                             activityThreadError = null
                         } catch (e: Exception) {
