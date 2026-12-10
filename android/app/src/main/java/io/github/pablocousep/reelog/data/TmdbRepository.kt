@@ -86,12 +86,15 @@ class TmdbRepository {
             readTimeout = 20000
             setRequestProperty("Accept", "application/json")
         }
-        val status = connection.responseCode
-        val body = (if (status in 200..299) connection.inputStream else connection.errorStream)
-            ?.bufferedReader()?.use { it.readText() }.orEmpty()
-        connection.disconnect()
-        if (status !in 200..299) error("TMDB no disponible ($status). Comprueba la conexión.")
-        return JSONObject(body)
+        try {
+            val status = connection.responseCode
+            val body = (if (status in 200..299) connection.inputStream else connection.errorStream)
+                ?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (status !in 200..299) error("TMDB no disponible ($status). Comprueba la conexión.")
+            JSONObject(body)
+        } finally {
+            connection.disconnect()
+        }
     }
 
     private fun enc(value: String) = URLEncoder.encode(value, Charsets.UTF_8.name())
