@@ -53,6 +53,10 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] Calendario de series: próximos episodios de títulos seguidos, estrenados futuros y escudo de spoilers.
 - [x] Calendario de cine: estrenos próximos y películas pendientes con fecha futura.
 - [x] Estadísticas nativas de biblioteca con películas, series, episodios, valoraciones, días activos y actividad mensual.
+- [x] Resumen anual nativo: selector de año, visionados, episodios, series destacadas, películas mejor valoradas, géneros, actividad mensual e imagen compartible.
+- [x] Compatibilidad del resumen anual con bibliotecas antiguas que solo conservan `watchedAt` y no tienen aún diario completo.
+- [x] Fichas nativas de actores, directores y creadores desde el reparto: biografía, filmografía por actuación/dirección y navegación a películas o series.
+- [x] Pruebas unitarias de filtrado de filmografía, deduplicación, orden de popularidad y créditos de dirección.
 - [x] Calendario visual por días con navegación mensual y detalle de visionados.
 - [x] Ficha pública nativa de amigos: avatar, nombre, usuario, contadores de biblioteca/episodios y diario reciente.
 - [x] Privacidad social alineada con la web: perfiles y biblioteca de amigos sujetos a amistad aceptada y políticas RLS; la versión web no ofrece un selector de perfil público/privado.
@@ -81,4 +85,4 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 La app usa la clave publishable de Supabase (no la clave `service_role`). El acceso a filas debe seguir protegido por RLS. La migración no ejecuta borrados ni cambios de esquema.
 
 ## Estado de lanzamiento
-La rama `migration/kotlin-compose` ya arranca directamente en Compose y no contiene código Java ni WebView. Las ejecuciones del commit `df7cc02` finalizaron correctamente para las variantes debug y sus pruebas unitarias. Después se reforzó CI: ahora comprueba que no haya fuentes Java y compila también el APK GitHub Release y el AAB Play Release, sin publicar releases. La última tanda de cambios incorpora limpieza de notificaciones/seguimientos al cerrar sesión y una protección para invalidar comprobaciones en segundo plano de la cuenta anterior. Esos cambios aún necesitan una ejecución CI satisfactoria y pruebas en dispositivos reales. Tampoco se han validado exportaciones originales de Simkl, SeriesGuide y Moviebase. No se ha modificado `main` ni publicado una release.
+La rama `migration/kotlin-compose` arranca directamente en Compose y no contiene código Java ni WebView. La rama auxiliar de esta PR incorpora las fichas de personas, el resumen anual y la ampliación de pruebas de series, sincronización e importadores. Los workflows de CI de cada nuevo commit se comprueban antes de considerar validada la integración; el último conjunto de cambios todavía está pendiente de sus ejecuciones finales. Siguen pendientes las pruebas en dispositivos reales, validar exportaciones originales de Simkl, SeriesGuide y Moviebase y comprobar carreras reales con dos dispositivos y Supabase. No se ha modificado `main` ni publicado una release.
