@@ -56,6 +56,7 @@ private data class SeriesScreenMetadata(
     val lastAiredEpisode: Int?
 )
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 internal fun NativeSeriesTab(
     data: JSONObject,
@@ -276,7 +277,7 @@ internal fun NativeSeriesTab(
                         if (next == null) {
                             markDateError = "No quedan episodios emitidos pendientes de marcar."
                         } else {
-                            onMarkNextEpisode(key, next.season, next.episode, selectedDate.toString(), summary.totalEpisodes)
+                            onMarkNextEpisode(key, next.season, next.episode, selectedDate.toString(), metadata[key]?.totalEpisodes ?: 0)
                             selectedMarkKey = null
                             markDateError = null
                         }
