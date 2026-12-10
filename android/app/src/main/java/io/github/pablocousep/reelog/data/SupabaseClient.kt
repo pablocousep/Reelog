@@ -140,7 +140,7 @@ class SupabaseClient(context: Context) {
             request("/rest/v1/libraries", "POST",
                 JSONObject().put("user_id", current.userId).put("data", data)
                     .put("rev", 1).put("updated_at", now),
-                authenticated = true, prefer = "return=minimal")
+                authenticated = true, prefer = "return=minimal", bearerToken = current.accessToken)
             1L
         } else {
             val result = request("/rest/v1/libraries?user_id=eq.${current.userId}&rev=eq.$revision",
