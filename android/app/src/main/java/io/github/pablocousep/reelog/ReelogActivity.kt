@@ -39,6 +39,7 @@ import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import io.github.pablocousep.reelog.data.LibraryStore
 import io.github.pablocousep.reelog.data.LibraryAnalytics
+import io.github.pablocousep.reelog.data.YearSummary
 import io.github.pablocousep.reelog.data.LibraryBackupExporter
 import io.github.pablocousep.reelog.data.LibraryFilterEngine
 import io.github.pablocousep.reelog.data.LibraryCsvExporter
@@ -707,72 +708,250 @@ private fun NativeStatisticsTab(
     onBack: () -> Unit,
     onExportImage: (LibraryAnalytics) -> Unit
 ) {
+    val analytics = remember(data.toString()) { LibraryAnalytics.from(data) }
+    val years = remember(data.toString()) { YearSummary.availableYears(data) }
+    var showYear by remember { mutableStateOf(false) }
+    var selectedYear by remember(years) {
+        mutableIntStateOf(years.firstOrNull() ?: java.time.LocalDate.now().year)
+    }
+    val yearSummary = remember(data.toString(), selectedYear) { YearSummary.from(data, selectedYear) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var yearExportNotice by remember { mutableStateOf<String?>(null) }
+    val monthLabels = listOf("Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic")
+
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        val analytics = remember(data.toString()) { LibraryAnalytics.from(data) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically) {
-            Text("Resumen de tu actividad", color = Muted)
-            TextButton(onClick = onBack) { Text("Volver") }
+            Text(if (showYear) "Tu año en Reelog" else "Resumen de tu actividad", color = Muted)
+            TextButton(onClick = { if (showYear) showYear = false else onBack() }) {
+                Text(if (showYear) "Volver a estadísticas" else "Volver")
+            }
         }
-        OutlinedButton(onClick = { onExportImage(analytics) }, modifier = Modifier.fillMaxWidth()) {
-            Text("Exportar estadísticas como PNG")
-        }
-        val metricRows = listOf(
-            listOf("Películas vistas" to analytics.moviesWatched, "Series vistas" to analytics.seriesWatched),
-            listOf("Pendientes" to analytics.watchlist, "Favoritos" to analytics.favorites),
-            listOf("Episodios vistos" to analytics.episodesWatched, "Días activos" to analytics.activeDays)
-        )
-        metricRows.forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                row.forEach { (label, value) ->
-                    Column(Modifier.weight(1f).background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {
-                        Text(value.toString(), fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                        Text(label, color = Muted, fontSize = 12.sp)
+
+        if (showYear) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                years.forEach { year ->
+                    FilterChip(
+                        selected = selectedYear == year,
+                        onClick = { selectedYear = year; yearExportNotice = null },
+                        label = { Text(year.toString()) }
+                    )
+                }
+            }
+            Text("${selectedYear} delante de la pantalla", fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            OutlinedButton(
+                onClick = {
+                    scope.launch {
+                        var bitmap: android.graphics.Bitmap? = null
+                        try {
+                            bitmap = withContext(Dispatchers.IO) { YearSummaryExporter.render(yearSummary) }
+                            val uri = withContext(Dispatchers.IO) {
+                                TierListExporter.saveToGallery(context, bitmap!!, "reelog-${yearSummary.year}")
+                            }
+                            val share = Intent(Intent.ACTION_SEND).apply {
+                                type = "image/png"
+                                putExtra(Intent.EXTRA_STREAM, uri)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            context.startActivity(Intent.createChooser(share, "Compartir tu año en Reelog"))
+                            yearExportNotice = "Imagen guardada en Imágenes/Reelog."
+                        } catch (e: Exception) {
+                            yearExportNotice = e.message ?: "No se pudo crear la imagen del resumen anual."
+                        } finally {
+                            bitmap?.recycle()
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Crear imagen para compartir") }
+            yearExportNotice?.let { Text(it, color = Muted, fontSize = 12.sp) }
+
+            if (yearSummary.movieEntries == 0 && yearSummary.episodes == 0) {
+                Text(
+                    "Aún no hay visionados registrados en ${yearSummary.year}. Marca películas o episodios como vistos y aquí aparecerá tu resumen.",
+                    color = Muted, lineHeight = 21.sp
+                )
+            } else {
+                val metrics = listOf(
+                    "Películas vistas" to yearSummary.movieEntries,
+                    "Películas distintas" to yearSummary.uniqueMovies,
+                    "Episodios" to yearSummary.episodes,
+                    "Series" to yearSummary.seriesCount,
+                    "Re-visionados" to yearSummary.rewatches
+                )
+                metrics.chunked(2).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        row.forEach { (label, value) ->
+                            Column(
+                                Modifier.weight(1f).background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)
+                            ) {
+                                Text(value.toString(), fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                                Text(label, color = Muted, fontSize = 12.sp)
+                            }
+                        }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+
+                if (yearSummary.totalMinutes != null) {
+                    val hours = yearSummary.totalMinutes / 60
+                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {
+                        Text("${hours} horas", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                        Text("Calculadas con las duraciones guardadas en tu biblioteca.", color = Muted, fontSize = 12.sp)
+                    }
+                } else {
+                    Text("No mostramos horas estimadas porque faltan duraciones guardadas para algunos títulos.", color = Muted, fontSize = 11.sp)
+                }
+
+                if (yearSummary.topSeries.isNotEmpty()) {
+                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Tu serie del año", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                        yearSummary.topSeries.forEachIndexed { index, item ->
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                AsyncImage(
+                                    model = item.poster, contentDescription = item.title,
+                                    modifier = Modifier.width(42.dp).height(62.dp),
+                                    contentScale = ContentScale.Crop
+                                )
+                                Column(Modifier.weight(1f)) {
+                                    Text(if (index == 0) item.title else "${index + 1}. ${item.title}",
+                                        fontWeight = if (index == 0) FontWeight.Bold else FontWeight.Medium)
+                                    Text("${item.episodes} episodios", color = Muted, fontSize = 12.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (yearSummary.bestMovies.isNotEmpty()) {
+                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Lo que más te gustó", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                        yearSummary.bestMovies.forEach { item ->
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                AsyncImage(
+                                    model = item.poster, contentDescription = item.title,
+                                    modifier = Modifier.width(42.dp).height(62.dp),
+                                    contentScale = ContentScale.Crop
+                                )
+                                Column(Modifier.weight(1f)) {
+                                    Text(item.title, fontWeight = FontWeight.Medium)
+                                    Text("★".repeat(item.rating), color = Color(0xFFFFD166), fontSize = 13.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (yearSummary.topGenres.isNotEmpty()) {
+                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {
+                        Text("Tus géneros", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                        Text(yearSummary.topGenres.joinToString(" · "), color = Muted)
+                    }
+                }
+
+                Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("Tu actividad por meses", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                    val maxMonthly = maxOf(1, yearSummary.monthly.maxOrNull() ?: 0)
+                    yearSummary.monthly.forEachIndexed { index, count ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(monthLabels[index], color = Muted, fontSize = 11.sp, modifier = Modifier.width(34.dp))
+                            Box(Modifier.weight(1f).height(9.dp).background(Bg, RoundedCornerShape(8.dp))) {
+                                Box(
+                                    Modifier.fillMaxWidth(count.toFloat() / maxMonthly).fillMaxHeight()
+                                        .background(Accent, RoundedCornerShape(8.dp))
+                                )
+                            }
+                            Text(count.toString(), fontSize = 11.sp, modifier = Modifier.width(24.dp))
+                        }
+                    }
+                }
+
+                yearSummary.firstMovie?.let { first ->
+                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {
+                        Text("La primera película del año", color = Muted, fontSize = 12.sp)
+                        Text(first.title, fontWeight = FontWeight.SemiBold)
+                        yearSummary.lastMovie?.takeIf { it.key != first.key || it.date != first.date }?.let { last ->
+                            Spacer(Modifier.height(7.dp))
+                            Text("La última película del año", color = Muted, fontSize = 12.sp)
+                            Text(last.title, fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 }
             }
-        }
-        Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Valoraciones", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-            val averageLabel = analytics.averageRating?.let {
-                "Media: " + String.format(java.util.Locale.getDefault(), "%.1f", it) +
-                    " / 5 · " + analytics.ratedTitles + " títulos"
-            } ?: "Todavía no has valorado ningún título."
-            Text(averageLabel, color = Muted, fontSize = 13.sp)
-            for (score in 5 downTo 1) {
-                val count = analytics.ratingDistribution[score] ?: 0
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("$score ★", color = Color(0xFFFFD166), modifier = Modifier.width(42.dp))
-                    Box(Modifier.weight(1f).height(8.dp).background(Bg, RoundedCornerShape(8.dp))) {
-                        val fraction = if (analytics.ratedTitles == 0) 0f else count.toFloat() / analytics.ratedTitles
-                        Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(Accent, RoundedCornerShape(8.dp)))
+        } else {
+            OutlinedButton(onClick = { showYear = true }, modifier = Modifier.fillMaxWidth()) {
+                Text("Tu año en Reelog")
+            }
+            OutlinedButton(onClick = { onExportImage(analytics) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Exportar estadísticas como PNG")
+            }
+            val metricRows = listOf(
+                listOf("Películas vistas" to analytics.moviesWatched, "Series vistas" to analytics.seriesWatched),
+                listOf("Pendientes" to analytics.watchlist, "Favoritos" to analytics.favorites),
+                listOf("Episodios vistos" to analytics.episodesWatched, "Días activos" to analytics.activeDays)
+            )
+            metricRows.forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { (label, value) ->
+                        Column(Modifier.weight(1f).background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {
+                            Text(value.toString(), fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                            Text(label, color = Muted, fontSize = 12.sp)
+                        }
                     }
-                    Text(count.toString(), color = Muted, modifier = Modifier.width(28.dp))
                 }
             }
-        }
-        Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            Text("Actividad de los últimos 12 meses", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-            val maxMonthly = maxOf(1, analytics.monthly.maxOfOrNull { it.count } ?: 0)
-            analytics.monthly.forEach { month ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(month.label, color = Muted, fontSize = 11.sp, modifier = Modifier.width(62.dp))
-                    Box(Modifier.weight(1f).height(9.dp).background(Bg, RoundedCornerShape(8.dp))) {
-                        Box(Modifier.fillMaxWidth(month.count.toFloat() / maxMonthly).fillMaxHeight()
-                            .background(Accent, RoundedCornerShape(8.dp)))
+            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Valoraciones", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                val averageLabel = analytics.averageRating?.let {
+                    "Media: " + String.format(java.util.Locale.getDefault(), "%.1f", it) +
+                        " / 5 · " + analytics.ratedTitles + " títulos"
+                } ?: "Todavía no has valorado ningún título."
+                Text(averageLabel, color = Muted, fontSize = 13.sp)
+                for (score in 5 downTo 1) {
+                    val count = analytics.ratingDistribution[score] ?: 0
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("$score ★", color = Color(0xFFFFD166), modifier = Modifier.width(42.dp))
+                        Box(Modifier.weight(1f).height(8.dp).background(Bg, RoundedCornerShape(8.dp))) {
+                            val fraction = if (analytics.ratedTitles == 0) 0f else count.toFloat() / analytics.ratedTitles
+                            Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(Accent, RoundedCornerShape(8.dp)))
+                        }
+                        Text(count.toString(), color = Muted, modifier = Modifier.width(28.dp))
                     }
-                    Text(month.count.toString(), fontSize = 11.sp, modifier = Modifier.width(24.dp))
                 }
             }
+            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text("Actividad de los últimos 12 meses", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                val maxMonthly = maxOf(1, analytics.monthly.maxOfOrNull { it.count } ?: 0)
+                analytics.monthly.forEach { month ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(month.label, color = Muted, fontSize = 11.sp, modifier = Modifier.width(62.dp))
+                        Box(Modifier.weight(1f).height(9.dp).background(Bg, RoundedCornerShape(8.dp))) {
+                            Box(Modifier.fillMaxWidth(month.count.toFloat() / maxMonthly).fillMaxHeight()
+                                .background(Accent, RoundedCornerShape(8.dp)))
+                        }
+                        Text(month.count.toString(), fontSize = 11.sp, modifier = Modifier.width(24.dp))
+                    }
+                }
+            }
+            Text(analytics.totalWatched.toString() + " títulos marcados como vistos · " +
+                analytics.diaryEntries + " registros en el diario.", color = Muted, fontSize = 12.sp)
+            Text("Las horas de reproducción y los géneros no se estiman: solo aparecerán cuando esos metadatos estén guardados en la biblioteca.",
+                color = Muted, fontSize = 11.sp)
         }
-        Text(analytics.totalWatched.toString() + " títulos marcados como vistos · " +
-            analytics.diaryEntries + " registros en el diario.", color = Muted, fontSize = 12.sp)
-        Text("Las horas de reproducción y los géneros no se estiman: solo aparecerán cuando esos metadatos estén guardados en la biblioteca.",
-            color = Muted, fontSize = 11.sp)
     }
 }
 
