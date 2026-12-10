@@ -229,6 +229,8 @@ class ReelogActivity : ComponentActivity() {
     }
     private fun handleAuthIntent(intent: Intent) {
         val link = io.github.pablocousep.reelog.data.RecoveryLink.parse(intent.dataString) ?: return
+        // A recovery link may belong to a different account than the one currently cached.
+        Notifier.clearAccountData(this)
         lifecycleScope.launch {
             try {
                 supabase.restoreRecoverySession(link.accessToken, link.refreshToken, link.expiresAt)
@@ -306,6 +308,7 @@ private fun ReelogRoot(
                 } finally { busy = false }
             } },
             onCancel = {
+                Notifier.clearAccountData(context)
                 supabase.signOut()
                 session = null
                 onRecoveryComplete()
