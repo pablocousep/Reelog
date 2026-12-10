@@ -16,7 +16,7 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
     private val prefs = context.getSharedPreferences("reelog_native_library", Context.MODE_PRIVATE)
     private var revision: Long? = null
     private val syncMutex = Mutex()
-    private val localLock = Any()
+    private val localLock = this
     private fun scoped(key: String): String {
         val uid = supabase.session()?.userId ?: return "signed_out:$key"
         return "$uid:$key"
@@ -79,6 +79,8 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         merged
         }
     }
+
+    @Synchronized
 
     fun setMembership(media: MediaTitle, collection: String, enabled: Boolean) {
         require(collection in setOf("watchlist", "watched", "favorites")) { "Colección no válida." }
@@ -148,6 +150,8 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         saveLocal(data)
     }
 
+    @Synchronized
+
     fun setRating(media: MediaTitle, rating: Int) {
         require(rating in 0..5) { "La valoración debe estar entre 0 y 5." }
         val data = local()
@@ -159,6 +163,7 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         data.put("diary", diary)
         saveLocal(data)
     }
+    @Synchronized
     fun setWatchedDate(mediaKey: String, date: String) {
         require(mediaKey.matches(Regex("[mt]\\d+"))) { "Título no válido." }
         val clean = date.trim()
@@ -186,6 +191,8 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         saveLocal(data)
     }
 
+    @Synchronized
+
     fun setDiaryNote(mediaKey: String, note: String) {
         require(mediaKey.matches(Regex("[mt]\\d+"))) { "Título no válido." }
         val data = local()
@@ -204,6 +211,7 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         data.put("diary", diary)
         saveLocal(data)
     }
+    @Synchronized
     fun setEpisodeWatched(mediaKey: String, season: Int, episode: Int, watched: Boolean) {
         require(mediaKey.matches(Regex("[mt]\\d+")) && season > 0 && episode > 0)
         val data = local()
@@ -221,6 +229,7 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         data.put("activity", activity)
         saveLocal(data)
     }
+    @Synchronized
     fun createList(name: String) {
         val clean = name.trim()
         require(clean.isNotEmpty()) { "Escribe un nombre para la lista." }
@@ -231,6 +240,8 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         data.put("lists", lists)
         saveLocal(data)
     }
+
+    @Synchronized
 
     fun addToList(listId: String, media: MediaTitle) {
         val data = local()
@@ -256,6 +267,8 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         data.put("items", allItems).put("lists", lists)
         saveLocal(data)
     }
+
+    @Synchronized
 
     fun applyImported(media: MediaTitle, record: ExternalImportRecord) {
         if (record.watchlist && !record.watched) setMembership(media, "watchlist", true)
@@ -296,6 +309,8 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         }
     }
 
+    @Synchronized
+
     fun deleteList(listId: String) {
         val data = local()
         val lists = data.optJSONArray("lists") ?: JSONArray()
@@ -323,6 +338,7 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
     }
 
     /** Imports a Reelog JSON backup without deleting existing cloud-library entries. */
+    @Synchronized
     fun importBackup(raw: String) {
         val root = JSONObject(raw)
         require(root.optString("app") in setOf("reelog", "cinevault")) { "El archivo no es una copia de Reelog." }
