@@ -56,6 +56,13 @@ import android.util.Base64
 
 
 /** Compresses a chosen profile image into the small data URL accepted by public.profiles.photo. */
+private data class NativeCalendarEvent(
+    val date: String,
+    val media: MediaTitle,
+    val label: String,
+    val detail: String = ""
+)
+
 private fun readAvatarDataUrl(context: android.content.Context, uri: android.net.Uri): String {
     val sourceSize = context.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } ?: -1L
     require(sourceSize in 1..(12L * 1024 * 1024)) { "La imagen supera el límite de 12 MB." }
@@ -463,6 +470,538 @@ private fun NativeLoginScreen(
 }
 
 @Composable
+@Composable
+private fun NativeStatisticsTab(data: org.json.JSONObject, onBack: () -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val analytics = remember(data.toString()) { LibraryAnalytics.from(data) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically) {
+            Text("Resumen de tu actividad", color = Muted)
+            TextButton(onClick = onBack) { Text("Volver") }
+        }
+        val metricRows = listOf(
+            listOf("Películas vistas" to analytics.moviesWatched, "Series vistas" to analytics.seriesWatched),
+            listOf("Pendientes" to analytics.watchlist, "Favoritos" to analytics.favorites),
+            listOf("Episodios vistos" to analytics.episodesWatched, "Días activos" to analytics.activeDays)
+        )
+        metricRows.forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { (label, value) ->
+                    Column(Modifier.weight(1f).background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {
+                        Text(value.toString(), fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                        Text(label, color = Muted, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+        Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Valoraciones", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+            val averageLabel = analytics.averageRating?.let {
+                "Media: " + String.format(java.util.Locale.getDefault(), "%.1f", it) +
+                    " / 5 · " + analytics.ratedTitles + " títulos"
+            } ?: "Todavía no has valorado ningún título."
+            Text(averageLabel, color = Muted, fontSize = 13.sp)
+            for (score in 5 downTo 1) {
+                val count = analytics.ratingDistribution[score] ?: 0
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("$score ★", color = Color(0xFFFFD166), modifier = Modifier.width(42.dp))
+                    Box(Modifier.weight(1f).height(8.dp).background(Bg, RoundedCornerShape(8.dp))) {
+                        val fraction = if (analytics.ratedTitles == 0) 0f else count.toFloat() / analytics.ratedTitles
+                        Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(Accent, RoundedCornerShape(8.dp)))
+                    }
+                    Text(count.toString(), color = Muted, modifier = Modifier.width(28.dp))
+                }
+            }
+        }
+        Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Text("Actividad de los últimos 12 meses", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+            val maxMonthly = maxOf(1, analytics.monthly.maxOfOrNull { it.count } ?: 0)
+            analytics.monthly.forEach { month ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(month.label, color = Muted, fontSize = 11.sp, modifier = Modifier.width(62.dp))
+                    Box(Modifier.weight(1f).height(9.dp).background(Bg, RoundedCornerShape(8.dp))) {
+                        Box(Modifier.fillMaxWidth(month.count.toFloat() / maxMonthly).fillMaxHeight()
+                            .background(Accent, RoundedCornerShape(8.dp)))
+                    }
+                    Text(month.count.toString(), fontSize = 11.sp, modifier = Modifier.width(24.dp))
+                }
+            }
+        }
+        Text(analytics.totalWatched.toString() + " títulos marcados como vistos · " +
+            analytics.diaryEntries + " registros en el diario.", color = Muted, fontSize = 12.sp)
+        Text("Las horas de reproducción y los géneros no se estiman: solo aparecerán cuando esos metadatos estén guardados en la biblioteca.",
+            color = Muted, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun NativeCalendarTab(
+    data: org.json.JSONObject,
+    calendarMonth: java.time.YearMonth,
+    onCalendarMonthChange: (java.time.YearMonth) -> Unit,
+    selectedCalendarDay: String?,
+    onSelectedCalendarDayChange: (String?) -> Unit,
+    calendarMode: String,
+    onCalendarModeChange: (String) -> Unit,
+    calendarEventsBusy: Boolean,
+    calendarEventsError: String?,
+    calendarSeriesEvents: List<NativeCalendarEvent>,
+    calendarMovieEvents: List<NativeCalendarEvent>,
+    onOpenKey: (String) -> Unit,
+    onOpenMedia: (MediaTitle) -> Unit
+) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Diario", "Series", "Películas").forEach { mode ->
+                FilterChip(selected = calendarMode == mode, onClick = {
+                    onCalendarModeChange(mode)
+                }, label = { Text(mode) })
+            }
+        }
+        if (calendarMode == "Diario") {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(onClick = { onCalendarMonthChange(calendarMonth.minusMonths(1)); onSelectedCalendarDayChange(null) }) { Text("‹") }
+            Text(calendarMonth.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale("es", "ES")).replaceFirstChar { it.uppercase() } + " " + calendarMonth.year,
+                fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            TextButton(onClick = { onCalendarMonthChange(calendarMonth.plusMonths(1)); onSelectedCalendarDayChange(null) }) { Text("›") }
+        }
+        val diary = data.optJSONArray("diary") ?: org.json.JSONArray()
+        val allMonthEntries = (0 until diary.length()).mapNotNull { diary.optJSONObject(it) }
+            .filter { it.optString("d").take(7) == calendarMonth.toString() }
+        val activeDays = allMonthEntries.map { it.optString("d").take(10) }.filter { it.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) }.toSet()
+        val firstOffset = calendarMonth.atDay(1).dayOfWeek.value - 1
+        val totalCells = ((firstOffset + calendarMonth.lengthOfMonth() + 6) / 7) * 7
+        val cells = (0 until totalCells).map { index ->
+            val day = index - firstOffset + 1
+            if (day in 1..calendarMonth.lengthOfMonth()) calendarMonth.atDay(day) else null
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            listOf("L", "M", "X", "J", "V", "S", "D").forEach { label ->
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Text(label, color = Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+            }
+        }
+        cells.chunked(7).forEach { week ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                week.forEach { date ->
+                    val dateKey = date?.toString()
+                    val isSelected = dateKey != null && dateKey == selectedCalendarDay
+                    val hasEntries = dateKey != null && dateKey in activeDays
+                    Box(
+                        Modifier.weight(1f).aspectRatio(1f).padding(2.dp)
+                            .background(if (isSelected) Accent.copy(alpha = 0.28f) else if (hasEntries) Accent.copy(alpha = 0.13f) else Panel, RoundedCornerShape(10.dp))
+                            .clickable(enabled = date != null) { onSelectedCalendarDayChange(if (isSelected) null else dateKey) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (date != null) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(date.dayOfMonth.toString(), color = Color.White, fontWeight = if (isSelected || hasEntries) FontWeight.Bold else FontWeight.Normal, fontSize = 13.sp)
+                            Box(Modifier.size(4.dp).background(if (hasEntries) Accent else Color.Transparent, RoundedCornerShape(50)))
+                        }
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(if (selectedCalendarDay == null) "Todos los visionados del mes" else "Visionados del $selectedCalendarDay", color = Muted, fontSize = 13.sp)
+            TextButton(onClick = { onSelectedCalendarDayChange(null) }) { Text("Ver mes") }
+        }
+        val entries = allMonthEntries.filter { selectedCalendarDay == null || it.optString("d").take(10) == selectedCalendarDay }
+            .sortedByDescending { it.optString("d") }
+        val watched = data.optJSONArray("watched") ?: org.json.JSONArray()
+        val days = activeDays.size
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf("Visionados" to entries.size, "Días activos" to days, "Total vistas" to watched.length()).forEach { (label, value) ->
+                Column(Modifier.weight(1f).background(Panel, RoundedCornerShape(12.dp)).padding(12.dp)) {
+                    Text(value.toString(), fontWeight = FontWeight.Bold, fontSize = 22.sp)
+                    Text(label, color = Muted, fontSize = 11.sp)
+                }
+            }
+        }
+        if (entries.isEmpty()) Text(if (selectedCalendarDay == null) "No hay visionados registrados este mes." else "No hay visionados en este día.", color = Muted)
+        entries.forEach { entry ->
+            val item = data.optJSONObject("items")?.optJSONObject(entry.optString("k"))
+            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+                .clickable { onOpenKey(entry.optString("k")) }
+                .padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                AsyncImage(item?.optString("poster")?.takeIf { it.isNotBlank() }, null, Modifier.width(48.dp).height(70.dp), contentScale = ContentScale.Crop)
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(item?.optString("title").orEmpty().ifBlank { "Título" }, fontWeight = FontWeight.SemiBold)
+                    Text(entry.optString("d"), color = Muted, fontSize = 12.sp)
+                    if (entry.optString("note").isNotBlank()) Text(entry.optString("note"), color = Muted, fontSize = 12.sp, maxLines = 2)
+                }
+                if (entry.optInt("r") > 0) Text("★ ${entry.optInt("r")}", color = Color(0xFFFFD166))
+            }
+        }
+        } else {
+            if (calendarEventsBusy) CircularProgressIndicator()
+            calendarEventsError?.let { Text(it, color = Color(0xFFFF8B80)) }
+            val events = if (calendarMode == "Series") calendarSeriesEvents else calendarMovieEvents
+            val emptyText = if (calendarMode == "Series") "No hay episodios o estrenos próximos para las series de tu biblioteca."
+                else "No hay estrenos próximos para tus pendientes o el catálogo."
+            if (!calendarEventsBusy && events.isEmpty() && calendarEventsError == null)
+                Text(emptyText, color = Muted)
+            events.forEach { event ->
+                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+                    .clickable { onOpenMedia(event.media) }
+                    .padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    AsyncImage(event.media.posterUrl, event.media.title,
+                        Modifier.width(52.dp).height(76.dp), contentScale = ContentScale.Crop)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(event.media.title, fontWeight = FontWeight.SemiBold)
+                        Text(event.label, color = Accent, fontSize = 11.sp)
+                        if (event.detail.isNotBlank()) Text(event.detail, color = Muted, fontSize = 12.sp)
+                        Text(event.date, color = Muted, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativeLibraryTab(
+    data: org.json.JSONObject,
+    counts: List<Pair<String, Int>>,
+    onShowListDialog: () -> Unit,
+    selectedListId: String?,
+    onSelectList: (String?) -> Unit,
+    libraryFilter: String,
+    onLibraryFilterChange: (String) -> Unit,
+    libraryQuery: String,
+    onLibraryQueryChange: (String) -> Unit,
+    librarySort: String,
+    onLibrarySortChange: (String) -> Unit,
+    onDeleteList: (String) -> Unit,
+    onSetTier: (String, String, String) -> Unit,
+    onMoveListItem: (String, String, Int) -> Unit,
+    onExportTierList: (String) -> Unit,
+    onOpenKey: (String) -> Unit
+) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Tu colección personal", color = Muted)
+        OutlinedButton(onClick = onShowListDialog, modifier = Modifier.fillMaxWidth()) { Text("＋ Nueva lista") }
+        val customLists = data.optJSONArray("lists") ?: org.json.JSONArray()
+        for (i in 0 until customLists.length()) {
+            val list = customLists.optJSONObject(i) ?: continue
+            val count = list.optJSONArray("items")?.length() ?: 0
+            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).clickable { onSelectList(list.optString("id")) }) {
+                    Text(list.optString("name"))
+                    Text((if (list.optString("kind") == "tier") "Tier list" else "Lista") + " · $count títulos · Abrir",
+                        color = Muted, fontSize = 12.sp)
+                }
+                TextButton(onClick = { onDeleteList(list.optString("id")); if (selectedListId == list.optString("id")) onSelectList(null) }) { Text("Eliminar") }
+            }
+        }
+        selectedListId?.let { listId ->
+            val activeList = (0 until customLists.length()).mapNotNull { customLists.optJSONObject(it) }
+                .firstOrNull { it.optString("id") == listId }
+            if (activeList != null) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(activeList.optString("name"), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    TextButton(onClick = { onSelectList(null) }) { Text("Cerrar") }
+                }
+                if (activeList.optString("kind") == "tier") {
+                    OutlinedButton(onClick = { onExportTierList(listId) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Exportar tier list como PNG")
+                    }
+                }
+                val listItems = activeList.optJSONArray("items") ?: org.json.JSONArray()
+                for (i in 0 until listItems.length()) {
+                    val key = listItems.optString(i)
+                    val item = data.optJSONObject("items")?.optJSONObject(key) ?: continue
+                    val isTierList = activeList.optString("kind") == "tier"
+                    val assignedTier = activeList.optJSONObject("tiers")?.optString(key).orEmpty()
+                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+                        .padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null,
+                            Modifier.width(44.dp).height(64.dp).clickable {
+                                onOpenKey(key)
+                            }, contentScale = ContentScale.Crop)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(item.optString("title"), fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.clickable {
+                                    onOpenKey(key)
+                                })
+                            if (isTierList) {
+                                Row(Modifier.horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    listOf("S", "A", "B", "C", "D", "—").forEach { tier ->
+                                        val tierValue = if (tier == "—") "" else tier
+                                        FilterChip(selected = assignedTier == tierValue,
+                                            onClick = { onSetTier(listId, key, tierValue) },
+                                            label = { Text(tier, fontSize = 10.sp) })
+                                    }
+                                }
+                            }
+                        }
+                        Column(
+                            modifier = Modifier.pointerInput(listId, key) {
+                                var dragDistance = 0f
+                                detectDragGestures(
+                                    onDragStart = { dragDistance = 0f },
+                                    onDragEnd = { dragDistance = 0f },
+                                    onDragCancel = { dragDistance = 0f }
+                                ) { change, amount ->
+                                    change.consume()
+                                    dragDistance += amount.y
+                                    if (dragDistance <= -36f) {
+                                        onMoveListItem(listId, key, -1)
+                                        dragDistance = 0f
+                                    } else if (dragDistance >= 36f) {
+                                        onMoveListItem(listId, key, 1)
+                                        dragDistance = 0f
+                                    }
+                                }
+                            },
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text("↕", color = Muted, fontSize = 13.sp)
+                            TextButton(onClick = { onMoveListItem(listId, key, -1) },
+                                enabled = i > 0) { Text("↑") }
+                            TextButton(onClick = { onMoveListItem(listId, key, 1) },
+                                enabled = i < listItems.length() - 1) { Text("↓") }
+                        }
+                    }
+                }
+            }
+        }
+        counts.forEach { (label, count) ->
+            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp)).padding(18.dp),
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(label, fontSize = 16.sp); Text(count.toString(), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Todo", "Pendientes", "Vistas", "Favoritos").forEach { filter ->
+                FilterChip(selected = libraryFilter == filter, onClick = { onLibraryFilterChange(filter) }, label = { Text(filter) })
+            }
+        }
+        OutlinedTextField(
+            value = libraryQuery,
+            onValueChange = onLibraryQueryChange,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { Text("Buscar en tu biblioteca") },
+            leadingIcon = { Text("⌕") }
+        )
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Añadidos", "Título", "Valoración").forEach { sort ->
+                FilterChip(selected = librarySort == sort, onClick = { onLibrarySortChange(sort) }, label = { Text(sort) })
+            }
+        }
+        val watchlist = data.optJSONArray("watchlist") ?: org.json.JSONArray()
+        val watched = data.optJSONArray("watched") ?: org.json.JSONArray()
+        val watchedKeys = (0 until watched.length()).map { watched.optString(it) }
+        val favorites = data.optJSONArray("favorites") ?: org.json.JSONArray()
+        val favoriteKeys = (0 until favorites.length()).map { favorites.optString(it) }
+        val ratingKeys = data.optJSONObject("ratings")?.keys()?.asSequence()?.toList() ?: emptyList()
+        val keys = watchedKeys + (0 until watchlist.length()).map { watchlist.optString(it) } + favoriteKeys + ratingKeys
+        val filteredKeys = keys.distinct().filter { key ->
+            val itemTitle = data.optJSONObject("items")?.optJSONObject(key)?.optString("title").orEmpty()
+            val matchesFilter = when (libraryFilter) {
+                "Pendientes" -> key in (0 until watchlist.length()).map { watchlist.optString(it) }
+                "Vistas" -> key in watchedKeys
+                "Favoritos" -> key in favoriteKeys
+                else -> true
+            }
+            matchesFilter && itemTitle.contains(libraryQuery.trim(), ignoreCase = true)
+        }
+        val sortedKeys = when (librarySort) {
+            "Título" -> filteredKeys.sortedBy { data.optJSONObject("items")?.optJSONObject(it)?.optString("title").orEmpty().lowercase() }
+            "Valoración" -> filteredKeys.sortedByDescending { data.optJSONObject("ratings")?.optInt(it) ?: 0 }
+            else -> filteredKeys
+        }
+        if (sortedKeys.isEmpty()) Text(
+            if (libraryQuery.isBlank()) "No hay títulos en esta sección todavía." else "No hay resultados para «$libraryQuery».",
+            color = Muted
+        )
+        sortedKeys.forEach { key ->
+            val item = data.optJSONObject("items")?.optJSONObject(key) ?: return@forEach
+            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp))
+                .clickable { onOpenKey(key) }
+                .padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null,
+                    Modifier.width(54.dp).height(78.dp), contentScale = ContentScale.Crop)
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text(item.optString("title"), fontWeight = FontWeight.SemiBold)
+                    val status = when {
+                        key in watchedKeys -> "Vista"
+                        key in favoriteKeys -> "Favorito"
+                        else -> "Pendiente"
+                    }
+                    val rating = data.optJSONObject("ratings")?.optInt(key) ?: 0
+                    Text(if (rating > 0) "$status · ★ $rating/5" else status, color = Muted, fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativeHomeDashboard(
+    data: org.json.JSONObject,
+    counts: List<Pair<String, Int>>,
+    titles: List<MediaTitle>,
+    homeBlocks: List<Pair<String, Boolean>>,
+    homeMovies: List<MediaTitle>,
+    homeSeries: List<MediaTitle>,
+    recommendations: org.json.JSONArray?,
+    onCustomizeHome: () -> Unit,
+    onShowStats: () -> Unit,
+    onOpenMedia: (MediaTitle) -> Unit,
+    onOpenKey: (String) -> Unit
+) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Tu Inicio", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            TextButton(onClick = { onCustomizeHome() }) { Text("Personalizar") }
+        }
+        OutlinedButton(onClick = { onShowStats() }, modifier = Modifier.fillMaxWidth()) {
+            Text("Ver estadísticas completas")
+        }
+        homeBlocks.filter { it.second }.forEach { block ->
+            when (block.first) {
+                "hero" -> titles.firstOrNull()?.let { media ->
+                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp))
+                        .clickable { onOpenMedia(media) }.padding(14.dp)) {
+                        Text("DESTACADO DE LA SEMANA", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            AsyncImage(media.posterUrl, media.title, Modifier.width(82.dp).height(120.dp),
+                                contentScale = ContentScale.Crop)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(media.title, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                Text(if (media.type == "tv") "Serie" else "Película", color = Muted, fontSize = 12.sp)
+                                Text("★ " + String.format(java.util.Locale.US, "%.1f", media.rating),
+                                    color = Color(0xFFFFD166), fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+                "cont" -> {
+                    val eps = data.optJSONObject("eps")
+                    val keys = eps?.keys()?.asSequence()?.toList().orEmpty()
+                        .filter { eps?.optJSONObject(it)?.length()?.let { count -> count > 0 } == true }
+                    if (keys.isNotEmpty()) {
+                        Text("Continuar viendo", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        keys.take(5).forEach { key ->
+                            val item = data.optJSONObject("items")?.optJSONObject(key) ?: return@forEach
+                            val count = eps?.optJSONObject(key)?.length() ?: 0
+                            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+                                .clickable { onOpenKey(key) }
+                                .padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null,
+                                    Modifier.width(42.dp).height(62.dp), contentScale = ContentScale.Crop)
+                                Spacer(Modifier.width(10.dp))
+                                Column {
+                                    Text(item.optString("title"), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                    Text("$count episodios vistos", color = Muted, fontSize = 11.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+                "wl" -> {
+                    val watchlist = data.optJSONArray("watchlist") ?: org.json.JSONArray()
+                    if (watchlist.length() > 0) {
+                        Text("Pendiente de ver", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        for (i in 0 until minOf(watchlist.length(), 5)) {
+                            val key = watchlist.optString(i)
+                            val item = data.optJSONObject("items")?.optJSONObject(key) ?: continue
+                            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+                                .clickable { onOpenKey(key) }
+                                .padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null,
+                                    Modifier.width(42.dp).height(62.dp), contentScale = ContentScale.Crop)
+                                Spacer(Modifier.width(10.dp))
+                                Column {
+                                    Text(item.optString("title"), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                    Text(if (key.startsWith("t")) "Serie" else "Película", color = Muted, fontSize = 11.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+                "rec" -> {
+                    val recs = recommendations
+                    if (recs != null && recs.length() > 0) {
+                        Text("Para ti", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        for (i in 0 until minOf(recs.length(), 5)) {
+                            val rec = recs.optJSONObject(i) ?: continue
+                            val item = rec.optJSONObject("item")
+                            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(12.dp)) {
+                                Text(item?.optString("title").orEmpty().ifBlank { "Título recomendado" }, fontWeight = FontWeight.SemiBold)
+                                if (rec.optString("note").isNotBlank()) Text(rec.optString("note"), color = Muted, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+                "trend" -> {
+                    Text("Tendencias", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    titles.take(6).forEach { media ->
+                        Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+                            .clickable { onOpenMedia(media) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            AsyncImage(media.posterUrl, media.title, Modifier.width(42.dp).height(62.dp), contentScale = ContentScale.Crop)
+                            Spacer(Modifier.width(10.dp))
+                            Text(media.title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        }
+                    }
+                }
+                "movies", "series" -> {
+                    val blockMovies = block.first == "movies"
+                    val items = if (blockMovies) homeMovies else homeSeries
+                    if (items.isNotEmpty()) {
+                        Text(if (blockMovies) "Películas populares" else "Series que arrasan",
+                            fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        items.take(6).forEach { media ->
+                            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+                                .clickable { onOpenMedia(media) }.padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                AsyncImage(media.posterUrl, media.title, Modifier.width(42.dp).height(62.dp), contentScale = ContentScale.Crop)
+                                Spacer(Modifier.width(10.dp))
+                                Text(media.title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Text("Tu biblioteca", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+        counts.forEach { (label, count) ->
+            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween) { Text(label); Text(count.toString()) }
+        }
+        Text("Diario reciente", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+        val diary = data.optJSONArray("diary") ?: org.json.JSONArray()
+        val recentDiary = (0 until diary.length()).mapNotNull { diary.optJSONObject(it) }
+            .sortedByDescending { it.optString("d") }
+        if (recentDiary.isEmpty()) Text("Tus visionados aparecerán aquí.", color = Muted)
+        recentDiary.take(8).forEach { entry ->
+            val item = data.optJSONObject("items")?.optJSONObject(entry.optString("k"))
+            if (item == null) return@forEach
+            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null, Modifier.width(42.dp).height(62.dp), contentScale = ContentScale.Crop)
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(item.optString("title"), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text(entry.optString("d"), color = Muted, fontSize = 11.sp)
+                }
+                if (entry.optInt("r") > 0) Text("★ ${entry.optInt("r")}/5", color = Color(0xFFFFD166), fontSize = 12.sp)
+            }
+        }
+    }
+}
+
 private fun NativeMainScreen(
     session: SupabaseClient.Session, data: org.json.JSONObject, syncing: Boolean,
     activeCheckIn: org.json.JSONObject?, message: String?, catalog: TmdbRepository, social: SocialRepository,
@@ -647,9 +1186,8 @@ private fun NativeMainScreen(
     var calendarMonth by remember { mutableStateOf(java.time.YearMonth.now()) }
     var selectedCalendarDay by remember { mutableStateOf<String?>(null) }
     var calendarMode by remember { mutableStateOf("Diario") }
-    data class CalendarEvent(val date: String, val media: MediaTitle, val label: String, val detail: String = "")
-    var calendarSeriesEvents by remember { mutableStateOf<List<CalendarEvent>>(emptyList()) }
-    var calendarMovieEvents by remember { mutableStateOf<List<CalendarEvent>>(emptyList()) }
+    var calendarSeriesEvents by remember { mutableStateOf<List<NativeCalendarEvent>>(emptyList()) }
+    var calendarMovieEvents by remember { mutableStateOf<List<NativeCalendarEvent>>(emptyList()) }
     var calendarEventsBusy by remember { mutableStateOf(false) }
     var calendarEventsError by remember { mutableStateOf<String?>(null) }
     var showListDialog by remember { mutableStateOf(false) }
@@ -791,11 +1329,11 @@ private fun NativeMainScreen(
                     val ownPending = ownPendingKeys.mapNotNull { key ->
                         val item = catalog.byKey(key) ?: return@mapNotNull null
                         item.takeIf { it.releaseDate.length >= 10 && it.releaseDate >= today }
-                            ?.let { CalendarEvent(it.releaseDate, it, "De tus pendientes") }
+                            ?.let { NativeCalendarEvent(it.releaseDate, it, "De tus pendientes") }
                     }
                     val upcoming = catalog.upcomingMovies(1)
                         .filter { it.releaseDate.length >= 10 && it.releaseDate >= today }
-                        .map { CalendarEvent(it.releaseDate, it, "Próximo estreno en cines") }
+                        .map { NativeCalendarEvent(it.releaseDate, it, "Próximo estreno en cines") }
                     calendarMovieEvents = (ownPending + upcoming)
                         .distinctBy { it.media.key }
                         .sortedBy { it.date }.take(40)
@@ -814,7 +1352,7 @@ private fun NativeMainScreen(
                         trackedKeys.take(20).map { key ->
                             async {
                                 runCatching {
-                                    val media = catalog.byKey(key) ?: return@async emptyList<CalendarEvent>()
+                                    val media = catalog.byKey(key) ?: return@async emptyList<NativeCalendarEvent>()
                                     val next = catalog.details(media).optJSONObject("next_episode_to_air")
                                     val date = next?.optString("air_date").orEmpty()
                                     if (date.length < 10 || date < today) emptyList()
@@ -823,7 +1361,7 @@ private fun NativeMainScreen(
                                         val detail = "T${next.optInt("season_number")} · E${next.optInt("episode_number")}" +
                                             if (shield) " · Episodio oculto"
                                             else next.optString("name").takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
-                                        listOf(CalendarEvent(date, media, "De las series que sigues", detail))
+                                        listOf(NativeCalendarEvent(date, media, "De las series que sigues", detail))
                                     }
                                 }.getOrElse { emptyList() }
                             }
@@ -832,7 +1370,7 @@ private fun NativeMainScreen(
                     val seen = tracked.map { it.media.key }.toSet()
                     val premieres = catalog.upcomingSeries(today, 1)
                         .filter { it.releaseDate.length >= 10 && it.releaseDate >= today && it.key !in seen }
-                        .map { CalendarEvent(it.releaseDate, it, "Estreno de serie") }
+                        .map { NativeCalendarEvent(it.releaseDate, it, "Estreno de serie") }
                     calendarSeriesEvents = (tracked + premieres).distinctBy { it.media.key }
                         .sortedBy { it.date }.take(40)
                 }
@@ -1125,481 +1663,56 @@ private fun NativeMainScreen(
                             enabled = !catalogBusy
                         ) { Text(if (catalogBusy) "Cargando…" else "Cargar más") }
                     }
-                    if (selected == "Inicio") {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Tu Inicio", fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                            TextButton(onClick = { showHomeDialog = true }) { Text("Personalizar") }
-                        }
-                        OutlinedButton(onClick = { selected = "Estadísticas" }, modifier = Modifier.fillMaxWidth()) {
-                            Text("Ver estadísticas completas")
-                        }
-                        homeBlocks.filter { it.second }.forEach { block ->
-                            when (block.first) {
-                                "hero" -> titles.firstOrNull()?.let { media ->
-                                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp))
-                                        .clickable { selectedMedia = media }.padding(14.dp)) {
-                                        Text("DESTACADO DE LA SEMANA", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            AsyncImage(media.posterUrl, media.title, Modifier.width(82.dp).height(120.dp),
-                                                contentScale = ContentScale.Crop)
-                                            Spacer(Modifier.width(12.dp))
-                                            Column(Modifier.weight(1f)) {
-                                                Text(media.title, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                                                Text(if (media.type == "tv") "Serie" else "Película", color = Muted, fontSize = 12.sp)
-                                                Text("★ " + String.format(java.util.Locale.US, "%.1f", media.rating),
-                                                    color = Color(0xFFFFD166), fontSize = 12.sp)
-                                            }
-                                        }
-                                    }
-                                }
-                                "cont" -> {
-                                    val eps = data.optJSONObject("eps")
-                                    val keys = eps?.keys()?.asSequence()?.toList().orEmpty()
-                                        .filter { eps?.optJSONObject(it)?.length()?.let { count -> count > 0 } == true }
-                                    if (keys.isNotEmpty()) {
-                                        Text("Continuar viendo", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                                        keys.take(5).forEach { key ->
-                                            val item = data.optJSONObject("items")?.optJSONObject(key) ?: return@forEach
-                                            val count = eps?.optJSONObject(key)?.length() ?: 0
-                                            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
-                                                .clickable { scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } } }
-                                                .padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                                AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null,
-                                                    Modifier.width(42.dp).height(62.dp), contentScale = ContentScale.Crop)
-                                                Spacer(Modifier.width(10.dp))
-                                                Column {
-                                                    Text(item.optString("title"), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                                    Text("$count episodios vistos", color = Muted, fontSize = 11.sp)
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                                "wl" -> {
-                                    val watchlist = data.optJSONArray("watchlist") ?: org.json.JSONArray()
-                                    if (watchlist.length() > 0) {
-                                        Text("Pendiente de ver", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                                        for (i in 0 until minOf(watchlist.length(), 5)) {
-                                            val key = watchlist.optString(i)
-                                            val item = data.optJSONObject("items")?.optJSONObject(key) ?: continue
-                                            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
-                                                .clickable { scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } } }
-                                                .padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                                AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null,
-                                                    Modifier.width(42.dp).height(62.dp), contentScale = ContentScale.Crop)
-                                                Spacer(Modifier.width(10.dp))
-                                                Column {
-                                                    Text(item.optString("title"), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                                    Text(if (key.startsWith("t")) "Serie" else "Película", color = Muted, fontSize = 11.sp)
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                                "rec" -> {
-                                    val recs = socialDashboard?.recommendations
-                                    if (recs != null && recs.length() > 0) {
-                                        Text("Para ti", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                                        for (i in 0 until minOf(recs.length(), 5)) {
-                                            val rec = recs.optJSONObject(i) ?: continue
-                                            val item = rec.optJSONObject("item")
-                                            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(12.dp)) {
-                                                Text(item?.optString("title").orEmpty().ifBlank { "Título recomendado" }, fontWeight = FontWeight.SemiBold)
-                                                if (rec.optString("note").isNotBlank()) Text(rec.optString("note"), color = Muted, fontSize = 12.sp)
-                                            }
-                                        }
-                                    }
-                                }
-                                "trend" -> {
-                                    Text("Tendencias", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                                    titles.take(6).forEach { media ->
-                                        Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
-                                            .clickable { selectedMedia = media }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            AsyncImage(media.posterUrl, media.title, Modifier.width(42.dp).height(62.dp), contentScale = ContentScale.Crop)
-                                            Spacer(Modifier.width(10.dp))
-                                            Text(media.title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                        }
-                                    }
-                                }
-                                "movies", "series" -> {
-                                    val blockMovies = block.first == "movies"
-                                    val items = if (blockMovies) homeMovies else homeSeries
-                                    if (items.isNotEmpty()) {
-                                        Text(if (blockMovies) "Películas populares" else "Series que arrasan",
-                                            fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                                        items.take(6).forEach { media ->
-                                            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
-                                                .clickable { selectedMedia = media }.padding(10.dp),
-                                                verticalAlignment = Alignment.CenterVertically) {
-                                                AsyncImage(media.posterUrl, media.title, Modifier.width(42.dp).height(62.dp), contentScale = ContentScale.Crop)
-                                                Spacer(Modifier.width(10.dp))
-                                                Text(media.title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        Text("Tu biblioteca", fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                        counts.forEach { (label, count) ->
-                            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(16.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween) { Text(label); Text(count.toString()) }
-                        }
-                        Text("Diario reciente", fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                        val diary = data.optJSONArray("diary") ?: org.json.JSONArray()
-                        val recentDiary = (0 until diary.length()).mapNotNull { diary.optJSONObject(it) }
-                            .sortedByDescending { it.optString("d") }
-                        if (recentDiary.isEmpty()) Text("Tus visionados aparecerán aquí.", color = Muted)
-                        recentDiary.take(8).forEach { entry ->
-                            val item = data.optJSONObject("items")?.optJSONObject(entry.optString("k"))
-                            if (item == null) return@forEach
-                            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null, Modifier.width(42.dp).height(62.dp), contentScale = ContentScale.Crop)
-                                Spacer(Modifier.width(10.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(item.optString("title"), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                    Text(entry.optString("d"), color = Muted, fontSize = 11.sp)
-                                }
-                                if (entry.optInt("r") > 0) Text("★ ${entry.optInt("r")}/5", color = Color(0xFFFFD166), fontSize = 12.sp)
-                            }
-                        }
+if (selected == "Inicio") {
+                        NativeHomeDashboard(
+                            data = data,
+                            counts = counts,
+                            titles = titles,
+                            homeBlocks = homeBlocks,
+                            homeMovies = homeMovies,
+                            homeSeries = homeSeries,
+                            recommendations = socialDashboard?.recommendations,
+                            onCustomizeHome = { showHomeDialog = true },
+                            onShowStats = { selected = "Estadísticas" },
+                            onOpenMedia = { selectedMedia = it },
+                            onOpenKey = { key -> scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } } }
+                        )
                     }
                 }
-                "Biblioteca" -> {
-                    Text("Tu colección personal", color = Muted)
-                    OutlinedButton(onClick = { showListDialog = true }, modifier = Modifier.fillMaxWidth()) { Text("＋ Nueva lista") }
-                    val customLists = data.optJSONArray("lists") ?: org.json.JSONArray()
-                    for (i in 0 until customLists.length()) {
-                        val list = customLists.optJSONObject(i) ?: continue
-                        val count = list.optJSONArray("items")?.length() ?: 0
-                        Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f).clickable { selectedListId = list.optString("id") }) {
-                                Text(list.optString("name"))
-                                Text((if (list.optString("kind") == "tier") "Tier list" else "Lista") + " · $count títulos · Abrir",
-                                    color = Muted, fontSize = 12.sp)
-                            }
-                            TextButton(onClick = { onDeleteList(list.optString("id")); if (selectedListId == list.optString("id")) selectedListId = null }) { Text("Eliminar") }
-                        }
-                    }
-                    selectedListId?.let { listId ->
-                        val activeList = (0 until customLists.length()).mapNotNull { customLists.optJSONObject(it) }
-                            .firstOrNull { it.optString("id") == listId }
-                        if (activeList != null) {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(activeList.optString("name"), fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                                TextButton(onClick = { selectedListId = null }) { Text("Cerrar") }
-                            }
-                            if (activeList.optString("kind") == "tier") {
-                                OutlinedButton(onClick = { onExportTierList(listId) }, modifier = Modifier.fillMaxWidth()) {
-                                    Text("Exportar tier list como PNG")
-                                }
-                            }
-                            val listItems = activeList.optJSONArray("items") ?: org.json.JSONArray()
-                            for (i in 0 until listItems.length()) {
-                                val key = listItems.optString(i)
-                                val item = data.optJSONObject("items")?.optJSONObject(key) ?: continue
-                                val isTierList = activeList.optString("kind") == "tier"
-                                val assignedTier = activeList.optJSONObject("tiers")?.optString(key).orEmpty()
-                                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
-                                    .padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null,
-                                        Modifier.width(44.dp).height(64.dp).clickable {
-                                            scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } }
-                                        }, contentScale = ContentScale.Crop)
-                                    Spacer(Modifier.width(10.dp))
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Text(item.optString("title"), fontWeight = FontWeight.SemiBold,
-                                            modifier = Modifier.clickable {
-                                                scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } }
-                                            })
-                                        if (isTierList) {
-                                            Row(Modifier.horizontalScroll(rememberScrollState()),
-                                                horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                                listOf("S", "A", "B", "C", "D", "—").forEach { tier ->
-                                                    val tierValue = if (tier == "—") "" else tier
-                                                    FilterChip(selected = assignedTier == tierValue,
-                                                        onClick = { onSetTier(listId, key, tierValue) },
-                                                        label = { Text(tier, fontSize = 10.sp) })
-                                                }
-                                            }
-                                        }
-                                    }
-                                    Column(
-                                        modifier = Modifier.pointerInput(listId, key) {
-                                            var dragDistance = 0f
-                                            detectDragGestures(
-                                                onDragStart = { dragDistance = 0f },
-                                                onDragEnd = { dragDistance = 0f },
-                                                onDragCancel = { dragDistance = 0f }
-                                            ) { change, amount ->
-                                                change.consume()
-                                                dragDistance += amount.y
-                                                if (dragDistance <= -36f) {
-                                                    onMoveListItem(listId, key, -1)
-                                                    dragDistance = 0f
-                                                } else if (dragDistance >= 36f) {
-                                                    onMoveListItem(listId, key, 1)
-                                                    dragDistance = 0f
-                                                }
-                                            }
-                                        },
-                                        horizontalAlignment = Alignment.CenterHorizontally
-                                    ) {
-                                        Text("↕", color = Muted, fontSize = 13.sp)
-                                        TextButton(onClick = { onMoveListItem(listId, key, -1) },
-                                            enabled = i > 0) { Text("↑") }
-                                        TextButton(onClick = { onMoveListItem(listId, key, 1) },
-                                            enabled = i < listItems.length() - 1) { Text("↓") }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    counts.forEach { (label, count) ->
-                        Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp)).padding(18.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(label, fontSize = 16.sp); Text(count.toString(), fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("Todo", "Pendientes", "Vistas", "Favoritos").forEach { filter ->
-                            FilterChip(selected = libraryFilter == filter, onClick = { libraryFilter = filter }, label = { Text(filter) })
-                        }
-                    }
-                    OutlinedTextField(
-                        value = libraryQuery,
-                        onValueChange = { libraryQuery = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        label = { Text("Buscar en tu biblioteca") },
-                        leadingIcon = { Text("⌕") }
-                    )
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("Añadidos", "Título", "Valoración").forEach { sort ->
-                            FilterChip(selected = librarySort == sort, onClick = { librarySort = sort }, label = { Text(sort) })
-                        }
-                    }
-                    val watchlist = data.optJSONArray("watchlist") ?: org.json.JSONArray()
-                    val watched = data.optJSONArray("watched") ?: org.json.JSONArray()
-                    val watchedKeys = (0 until watched.length()).map { watched.optString(it) }
-                    val favorites = data.optJSONArray("favorites") ?: org.json.JSONArray()
-                    val favoriteKeys = (0 until favorites.length()).map { favorites.optString(it) }
-                    val ratingKeys = data.optJSONObject("ratings")?.keys()?.asSequence()?.toList() ?: emptyList()
-                    val keys = watchedKeys + (0 until watchlist.length()).map { watchlist.optString(it) } + favoriteKeys + ratingKeys
-                    val filteredKeys = keys.distinct().filter { key ->
-                        val itemTitle = data.optJSONObject("items")?.optJSONObject(key)?.optString("title").orEmpty()
-                        val matchesFilter = when (libraryFilter) {
-                            "Pendientes" -> key in (0 until watchlist.length()).map { watchlist.optString(it) }
-                            "Vistas" -> key in watchedKeys
-                            "Favoritos" -> key in favoriteKeys
-                            else -> true
-                        }
-                        matchesFilter && itemTitle.contains(libraryQuery.trim(), ignoreCase = true)
-                    }
-                    val sortedKeys = when (librarySort) {
-                        "Título" -> filteredKeys.sortedBy { data.optJSONObject("items")?.optJSONObject(it)?.optString("title").orEmpty().lowercase() }
-                        "Valoración" -> filteredKeys.sortedByDescending { data.optJSONObject("ratings")?.optInt(it) ?: 0 }
-                        else -> filteredKeys
-                    }
-                    if (sortedKeys.isEmpty()) Text(
-                        if (libraryQuery.isBlank()) "No hay títulos en esta sección todavía." else "No hay resultados para «$libraryQuery».",
-                        color = Muted
-                    )
-                    sortedKeys.forEach { key ->
-                        val item = data.optJSONObject("items")?.optJSONObject(key) ?: return@forEach
-                        Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp))
-                            .clickable { scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } } }
-                            .padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null,
-                                Modifier.width(54.dp).height(78.dp), contentScale = ContentScale.Crop)
-                            Spacer(Modifier.width(12.dp))
-                            Column {
-                                Text(item.optString("title"), fontWeight = FontWeight.SemiBold)
-                                val status = when {
-                                    key in watchedKeys -> "Vista"
-                                    key in favoriteKeys -> "Favorito"
-                                    else -> "Pendiente"
-                                }
-                                val rating = data.optJSONObject("ratings")?.optInt(key) ?: 0
-                                Text(if (rating > 0) "$status · ★ $rating/5" else status, color = Muted, fontSize = 12.sp)
-                            }
-                        }
-                    }
-                }
-                "Calendario" -> {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("Diario", "Series", "Películas").forEach { mode ->
-                            FilterChip(selected = calendarMode == mode, onClick = {
-                                calendarMode = mode
-                                calendarEventsError = null
-                            }, label = { Text(mode) })
-                        }
-                    }
-                    if (calendarMode == "Diario") {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        TextButton(onClick = { calendarMonth = calendarMonth.minusMonths(1); selectedCalendarDay = null }) { Text("‹") }
-                        Text(calendarMonth.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale("es", "ES")).replaceFirstChar { it.uppercase() } + " " + calendarMonth.year,
-                            fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        TextButton(onClick = { calendarMonth = calendarMonth.plusMonths(1); selectedCalendarDay = null }) { Text("›") }
-                    }
-                    val diary = data.optJSONArray("diary") ?: org.json.JSONArray()
-                    val allMonthEntries = (0 until diary.length()).mapNotNull { diary.optJSONObject(it) }
-                        .filter { it.optString("d").take(7) == calendarMonth.toString() }
-                    val activeDays = allMonthEntries.map { it.optString("d").take(10) }.filter { it.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) }.toSet()
-                    val firstOffset = calendarMonth.atDay(1).dayOfWeek.value - 1
-                    val totalCells = ((firstOffset + calendarMonth.lengthOfMonth() + 6) / 7) * 7
-                    val cells = (0 until totalCells).map { index ->
-                        val day = index - firstOffset + 1
-                        if (day in 1..calendarMonth.lengthOfMonth()) calendarMonth.atDay(day) else null
-                    }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        listOf("L", "M", "X", "J", "V", "S", "D").forEach { label ->
-                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Text(label, color = Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
-                        }
-                    }
-                    cells.chunked(7).forEach { week ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                            week.forEach { date ->
-                                val dateKey = date?.toString()
-                                val isSelected = dateKey != null && dateKey == selectedCalendarDay
-                                val hasEntries = dateKey != null && dateKey in activeDays
-                                Box(
-                                    Modifier.weight(1f).aspectRatio(1f).padding(2.dp)
-                                        .background(if (isSelected) Accent.copy(alpha = 0.28f) else if (hasEntries) Accent.copy(alpha = 0.13f) else Panel, RoundedCornerShape(10.dp))
-                                        .clickable(enabled = date != null) { selectedCalendarDay = if (isSelected) null else dateKey },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    if (date != null) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text(date.dayOfMonth.toString(), color = Color.White, fontWeight = if (isSelected || hasEntries) FontWeight.Bold else FontWeight.Normal, fontSize = 13.sp)
-                                        Box(Modifier.size(4.dp).background(if (hasEntries) Accent else Color.Transparent, RoundedCornerShape(50)))
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (selectedCalendarDay == null) "Todos los visionados del mes" else "Visionados del $selectedCalendarDay", color = Muted, fontSize = 13.sp)
-                        TextButton(onClick = { selectedCalendarDay = null }) { Text("Ver mes") }
-                    }
-                    val entries = allMonthEntries.filter { selectedCalendarDay == null || it.optString("d").take(10) == selectedCalendarDay }
-                        .sortedByDescending { it.optString("d") }
-                    val watched = data.optJSONArray("watched") ?: org.json.JSONArray()
-                    val days = activeDays.size
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        listOf("Visionados" to entries.size, "Días activos" to days, "Total vistas" to watched.length()).forEach { (label, value) ->
-                            Column(Modifier.weight(1f).background(Panel, RoundedCornerShape(12.dp)).padding(12.dp)) {
-                                Text(value.toString(), fontWeight = FontWeight.Bold, fontSize = 22.sp)
-                                Text(label, color = Muted, fontSize = 11.sp)
-                            }
-                        }
-                    }
-                    if (entries.isEmpty()) Text(if (selectedCalendarDay == null) "No hay visionados registrados este mes." else "No hay visionados en este día.", color = Muted)
-                    entries.forEach { entry ->
-                        val item = data.optJSONObject("items")?.optJSONObject(entry.optString("k"))
-                        Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
-                            .clickable { scope.launch { try { selectedMedia = catalog.byKey(entry.optString("k")) } catch (e: Exception) { catalogError = e.message } } }
-                            .padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            AsyncImage(item?.optString("poster")?.takeIf { it.isNotBlank() }, null, Modifier.width(48.dp).height(70.dp), contentScale = ContentScale.Crop)
-                            Spacer(Modifier.width(10.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(item?.optString("title").orEmpty().ifBlank { "Título" }, fontWeight = FontWeight.SemiBold)
-                                Text(entry.optString("d"), color = Muted, fontSize = 12.sp)
-                                if (entry.optString("note").isNotBlank()) Text(entry.optString("note"), color = Muted, fontSize = 12.sp, maxLines = 2)
-                            }
-                            if (entry.optInt("r") > 0) Text("★ ${entry.optInt("r")}", color = Color(0xFFFFD166))
-                        }
-                    }
-                    } else {
-                        if (calendarEventsBusy) CircularProgressIndicator()
-                        calendarEventsError?.let { Text(it, color = Color(0xFFFF8B80)) }
-                        val events = if (calendarMode == "Series") calendarSeriesEvents else calendarMovieEvents
-                        val emptyText = if (calendarMode == "Series") "No hay episodios o estrenos próximos para las series de tu biblioteca."
-                            else "No hay estrenos próximos para tus pendientes o el catálogo."
-                        if (!calendarEventsBusy && events.isEmpty() && calendarEventsError == null)
-                            Text(emptyText, color = Muted)
-                        events.forEach { event ->
-                            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
-                                .clickable { selectedMedia = event.media }
-                                .padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                AsyncImage(event.media.posterUrl, event.media.title,
-                                    Modifier.width(52.dp).height(76.dp), contentScale = ContentScale.Crop)
-                                Spacer(Modifier.width(10.dp))
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(event.media.title, fontWeight = FontWeight.SemiBold)
-                                    Text(event.label, color = Accent, fontSize = 11.sp)
-                                    if (event.detail.isNotBlank()) Text(event.detail, color = Muted, fontSize = 12.sp)
-                                    Text(event.date, color = Muted, fontSize = 12.sp)
-                                }
-                            }
-                        }
-                    }
-                }
-                "Estadísticas" -> {
-                    val analytics = remember(data.toString()) { LibraryAnalytics.from(data) }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Text("Resumen de tu actividad", color = Muted)
-                        TextButton(onClick = { selected = "Inicio" }) { Text("Volver") }
-                    }
-                    val metricRows = listOf(
-                        listOf("Películas vistas" to analytics.moviesWatched, "Series vistas" to analytics.seriesWatched),
-                        listOf("Pendientes" to analytics.watchlist, "Favoritos" to analytics.favorites),
-                        listOf("Episodios vistos" to analytics.episodesWatched, "Días activos" to analytics.activeDays)
-                    )
-                    metricRows.forEach { row ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            row.forEach { (label, value) ->
-                                Column(Modifier.weight(1f).background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {
-                                    Text(value.toString(), fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                                    Text(label, color = Muted, fontSize = 12.sp)
-                                }
-                            }
-                        }
-                    }
-                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Valoraciones", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                        val averageLabel = analytics.averageRating?.let {
-                            "Media: " + String.format(java.util.Locale.getDefault(), "%.1f", it) +
-                                " / 5 · " + analytics.ratedTitles + " títulos"
-                        } ?: "Todavía no has valorado ningún título."
-                        Text(averageLabel, color = Muted, fontSize = 13.sp)
-                        for (score in 5 downTo 1) {
-                            val count = analytics.ratingDistribution[score] ?: 0
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("$score ★", color = Color(0xFFFFD166), modifier = Modifier.width(42.dp))
-                                Box(Modifier.weight(1f).height(8.dp).background(Bg, RoundedCornerShape(8.dp))) {
-                                    val fraction = if (analytics.ratedTitles == 0) 0f else count.toFloat() / analytics.ratedTitles
-                                    Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(Accent, RoundedCornerShape(8.dp)))
-                                }
-                                Text(count.toString(), color = Muted, modifier = Modifier.width(28.dp))
-                            }
-                        }
-                    }
-                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Text("Actividad de los últimos 12 meses", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                        val maxMonthly = maxOf(1, analytics.monthly.maxOfOrNull { it.count } ?: 0)
-                        analytics.monthly.forEach { month ->
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(month.label, color = Muted, fontSize = 11.sp, modifier = Modifier.width(62.dp))
-                                Box(Modifier.weight(1f).height(9.dp).background(Bg, RoundedCornerShape(8.dp))) {
-                                    Box(Modifier.fillMaxWidth(month.count.toFloat() / maxMonthly).fillMaxHeight()
-                                        .background(Accent, RoundedCornerShape(8.dp)))
-                                }
-                                Text(month.count.toString(), fontSize = 11.sp, modifier = Modifier.width(24.dp))
-                            }
-                        }
-                    }
-                    Text(analytics.totalWatched.toString() + " títulos marcados como vistos · " +
-                        analytics.diaryEntries + " registros en el diario.", color = Muted, fontSize = 12.sp)
-                    Text("Las horas de reproducción y los géneros no se estiman: solo aparecerán cuando esos metadatos estén guardados en la biblioteca.",
-                        color = Muted, fontSize = 11.sp)
-                }
+"Biblioteca" -> NativeLibraryTab(
+                    data = data,
+                    counts = counts,
+                    onShowListDialog = { showListDialog = true },
+                    selectedListId = selectedListId,
+                    onSelectList = { selectedListId = it },
+                    libraryFilter = libraryFilter,
+                    onLibraryFilterChange = { libraryFilter = it },
+                    libraryQuery = libraryQuery,
+                    onLibraryQueryChange = { libraryQuery = it },
+                    librarySort = librarySort,
+                    onLibrarySortChange = { librarySort = it },
+                    onDeleteList = onDeleteList,
+                    onSetTier = onSetTier,
+                    onMoveListItem = onMoveListItem,
+                    onExportTierList = onExportTierList,
+                    onOpenKey = { key -> scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } } }
+                )
+"Calendario" -> NativeCalendarTab(
+                    data = data,
+                    calendarMonth = calendarMonth,
+                    onCalendarMonthChange = { calendarMonth = it },
+                    selectedCalendarDay = selectedCalendarDay,
+                    onSelectedCalendarDayChange = { selectedCalendarDay = it },
+                    calendarMode = calendarMode,
+                    onCalendarModeChange = { calendarMode = it; calendarEventsError = null },
+                    calendarEventsBusy = calendarEventsBusy,
+                    calendarEventsError = calendarEventsError,
+                    calendarSeriesEvents = calendarSeriesEvents,
+                    calendarMovieEvents = calendarMovieEvents,
+                    onOpenKey = { key -> scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } } },
+                    onOpenMedia = { selectedMedia = it }
+                )
+"Estadísticas" -> NativeStatisticsTab(data) { selected = "Inicio" }
                 "Social" -> {
                     Text("Encuentra amigos y comparte lo que estás viendo.", color = Muted)
                     val myProfile = socialDashboard?.profile
