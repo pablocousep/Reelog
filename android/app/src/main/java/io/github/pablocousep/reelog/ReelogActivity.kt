@@ -1396,8 +1396,39 @@ private fun NativeMoviesTab(
 @Composable
 private fun NativeActivityTab(
     data: org.json.JSONObject,
-    onOpenKey: (String) -> Unit
+    onOpenKey: (String) -> Unit,
+    onOpenSocial: () -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var selectedTab by remember { mutableStateOf("Novedades") }
+    var news by remember { mutableStateOf(Notifier.news(context)) }
+    var newsBusy by remember { mutableStateOf(false) }
+    var newsError by remember { mutableStateOf<String?>(null) }
+
+    fun refreshNews(force: Boolean) {
+        if (newsBusy) return
+        scope.launch {
+            newsBusy = true
+            newsError = null
+            try {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    Notifier.checkIfDue(context, force = force, allowWhenDisabled = true)
+                }
+            } catch (e: Exception) {
+                newsError = e.message ?: "No se pudieron comprobar las novedades."
+            } finally {
+                news = Notifier.news(context)
+                newsBusy = false
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        news = Notifier.news(context)
+        refreshNews(force = false)
+    }
+
     val activity = data.optJSONArray("activity") ?: org.json.JSONArray()
     val items = data.optJSONObject("items") ?: org.json.JSONObject()
     val verbs = mapOf(
@@ -1411,35 +1442,123 @@ private fun NativeActivityTab(
         "removed" to "Quitaste de pendientes"
     )
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Tu actividad", fontWeight = FontWeight.Bold, fontSize = 20.sp)
-        Text("Tus últimos movimientos en Reelog.", color = Muted, fontSize = 12.sp)
-        if (activity.length() == 0) {
-            Text("Todavía no hay actividad. Cuando añadas películas, marques episodios o valores títulos, aparecerá aquí.",
-                color = Muted)
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            FilterChip(
+                selected = selectedTab == "Novedades",
+                onClick = { selectedTab = "Novedades" },
+                label = { Text("Novedades") }
+            )
+            FilterChip(
+                selected = selectedTab == "Tu actividad",
+                onClick = { selectedTab = "Tu actividad" },
+                label = { Text("Tu actividad") }
+            )
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = onOpenSocial) { Text("Amigos") }
         }
-        for (i in 0 until activity.length()) {
-            val event = activity.optJSONObject(i) ?: continue
-            val key = event.optString("k")
-            val item = items.optJSONObject(key)
-            val title = item?.optString("title").orEmpty().ifBlank { key.ifBlank { "Título" } }
-            val verb = verbs[event.optString("verb")] ?: "Actualizaste"
-            val timestamp = event.optLong("t")
-            val date = if (timestamp > 0) runCatching {
-                java.text.SimpleDateFormat("d MMM yyyy · HH:mm", java.util.Locale("es", "ES"))
-                    .format(java.util.Date(timestamp))
-            }.getOrDefault("") else ""
-            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
-                .clickable(enabled = key.matches(Regex("[mt]\\d+"))) { onOpenKey(key) }
-                .padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                AsyncImage(item?.optString("poster")?.takeIf { it.isNotBlank() }, null,
-                    Modifier.width(42.dp).height(62.dp), contentScale = ContentScale.Crop)
-                Spacer(Modifier.width(10.dp))
+
+        if (selectedTab == "Novedades") {
+            val unread = news.count { !it.read }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Column(Modifier.weight(1f)) {
-                    Text(title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                    Text(verb, color = Muted, fontSize = 12.sp)
-                    if (date.isNotBlank()) Text(date, color = Muted, fontSize = 11.sp)
+                    Text("Lo nuevo de tus títulos", fontWeight = FontWeight.Bold, fontSize = 19.sp)
+                    Text(
+                        if (unread > 0) "${unread} sin leer · ${news.size} en el historial"
+                        else "${news.size} novedades guardadas",
+                        color = Muted, fontSize = 12.sp
+                    )
                 }
-                Text("›", color = Muted, fontSize = 22.sp)
+                TextButton(onClick = { refreshNews(force = true) }, enabled = !newsBusy) {
+                    Text(if (newsBusy) "Comprobando…" else "Actualizar")
+                }
+            }
+            if (unread > 0) {
+                TextButton(onClick = {
+                    Notifier.markNewsRead(context)
+                    news = Notifier.news(context)
+                }) { Text("Marcar todo como leído") }
+            }
+            newsError?.let { Text(it, color = Color(0xFFFF8B80), fontSize = 12.sp) }
+            if (newsBusy && news.isEmpty()) CircularProgressIndicator()
+            if (news.isEmpty() && !newsBusy) {
+                Text(
+                    "Todavía no hay novedades. Reelog comprobará episodios, temporadas, estrenos y plataformas disponibles para tus títulos.",
+                    color = Muted, fontSize = 13.sp
+                )
+            }
+            news.forEach { entry ->
+                val date = if (entry.createdAt > 0) runCatching {
+                    java.text.SimpleDateFormat("d MMM · HH:mm", java.util.Locale("es", "ES"))
+                        .format(java.util.Date(entry.createdAt))
+                }.getOrDefault("") else ""
+                val poster = entry.posterPath.takeIf { it.isNotBlank() }
+                    ?.let { "https://image.tmdb.org/t/p/w185${it}" }
+                Row(
+                    Modifier.fillMaxWidth()
+                        .background(Panel, RoundedCornerShape(12.dp))
+                        .clickable {
+                            if (!entry.read) {
+                                Notifier.markNewsRead(context, entry.id)
+                                news = Notifier.news(context)
+                            }
+                            onOpenKey(entry.mediaKey)
+                        }
+                        .padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AsyncImage(
+                        poster, entry.title,
+                        Modifier.width(46.dp).height(68.dp),
+                        contentScale = ContentScale.Crop
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(entry.title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text(entry.message, color = Muted, fontSize = 12.sp)
+                        if (date.isNotBlank()) Text(date, color = Muted, fontSize = 10.sp)
+                    }
+                    if (!entry.read) Text("●", color = Accent, fontSize = 12.sp)
+                }
+            }
+        } else {
+            Text("Tu actividad", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Text("Tus últimos movimientos en Reelog.", color = Muted, fontSize = 12.sp)
+            if (activity.length() == 0) {
+                Text("Todavía no hay actividad. Cuando añadas películas, marques episodios o valores títulos, aparecerá aquí.",
+                    color = Muted)
+            }
+            for (i in 0 until activity.length()) {
+                val event = activity.optJSONObject(i) ?: continue
+                val key = event.optString("k")
+                val item = items.optJSONObject(key)
+                val title = item?.optString("title").orEmpty().ifBlank { key.ifBlank { "Título" } }
+                val verb = verbs[event.optString("verb")] ?: "Actualizaste"
+                val timestamp = event.optLong("t")
+                val date = if (timestamp > 0) runCatching {
+                    java.text.SimpleDateFormat("d MMM yyyy · HH:mm", java.util.Locale("es", "ES"))
+                        .format(java.util.Date(timestamp))
+                }.getOrDefault("") else ""
+                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+                    .clickable(enabled = key.matches(Regex("[mt]\\d+"))) { onOpenKey(key) }
+                    .padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    AsyncImage(item?.optString("poster")?.takeIf { it.isNotBlank() }, null,
+                        Modifier.width(42.dp).height(62.dp), contentScale = ContentScale.Crop)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text(verb, color = Muted, fontSize = 12.sp)
+                        if (date.isNotBlank()) Text(date, color = Muted, fontSize = 11.sp)
+                    }
+                    Text("›", color = Muted, fontSize = 22.sp)
+                }
             }
         }
     }
@@ -2839,7 +2958,8 @@ if (selected == "Inicio") {
                 )
                 "Actividad" -> NativeActivityTab(
                     data = data,
-                    onOpenKey = { key -> scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } } }
+                    onOpenKey = { key -> scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } } },
+                    onOpenSocial = { selected = "Social" }
                 )
                 "Biblioteca" -> NativeLibraryTab(
                     data = data,
