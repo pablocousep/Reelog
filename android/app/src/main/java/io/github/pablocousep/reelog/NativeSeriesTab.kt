@@ -110,7 +110,7 @@ internal fun NativeSeriesTab(
                                     else -> 0
                                 }
                             }
-                        } else total
+                        } else 0
                             val title = details.optString("name").takeIf { it.isNotBlank() } ?: key
                         val posterPath = details.optString("poster_path")
                             .takeIf { it.isNotBlank() && it != "null" }
