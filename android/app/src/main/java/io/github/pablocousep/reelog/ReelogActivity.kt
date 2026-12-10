@@ -485,6 +485,12 @@ private fun NativeMainScreen(
     var selected by remember { mutableStateOf(if (initialSearch) "Explorar" else "Inicio") }
     var calendarMonth by remember { mutableStateOf(java.time.YearMonth.now()) }
     var selectedCalendarDay by remember { mutableStateOf<String?>(null) }
+    var calendarMode by remember { mutableStateOf("Diario") }
+    data class CalendarEvent(val date: String, val media: MediaTitle, val label: String, val detail: String = "")
+    var calendarSeriesEvents by remember { mutableStateOf<List<CalendarEvent>>(emptyList()) }
+    var calendarMovieEvents by remember { mutableStateOf<List<CalendarEvent>>(emptyList()) }
+    var calendarEventsBusy by remember { mutableStateOf(false) }
+    var calendarEventsError by remember { mutableStateOf<String?>(null) }
     var showListDialog by remember { mutableStateOf(false) }
     var selectedListId by remember { mutableStateOf<String?>(null) }
     var libraryFilter by remember { mutableStateOf("Todo") }
@@ -586,6 +592,70 @@ private fun NativeMainScreen(
             if ("movies" in enabled && homeMovies.isEmpty()) runCatching { homeMovies = catalog.popularMovies(1) }
             if ("series" in enabled && homeSeries.isEmpty()) runCatching { homeSeries = catalog.popularSeries(1) }
             if ("rec" in enabled && socialDashboard == null) runCatching { socialDashboard = social.load() }
+        }
+    }
+    LaunchedEffect(selected, calendarMode, data.toString()) {
+        if (selected == "Calendario" && calendarMode != "Diario") {
+            calendarEventsBusy = true
+            calendarEventsError = null
+            try {
+                val today = java.time.LocalDate.now().toString()
+                if (calendarMode == "Películas") {
+                    val watchlist = data.optJSONArray("watchlist") ?: org.json.JSONArray()
+                    val ownPendingKeys = (0 until watchlist.length()).map { watchlist.optString(it) }
+                        .filter { it.startsWith("m") }.toSet()
+                    val ownPending = ownPendingKeys.mapNotNull { key ->
+                        val item = catalog.byKey(key) ?: return@mapNotNull null
+                        item.takeIf { it.releaseDate.length >= 10 && it.releaseDate >= today }
+                            ?.let { CalendarEvent(it.releaseDate, it, "De tus pendientes") }
+                    }
+                    val upcoming = catalog.upcomingMovies(1)
+                        .filter { it.releaseDate.length >= 10 && it.releaseDate >= today }
+                        .map { CalendarEvent(it.releaseDate, it, "Próximo estreno en cines") }
+                    calendarMovieEvents = (ownPending + upcoming)
+                        .distinctBy { it.media.key }
+                        .sortedBy { it.date }.take(40)
+                } else {
+                    val trackedKeys = linkedSetOf<String>()
+                    listOf("watched", "watchlist", "favorites").forEach { field ->
+                        val rows = data.optJSONArray(field) ?: org.json.JSONArray()
+                        for (i in 0 until rows.length()) {
+                            val key = rows.optString(i)
+                            if (key.startsWith("t")) trackedKeys.add(key)
+                        }
+                    }
+                    val episodes = data.optJSONObject("eps")
+                    episodes?.keys()?.asSequence()?.filter { it.startsWith("t") }?.forEach { trackedKeys.add(it) }
+                    val tracked = kotlinx.coroutines.coroutineScope {
+                        trackedKeys.take(20).map { key ->
+                            kotlinx.coroutines.async {
+                                runCatching {
+                                    val media = catalog.byKey(key) ?: return@async emptyList<CalendarEvent>()
+                                    val next = catalog.details(media).optJSONObject("next_episode_to_air")
+                                    val date = next?.optString("air_date").orEmpty()
+                                    if (date.length < 10 || date < today) emptyList()
+                                    else {
+                                        val shield = data.optJSONObject("prefs")?.optBoolean("spoil", false) == true
+                                        val detail = "T${next.optInt("season_number")} · E${next.optInt("episode_number")}" +
+                                            if (shield) " · Episodio oculto"
+                                            else next.optString("name").takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
+                                        listOf(CalendarEvent(date, media, "De las series que sigues", detail))
+                                    }
+                                }.getOrElse { emptyList() }
+                            }
+                        }.awaitAll().flatten()
+                    }
+                    val seen = tracked.map { it.media.key }.toSet()
+                    val premieres = catalog.upcomingSeries(today, 1)
+                        .filter { it.releaseDate.length >= 10 && it.releaseDate >= today && it.key !in seen }
+                        .map { CalendarEvent(it.releaseDate, it, "Estreno de serie") }
+                    calendarSeriesEvents = (tracked + premieres).distinctBy { it.media.key }
+                        .sortedBy { it.date }.take(40)
+                }
+            } catch (e: Exception) {
+                if (e !is kotlinx.coroutines.CancellationException)
+                    calendarEventsError = e.message ?: "No se pudo cargar el calendario de estrenos."
+            } finally { calendarEventsBusy = false }
         }
     }
     LaunchedEffect(selected, query) {
@@ -1094,6 +1164,15 @@ private fun NativeMainScreen(
                     }
                 }
                 "Calendario" -> {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("Diario", "Series", "Películas").forEach { mode ->
+                            FilterChip(selected = calendarMode == mode, onClick = {
+                                calendarMode = mode
+                                calendarEventsError = null
+                            }, label = { Text(mode) })
+                        }
+                    }
+                    if (calendarMode == "Diario") {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         TextButton(onClick = { calendarMonth = calendarMonth.minusMonths(1); selectedCalendarDay = null }) { Text("‹") }
                         Text(calendarMonth.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale("es", "ES")).replaceFirstChar { it.uppercase() } + " " + calendarMonth.year,
@@ -1165,6 +1244,30 @@ private fun NativeMainScreen(
                                 if (entry.optString("note").isNotBlank()) Text(entry.optString("note"), color = Muted, fontSize = 12.sp, maxLines = 2)
                             }
                             if (entry.optInt("r") > 0) Text("★ ${entry.optInt("r")}", color = Color(0xFFFFD166))
+                        }
+                    }
+                    } else {
+                        if (calendarEventsBusy) CircularProgressIndicator()
+                        calendarEventsError?.let { Text(it, color = Color(0xFFFF8B80)) }
+                        val events = if (calendarMode == "Series") calendarSeriesEvents else calendarMovieEvents
+                        val emptyText = if (calendarMode == "Series") "No hay episodios o estrenos próximos para las series de tu biblioteca."
+                            else "No hay estrenos próximos para tus pendientes o el catálogo."
+                        if (!calendarEventsBusy && events.isEmpty() && calendarEventsError == null)
+                            Text(emptyText, color = Muted)
+                        events.forEach { event ->
+                            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+                                .clickable { selectedMedia = event.media }
+                                .padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                AsyncImage(event.media.posterUrl, event.media.title,
+                                    Modifier.width(52.dp).height(76.dp), contentScale = ContentScale.Crop)
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(event.media.title, fontWeight = FontWeight.SemiBold)
+                                    Text(event.label, color = Accent, fontSize = 11.sp)
+                                    if (event.detail.isNotBlank()) Text(event.detail, color = Muted, fontSize = 12.sp)
+                                    Text(event.date, color = Muted, fontSize = 12.sp)
+                                }
+                            }
                         }
                     }
                 }

@@ -34,6 +34,18 @@ class TmdbRepository {
     suspend fun trending(page: Int = 1): List<MediaTitle> = list("trending/all/week", page = page)
     suspend fun popularMovies(page: Int = 1): List<MediaTitle> = list("movie/popular", page = page)
     suspend fun popularSeries(page: Int = 1): List<MediaTitle> = list("tv/popular", page = page)
+    suspend fun upcomingMovies(page: Int = 1): List<MediaTitle> =
+        list("movie/upcoming", mapOf("region" to "ES"), page)
+
+    suspend fun upcomingSeries(fromDate: String = java.time.LocalDate.now().toString(), page: Int = 1): List<MediaTitle> {
+        require(runCatching { java.time.LocalDate.parse(fromDate) }.isSuccess) { "Fecha de calendario no válida." }
+        return list("discover/tv", mapOf(
+            "first_air_date.gte" to fromDate,
+            "sort_by" to "first_air_date.asc",
+            "include_null_first_air_dates" to "false",
+            "with_original_language" to "es|en"
+        ), page)
+    }
     suspend fun search(query: String, page: Int = 1): List<MediaTitle> {
         if (query.isBlank()) return emptyList()
         return list("search/multi", mapOf("query" to query, "include_adult" to "false"), page)
@@ -127,7 +139,11 @@ class TmdbRepository {
                     val mediaType = when (o.optString("media_type")) {
                         "tv" -> "tv"
                         "movie" -> "movie"
-                        else -> if (path.startsWith("tv/")) "tv" else if (path.startsWith("movie/")) "movie" else continue
+                        else -> when {
+                            path.startsWith("tv/") || path.endsWith("/tv") -> "tv"
+                            path.startsWith("movie/") || path.endsWith("/movie") -> "movie"
+                            else -> continue
+                        }
                     }
                     val name = o.optString(if (mediaType == "tv") "name" else "title")
                     if (name.isBlank()) continue
