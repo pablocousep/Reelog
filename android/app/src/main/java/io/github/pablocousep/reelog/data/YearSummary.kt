@@ -43,6 +43,7 @@ data class YearSummary(
                 val date = parseDate(diary.optJSONObject(index)?.optString("d").orEmpty())
                 if (date != null) result.add(date.year)
             }
+            val watchedAt = data.optJSONObject("watchedAt")
             val episodes = data.optJSONObject("eps")
             if (episodes != null) {
                 val keys = episodes.keys()
@@ -53,6 +54,14 @@ data class YearSummary(
                         val date = parseDate(progress.optString(values.next()))
                         if (date != null) result.add(date.year)
                     }
+                }
+            }
+            val watchedAt = data.optJSONObject("watchedAt")
+            if (watchedAt != null) {
+                val keys = watchedAt.keys()
+                while (keys.hasNext()) {
+                    val date = parseDate(watchedAt.optString(keys.next()))
+                    if (date != null) result.add(date.year)
                 }
             }
             return result.sortedDescending()
@@ -76,6 +85,26 @@ data class YearSummary(
                 val rating = (entry.optInt("r").takeIf { it in 1..5 } ?: ratings.optInt(key))
                     .coerceIn(0, 5)
                 movies.add(YearTitleActivity(key, title, poster, rating, date.toString()))
+            }
+            val diaryMovieKeys = movies.mapTo(mutableSetOf()) { it.key }
+            val watchedKeys = data.optJSONArray("watched")
+            val watchedAt = data.optJSONObject("watchedAt") ?: JSONObject()
+            if (watchedKeys != null) for (index in 0 until watchedKeys.length()) {
+                val key = watchedKeys.optString(index)
+                if (!key.matches(Regex("m\\d+")) || key in diaryMovieKeys) continue
+                val date = parseDate(watchedAt.optString(key)) ?: continue
+                if (date.year != year) continue
+                val item = items.optJSONObject(key) ?: continue
+                movies.add(
+                    YearTitleActivity(
+                        key = key,
+                        title = item.optString("title").ifBlank { key },
+                        poster = item.optString("poster").takeIf { it.isNotBlank() && it != "null" },
+                        rating = ratings.optInt(key).coerceIn(0, 5),
+                        date = date.toString()
+                    )
+                )
+                diaryMovieKeys.add(key)
             }
             movies.sortWith(compareBy<YearTitleActivity> { it.date }.thenBy { it.title.lowercase() })
 

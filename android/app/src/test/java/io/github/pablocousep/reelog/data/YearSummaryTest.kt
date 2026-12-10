@@ -12,7 +12,7 @@ class YearSummaryTest {
             .put("diary", JSONArray()
                 .put(JSONObject().put("id", "v1").put("k", "m1").put("d", "2025-01-03").put("r", 5))
                 .put(JSONObject().put("id", "v2").put("k", "m1").put("d", "2025-05-04").put("r", 4))
-                .put(JSONObject().put("id", "v3").put("k", "m2").put("d", "2025-12-10").put("r", 3))
+                .put(JSONObject().put("id", "v3").put("k", "m2").put("d", "2025-12-10").put("r", 0))
                 .put(JSONObject().put("id", "v4").put("k", "m2").put("d", "2024-12-31").put("r", 5)))
             .put("eps", JSONObject()
                 .put("t10", JSONObject().put("1x1", "2025-01-05").put("1x2", "2025-01-12"))
@@ -33,7 +33,7 @@ class YearSummaryTest {
         assertEquals(1, summary.rewatches)
         assertEquals(3, summary.episodes)
         assertEquals(2, summary.seriesCount)
-        assertEquals(listOf(3, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1), summary.monthly)
+        assertEquals(listOf(3, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 1), summary.monthly)
         assertEquals("Severance", summary.topSeries.first().title)
         assertEquals(listOf("Arrival", "Dune"), summary.bestMovies.map { it.title })
         assertEquals("Arrival", summary.firstMovie?.title)
@@ -56,6 +56,23 @@ class YearSummaryTest {
             .put("diary", JSONArray().put(JSONObject().put("k", "m1").put("d", "2024-03-01")))
             .put("eps", JSONObject().put("t1", JSONObject().put("1x1", "2022-05-01")))
         assertEquals(listOf(2026, 2024, 2022), YearSummary.availableYears(data, currentYear = 2026))
+    }
+
+    @Test
+    fun usesWatchedAtForLegacyMoviesWithoutDiaryRows() {
+        val data = JSONObject()
+            .put("watched", JSONArray(listOf("m1", "m2", "t3")))
+            .put("watchedAt", JSONObject().put("m1", "2025-04-03").put("m2", "2024-12-31"))
+            .put("items", JSONObject()
+                .put("m1", JSONObject().put("title", "Arrival"))
+                .put("m2", JSONObject().put("title", "Dune")))
+
+        val summary = YearSummary.from(data, 2025)
+
+        assertEquals(1, summary.movieEntries)
+        assertEquals(1, summary.uniqueMovies)
+        assertEquals("Arrival", summary.firstMovie?.title)
+        assertEquals(4, summary.monthly[3])
     }
 
     @Test
