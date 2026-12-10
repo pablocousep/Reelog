@@ -145,6 +145,18 @@ class TmdbRepository {
         get("${item.type}/${item.id}", mapOf("append_to_response" to "credits,videos,watch/providers,recommendations,similar"))
     }
 
+    /** Loads a TMDB person's biography and combined filmography for the native credits sheet. */
+    suspend fun personDetails(personId: Int): JSONObject = withContext(Dispatchers.IO) {
+        require(personId > 0) { "Persona no válida." }
+        val details = get("person/$personId", mapOf("append_to_response" to "combined_credits"))
+        if (details.optString("biography").isBlank()) {
+            val english = runCatching { get("person/$personId", mapOf("language" to "en-US")) }
+                .getOrNull()?.optString("biography").orEmpty()
+            if (english.isNotBlank()) details.put("biography", english)
+        }
+        details
+    }
+
     suspend fun seasonDetails(item: MediaTitle, seasonNumber: Int): JSONObject = withContext(Dispatchers.IO) {
         require(item.type == "tv" && seasonNumber > 0)
         get("tv/${item.id}/season/$seasonNumber", emptyMap())
@@ -181,8 +193,9 @@ class TmdbRepository {
         }
 
     private fun get(path: String, params: Map<String, String>): JSONObject {
-        val query = (params + mapOf("api_key" to API_KEY, "language" to "es-ES", "region" to "ES"))
-            .entries.joinToString("&") { "${enc(it.key)}=${enc(it.value)}" }
+        val queryParams = linkedMapOf("api_key" to API_KEY, "language" to "es-ES", "region" to "ES")
+        queryParams.putAll(params)
+        val query = queryParams.entries.joinToString("&") { "${enc(it.key)}=${enc(it.value)}" }
         val connection = (URL("$BASE/$path?$query").openConnection() as HttpURLConnection).apply {
             connectTimeout = 15000
             readTimeout = 20000
