@@ -25,7 +25,14 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
-      - name: Compilar variantes de depuración
+      - name: Verificar que Android no conserva fuentes Java
+        run: |
+          if find android/app/src -type f -name '*.java' -print -quit | grep -q .; then
+            echo "::error::La migración debe mantener todo el código Android en Kotlin."
+            find android/app/src -type f -name '*.java'
+            exit 1
+          fi
+      - name: Compilar variantes de depuración y ejecutar pruebas
         run: cd android && ./gradlew assembleGithubDebug assemblePlayDebug testGithubDebugUnitTest testPlayDebugUnitTest --no-daemon --stacktrace
 
       - name: Guardar APKs de depuración para pruebas manuales
