@@ -89,13 +89,13 @@ class ExternalImportParserTest {
     }
 
     @Test fun parsesQuotedCsvFieldsContainingCommas() {
-        val csv = "Date,Name,Year,Letterboxd URI\\n2024-01-02,\\"Arrival, Redux\\",2016,https://letterboxd.com/film/arrival/"
+        val csv = "Date,Name,Year,Letterboxd URI\n2024-01-02,\"Arrival, Redux\",2016,https://letterboxd.com/film/arrival/"
         val row = ExternalImportParser.parse("diary.csv", csv).single()
         assertEquals("Arrival, Redux", row.title)
     }
 
     @Test fun rejectsCsvWithUnclosedQuotedField() {
-        val csv = "Date,Name,Year,Letterboxd URI\\n2024-01-02,\\"Arrival,2016,https://letterboxd.com/film/arrival/"
+        val csv = "Date,Name,Year,Letterboxd URI\n2024-01-02,\"Arrival,2016,https://letterboxd.com/film/arrival/"
         assertThrows(IllegalArgumentException::class.java) {
             ExternalImportParser.parse("diary.csv", csv)
         }
