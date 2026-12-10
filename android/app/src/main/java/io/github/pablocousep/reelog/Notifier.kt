@@ -55,6 +55,11 @@ object Notifier {
         }
     }
 
+    /** Stop a scheduled check when JobScheduler revokes its execution window. */
+    fun cancelCurrentCheck() {
+        accountGeneration.invalidate()
+    }
+
     /** Remove account-specific notification state before sign-out/account switching. */
     fun clearAccountData(context: Context) {
         synchronized(notificationLock) {
