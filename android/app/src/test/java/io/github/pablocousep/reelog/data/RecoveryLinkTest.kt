@@ -33,4 +33,13 @@ class RecoveryLinkTest {
         assertEquals("access/token", link!!.accessToken)
         assertEquals("refresh+token", link.refreshToken)
     }
+
+    @Test fun preservesLiteralPlusSignsInFragmentValues() {
+        val link = RecoveryLink.parse(
+            "reelog://auth#access_token=access+token&refresh_token=refresh+token&type=recovery"
+        )
+        assertNotNull(link)
+        assertEquals("access+token", link!!.accessToken)
+        assertEquals("refresh+token", link.refreshToken)
+    }
 }
