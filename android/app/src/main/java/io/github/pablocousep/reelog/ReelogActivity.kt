@@ -400,6 +400,14 @@ private fun ReelogRoot(
                     scope.launch { try { data = library.sync() } catch (_: Exception) { message = "Preferencia guardada localmente." } }
                 } catch (e: Exception) { message = e.message }
             },
+            onSetPreferredProviders = { ids ->
+                try {
+                    library.setPreferredProviders(ids)
+                    data = library.local()
+                    scope.launch { try { data = library.sync() }
+                        catch (_: Exception) { message = "Plataformas guardadas localmente." } }
+                } catch (e: Exception) { message = e.message }
+            },
             onSetHomeBlocks = { blocks ->
                 try {
                     library.setHomeBlocks(blocks)
@@ -1441,12 +1449,18 @@ private fun NativeSettingsTab(
     onExportDiaryCsv: () -> Unit,
     onImportFile: () -> Unit,
     onSetPreference: (String, Boolean) -> Unit,
+    providers: List<WatchProvider>,
+    onSetPreferredProviders: (List<Int>) -> Unit,
     onRequestNotificationPermission: () -> Unit,
     onCheckUpdate: () -> Unit,
     onInstallUpdate: () -> Unit,
     onSignOut: () -> Unit
 ) {
     val context = LocalContext.current
+    val savedProviderKey = data.optJSONObject("prefs")?.optJSONArray("myProv")?.toString().orEmpty()
+    var selectedProviderIds by remember(savedProviderKey) {
+        mutableStateOf(ProviderPreferences.ids(data).toSet())
+    }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(session.email ?: "Cuenta conectada", color = Muted)
         Button(onClick = onRefresh, enabled = !syncing, modifier = Modifier.fillMaxWidth()) { Text("Sincronizar biblioteca") }
@@ -1459,6 +1473,33 @@ private fun NativeSettingsTab(
             color = Muted, fontSize = 12.sp)
         Text("Importa exportaciones CSV o JSON de Letterboxd, IMDb, Trakt y formatos compatibles. También admite copias de Reelog. La importación se combina con tu biblioteca actual; no borra tus datos.",
             color = Muted, lineHeight = 21.sp)
+        Text("Mis plataformas", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+        Text("Elige los servicios que tienes contratados. Reelog los usará para filtrar el catálogo, destacar dónde puedes ver cada título y avisarte de novedades.",
+            color = Muted, fontSize = 12.sp)
+        if (providers.isEmpty()) {
+            Text("No se pudo cargar el catálogo de plataformas de España.", color = Muted, fontSize = 12.sp)
+        } else {
+            Row(Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                providers.take(30).forEach { provider ->
+                    FilterChip(
+                        selected = provider.id in selectedProviderIds,
+                        onClick = {
+                            selectedProviderIds = selectedProviderIds.toMutableSet().also {
+                                if (!it.add(provider.id)) it.remove(provider.id)
+                            }
+                        },
+                        label = { Text(provider.name) }
+                    )
+                }
+            }
+            Text(selectedProviderIds.size.toString() + " plataformas seleccionadas",
+                color = Muted, fontSize = 11.sp)
+            OutlinedButton(
+                onClick = { onSetPreferredProviders(selectedProviderIds.toList()) },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Guardar plataformas") }
+        }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f)) {
@@ -1505,7 +1546,9 @@ private fun NativeSettingsTab(
                         .put("w", if (key in pendingKeys) 1 else 0))
                 }
                 Notifier.prefs(context).edit().putBoolean("enabled", enabled)
-                    .putString("follow", org.json.JSONObject().put("key", TmdbRepository.API_KEY).put("items", items).toString()).apply()
+                    .putString("follow", org.json.JSONObject().put("key", TmdbRepository.API_KEY)
+                        .put("prov", org.json.JSONArray(ProviderPreferences.ids(data)))
+                        .put("items", items).toString()).apply()
                 Notifier.channel(context)
                 Notifier.schedule(context)
                 if (enabled && Build.VERSION.SDK_INT >= 33 && !Notifier.permitted(context))
@@ -1553,6 +1596,7 @@ private fun NativeMainScreen(
     onSetTier: (String, String, String) -> Unit,
     onMoveListItem: (String, String, Int) -> Unit,
     onSetPreference: (String, Boolean) -> Unit,
+    onSetPreferredProviders: (List<Int>) -> Unit,
     onSetHomeBlocks: (List<Pair<String, Boolean>>) -> Unit,
     onExportTierList: (String) -> Unit,
     onAddToList: (String, MediaTitle) -> Unit,
@@ -1610,7 +1654,9 @@ private fun NativeMainScreen(
                     .put("w", if (key in pendingKeys) 1 else 0))
             }
             Notifier.prefs(context).edit().putString("follow",
-                org.json.JSONObject().put("key", TmdbRepository.API_KEY).put("items", items).toString()).apply()
+                org.json.JSONObject().put("key", TmdbRepository.API_KEY)
+                    .put("prov", org.json.JSONArray(preferredProviderIds))
+                    .put("items", items).toString()).apply()
         }
     }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -1683,6 +1729,10 @@ private fun NativeMainScreen(
     var catalogMaxRuntime by remember { mutableIntStateOf(0) }
     var catalogProviders by remember { mutableStateOf<List<WatchProvider>>(emptyList()) }
     var catalogProviderId by remember { mutableStateOf<Int?>(null) }
+    var catalogUseMyProviders by remember { mutableStateOf(false) }
+    val preferredProviderIds = remember(data.optJSONObject("prefs")?.optJSONArray("myProv")?.toString()) {
+        ProviderPreferences.ids(data)
+    }
     var homeMovies by remember { mutableStateOf<List<MediaTitle>>(emptyList()) }
     var homeSeries by remember { mutableStateOf<List<MediaTitle>>(emptyList()) }
     var selectedMedia by remember { mutableStateOf<MediaTitle?>(null) }
@@ -1859,8 +1909,8 @@ private fun NativeMainScreen(
         }
     }
     LaunchedEffect(selected) {
-        if (selected == "Explorar") {
-            try { catalogProviders = catalog.watchProviders() }
+        if (selected == "Explorar" || selected == "Ajustes") {
+            if (catalogProviders.isEmpty()) try { catalogProviders = catalog.watchProviders() }
             catch (e: Exception) { catalogError = e.message ?: "No se pudieron cargar las plataformas." }
         }
         if (selected == "Inicio") {
@@ -1947,7 +1997,8 @@ private fun NativeMainScreen(
                     selected == "Explorar" && query.isNotBlank() -> catalog.search(query.trim(), 1)
                     selected == "Explorar" -> catalog.discover(
                         catalogType, catalogYear.toIntOrNull(), catalogMinRating.toDouble(),
-                        catalogSort, catalogProviderId, 1, catalogMaxRuntime.takeIf { it > 0 }
+                        catalogSort, catalogProviderId, 1, catalogMaxRuntime.takeIf { it > 0 },
+                        if (catalogUseMyProviders) preferredProviderIds else emptyList()
                     )
                     else -> catalog.trending(1)
                 }
@@ -2120,10 +2171,20 @@ private fun NativeMainScreen(
                         }
                         Text("Plataformas en España", color = Muted, fontSize = 12.sp)
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            FilterChip(selected = catalogProviderId == null, onClick = { catalogProviderId = null }, label = { Text("Todas") })
+                            FilterChip(selected = catalogProviderId == null && !catalogUseMyProviders,
+                                onClick = { catalogProviderId = null; catalogUseMyProviders = false },
+                                label = { Text("Todas") })
+                            if (preferredProviderIds.isNotEmpty()) {
+                                FilterChip(selected = catalogUseMyProviders,
+                                    onClick = { catalogUseMyProviders = !catalogUseMyProviders; catalogProviderId = null },
+                                    label = { Text("Mis plataformas (" + preferredProviderIds.size + ")") })
+                            }
                             catalogProviders.take(30).forEach { provider ->
-                                FilterChip(selected = catalogProviderId == provider.id,
-                                    onClick = { catalogProviderId = if (catalogProviderId == provider.id) null else provider.id },
+                                FilterChip(selected = catalogProviderId == provider.id && !catalogUseMyProviders,
+                                    onClick = {
+                                        catalogUseMyProviders = false
+                                        catalogProviderId = if (catalogProviderId == provider.id) null else provider.id
+                                    },
                                     label = { Text(provider.name) })
                             }
                         }
@@ -2138,7 +2199,8 @@ private fun NativeMainScreen(
                                     try {
                                         val year = catalogYear.toIntOrNull()?.takeIf { it in 1870..2100 }
                                         titles = catalog.discover(catalogType, year, catalogMinRating.toDouble(),
-                                            catalogSort, catalogProviderId, 1, catalogMaxRuntime.takeIf { it > 0 })
+                                            catalogSort, catalogProviderId, 1, catalogMaxRuntime.takeIf { it > 0 },
+                                            if (catalogUseMyProviders) preferredProviderIds else emptyList())
                                         catalogPage = 1
                                         catalogHasMore = titles.size >= 20
                                     } catch (e: Exception) {
@@ -2201,7 +2263,8 @@ private fun NativeMainScreen(
                                             selected == "Explorar" && query.isNotBlank() -> catalog.search(query.trim(), next)
                                             selected == "Explorar" -> catalog.discover(
                                                 catalogType, catalogYear.toIntOrNull(), catalogMinRating.toDouble(),
-                                                catalogSort, catalogProviderId, next, catalogMaxRuntime.takeIf { it > 0 }
+                                                catalogSort, catalogProviderId, next, catalogMaxRuntime.takeIf { it > 0 },
+                                                if (catalogUseMyProviders) preferredProviderIds else emptyList()
                                             )
                                             else -> catalog.trending(next)
                                         }
@@ -2316,6 +2379,8 @@ if (selected == "Inicio") {
                         ))
                     },
                     onSetPreference = onSetPreference,
+                    providers = catalogProviders,
+                    onSetPreferredProviders = onSetPreferredProviders,
                     onRequestNotificationPermission = {
                         notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                     },
@@ -2737,12 +2802,22 @@ if (selected == "Inicio") {
                 val providers = mediaDetails?.optJSONObject("watch/providers")?.optJSONObject("results")?.optJSONObject("ES")
                 if (providers != null) {
                     val names = mutableListOf<String>()
-                    listOf("flatrate", "rent", "buy").forEach { kind ->
+                    val includedRows = mutableListOf<org.json.JSONObject>()
+                    listOf("flatrate", "free", "ads", "rent", "buy").forEach { kind ->
                         val rows = providers.optJSONArray(kind)
                         if (rows != null) for (i in 0 until rows.length()) {
-                            val name = rows.optJSONObject(i)?.optString("provider_name").orEmpty()
+                            val provider = rows.optJSONObject(i) ?: continue
+                            val name = provider.optString("provider_name")
                             if (name.isNotBlank()) names.add(name)
+                            if (kind in setOf("flatrate", "free", "ads")) includedRows.add(provider)
                         }
+                    }
+                    val mine = includedRows.filter { it.optInt("provider_id") in preferredProviderIds }
+                        .distinctBy { it.optInt("provider_id") }
+                        .map { it.optString("provider_name") }
+                    if (mine.isNotEmpty()) {
+                        Text("Disponible en tus plataformas", color = Accent, fontWeight = FontWeight.SemiBold)
+                        Text(mine.joinToString(" · "), color = Accent, fontSize = 12.sp)
                     }
                     if (names.isNotEmpty()) {
                         Text("Dónde verla", fontWeight = FontWeight.SemiBold)
