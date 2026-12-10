@@ -98,12 +98,16 @@ object Notifier {
     }
 
     /** Runs the same novelty scan as the scheduled job, respecting its cooldown. */
-    fun checkIfDue(context: Context, force: Boolean = false): Int {
+    fun checkIfDue(
+        context: Context,
+        force: Boolean = false,
+        allowWhenDisabled: Boolean = false
+    ): Int {
         val p = prefs(context)
-        if (!p.getBoolean("enabled", false)) return 0
+        if (!allowWhenDisabled && !p.getBoolean("enabled", false)) return 0
         val last = p.getLong("last", 0L)
         if (!force && System.currentTimeMillis() - last < PERIOD) return 0
-        return check(context)
+        return check(context, allowWhenDisabled)
     }
 
     /** In-app novelty history, newest first. */
@@ -176,10 +180,10 @@ object Notifier {
         p.edit().putString(NEWS_KEY, trimmed.toString()).apply()
     }
 
-    @Synchronized fun check(context: Context): Int {
+    @Synchronized fun check(context: Context, allowWhenDisabled: Boolean = false): Int {
         val p = prefs(context)
         val runGeneration = accountGeneration.snapshot()
-        if (!p.getBoolean("enabled", false)) return 0
+        if (!allowWhenDisabled && !p.getBoolean("enabled", false)) return 0
         return try {
             val follow = JSONObject(p.getString("follow", "{}") ?: "{}")
             val apiKey = follow.optString("key")
@@ -190,7 +194,7 @@ object Notifier {
             val next = JSONObject()
             var shown = 0
             for (i in 0 until minOf(items.length(), MAX_ITEMS)) {
-                if (!accountGeneration.isCurrent(runGeneration) || !p.getBoolean("enabled", false)) return 0
+                if (!accountGeneration.isCurrent(runGeneration) || (!allowWhenDisabled && !p.getBoolean("enabled", false))) return 0
                 val entry = items.optJSONObject(i) ?: continue
                 val key = entry.optString("k")
                 if (!key.matches(Regex("[mt]\\d+"))) continue
@@ -202,7 +206,7 @@ object Notifier {
                     if (includeProviders) "&append_to_response=watch/providers" else ""
                 val details = try { get(url) } catch (_: Exception) { if (old != null) next.put(key, old); continue }
                 val title = details.optString(if (tv) "name" else "title", entry.optString("t", "Reelog"))
-                if (!accountGeneration.isCurrent(runGeneration) || !p.getBoolean("enabled", false)) return 0
+                if (!accountGeneration.isCurrent(runGeneration) || (!allowWhenDisabled && !p.getBoolean("enabled", false))) return 0
                 val messages = mutableListOf<String>()
                 val snapshot = if (tv) diffSeries(details, old, messages) else diffMovie(details, old, messages)
                 if (includeProviders) diffProviders(details, old, snapshot, providers, messages)
@@ -210,12 +214,12 @@ object Notifier {
                 if (messages.isNotEmpty()) {
                     val message = messages.joinToString("\n")
                     val saved = synchronized(notificationLock) {
-                        if (accountGeneration.isCurrent(runGeneration) && p.getBoolean("enabled", false)) {
+                        if (accountGeneration.isCurrent(runGeneration) && (allowWhenDisabled || p.getBoolean("enabled", false))) {
                             recordNews(
                                 context, key, title, message,
                                 details.optString("poster_path")
                             )
-                            if (permitted(context)) {
+                            if (p.getBoolean("enabled", false) && permitted(context)) {
                                 notify(context, key, title, message, details.optString("poster_path"))
                                 true
                             } else false
@@ -224,7 +228,7 @@ object Notifier {
                     if (saved) shown++
                 }
             }
-            if (!accountGeneration.isCurrent(runGeneration) || !p.getBoolean("enabled", false)) return 0
+            if (!accountGeneration.isCurrent(runGeneration) || (!allowWhenDisabled && !p.getBoolean("enabled", false))) return 0
             p.edit().putString("snaps", next.toString()).putLong("last", System.currentTimeMillis()).apply()
             shown
         } catch (failure: Throwable) {
@@ -240,7 +244,16 @@ object Notifier {
         val snapshot = JSONObject().put("st", details.optString("status")).put("ns", seasonCount)
         if (last != null) snapshot.put("ls", last.optInt("season_number")).put("le", last.optInt("episode_number"))
         if (upcoming != null) snapshot.put("xs", upcoming.optInt("season_number")).put("xe", upcoming.optInt("episode_number")).put("xd", upcoming.optString("air_date"))
-        if (old == null) return snapshot
+        if (old == null) {
+            if (upcoming != null && upcoming.optString("air_date").isNotBlank()) {
+                val date = upcoming.optString("air_date")
+                messages.add(
+                    if (date == today()) "Hoy se emite T${upcoming.optInt("season_number")} · E${upcoming.optInt("episode_number")}"
+                    else "T${upcoming.optInt("season_number")} · E${upcoming.optInt("episode_number")} se emitirá el ${fecha(date)}"
+                )
+            }
+            return snapshot
+        }
         if (last != null && snapshot.optInt("ls") * 1000 + snapshot.optInt("le") > old.optInt("ls") * 1000 + old.optInt("le")) {
             messages.add("Nuevo episodio: T${snapshot.optInt("ls")} · E${snapshot.optInt("le")} ya disponible")
         }
@@ -264,7 +277,12 @@ object Notifier {
         val today = today()
         val released = status == "Released" || (release.isNotBlank() && release <= today)
         val snapshot = JSONObject().put("st", status).put("rd", release)
-        if (old == null) return snapshot.put("rel", released)
+        if (old == null) {
+            if (release.isNotBlank() && release > today) {
+                messages.add("Se estrenará el ${fecha(release)}")
+            }
+            return snapshot.put("rel", released)
+        }
         val wasReleased = old.optBoolean("rel")
         if (!wasReleased && released) messages.add(if (release == today) "Se estrena hoy" else "¡Ya se ha estrenado!")
         else if (!wasReleased && release.isNotBlank() && release > today && release != old.optString("rd"))
