@@ -25,9 +25,9 @@ class PersonFilmographyTest {
 
         val credits = PersonFilmography.acting(rows)
 
-        assertEquals(listOf("m2", "t1"), credits.map { it.media.key })
-        assertEquals("High popularity", credits.last().media.title)
-        assertEquals("New role", credits.last().role)
+        assertEquals(listOf("t1", "m2"), credits.map { it.media.key })
+        assertEquals("High popularity", credits.first().media.title)
+        assertEquals("New role", credits.first().role)
     }
 
     @Test
