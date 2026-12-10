@@ -1412,101 +1412,6 @@ private fun NativeMainScreen(
             } catch (e: Exception) { catalogError = e.message ?: "No se pudo abrir el archivo." }
         }
     }
-    val startCheckIn: (MediaTitle) -> Unit = { media ->
-        scope.launch {
-            try {
-                checkInNotice = null
-                val details = if (selectedMedia?.key == media.key && mediaDetails != null) {
-                    mediaDetails!!
-                } else catalog.details(media)
-                var seasonNumber = 0
-                var episodeNumber = 0
-                var episodeName = ""
-                val durationMinutes: Int
-                if (media.type == "tv") {
-                    val seasons = details.optJSONArray("seasons") ?: org.json.JSONArray()
-                    val watchedEpisodes = data.optJSONObject("eps")?.optJSONObject(media.key) ?: org.json.JSONObject()
-                    var chosenEpisode: org.json.JSONObject? = null
-                    seasonLoop@ for (seasonIndex in 0 until seasons.length()) {
-                        val season = seasons.optJSONObject(seasonIndex) ?: continue
-                        val candidateSeason = season.optInt("season_number")
-                        if (candidateSeason <= 0 || season.optInt("episode_count") <= 0) continue
-                        val episodes = catalog.seasonDetails(media, candidateSeason).optJSONArray("episodes")
-                            ?: continue
-                        for (episodeIndex in 0 until episodes.length()) {
-                            val episode = episodes.optJSONObject(episodeIndex) ?: continue
-                            val number = episode.optInt("episode_number")
-                            if (number <= 0 || watchedEpisodes.has("${candidateSeason}x$number")) continue
-                            val airDate = episode.optString("air_date")
-                            if (airDate.length >= 10 && airDate > java.time.LocalDate.now().toString()) continue
-                            seasonNumber = candidateSeason
-                            episodeNumber = number
-                            chosenEpisode = episode
-                            break@seasonLoop
-                        }
-                    }
-                    val episode = chosenEpisode ?: error("No hay episodios emitidos pendientes de ver.")
-                    episodeName = episode.optString("name")
-                    val averageRuntime = details.optJSONArray("episode_run_time")?.optInt(0) ?: 0
-                    durationMinutes = episode.optInt("runtime").takeIf { it > 0 }
-                        ?: averageRuntime.takeIf { it > 0 } ?: 45
-                } else {
-                    durationMinutes = details.optInt("runtime").takeIf { it > 0 } ?: 110
-                }
-                val session = org.json.JSONObject()
-                    .put("key", media.key)
-                    .put("title", media.title)
-                    .put("season", seasonNumber)
-                    .put("episode", episodeNumber)
-                    .put("episodeName", episodeName)
-                    .put("durationMinutes", durationMinutes)
-                    .put("startedAt", System.currentTimeMillis())
-                    .put("pausedAt", 0L)
-                    .put("pausedTotalMs", 0L)
-                onSaveActiveCheckIn(session)
-                checkInNotice = null
-            } catch (e: Exception) {
-                checkInNotice = e.message ?: "No se pudo iniciar el check-in."
-            }
-        }
-    }
-    val finishActiveCheckIn: () -> Unit = {
-        val current = activeCheckIn
-        if (current != null) scope.launch {
-            try {
-                val key = current.optString("key")
-                val media = selectedMedia?.takeIf { it.key == key } ?: catalog.byKey(key)
-                    ?: error("No se pudo recuperar el título del check-in.")
-                val season = current.optInt("season")
-                val episode = current.optInt("episode")
-                if (season > 0 && episode > 0) {
-                    onEpisode(key, season, episode, true)
-                    if (data.optJSONObject("prefs")?.optBoolean("epPoll", true) == true) {
-                        episodePoll = Triple(key, season, episode)
-                        episodePollTitle = media.title
-                        val savedVote = data.optJSONObject("epv")?.optJSONObject(key)
-                            ?.optJSONObject("${season}x$episode")
-                        episodePollRating = savedVote?.optInt("r") ?: 0
-                        episodePollMvp = savedVote?.optString("mvp").orEmpty()
-                        val details = if (selectedMedia?.key == key && mediaDetails != null) mediaDetails!!
-                            else catalog.details(media)
-                        val castRows = details.optJSONObject("credits")?.optJSONArray("cast")
-                        episodePollCast = if (castRows == null) emptyList() else
-                            (0 until minOf(castRows.length(), 12)).mapNotNull { castRows.optJSONObject(it) }
-                                .map { it.optString("character").ifBlank { it.optString("name") } }
-                                .filter { it.isNotBlank() }.distinct()
-                    }
-                    checkInNotice = "Episodio marcado como visto."
-                } else {
-                    onLibraryAction(media, "watched", true)
-                    checkInNotice = "Película marcada como vista."
-                }
-                onSaveActiveCheckIn(null)
-            } catch (e: Exception) {
-                checkInNotice = e.message ?: "No se pudo finalizar el check-in."
-            }
-        }
-    }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) catalogError = "Permite las notificaciones en Ajustes de Android para recibir novedades."
     }
@@ -1658,6 +1563,102 @@ private fun NativeMainScreen(
             catch (e: Exception) { activityThreadError = e.message ?: "No se pudo cargar la conversación." }
             finally { activityThreadBusy = false }
         }
+
+    val startCheckIn: (MediaTitle) -> Unit = { media ->
+        scope.launch {
+            try {
+                checkInNotice = null
+                val details = if (selectedMedia?.key == media.key && mediaDetails != null) {
+                    mediaDetails!!
+                } else catalog.details(media)
+                var seasonNumber = 0
+                var episodeNumber = 0
+                var episodeName = ""
+                val durationMinutes: Int
+                if (media.type == "tv") {
+                    val seasons = details.optJSONArray("seasons") ?: org.json.JSONArray()
+                    val watchedEpisodes = data.optJSONObject("eps")?.optJSONObject(media.key) ?: org.json.JSONObject()
+                    var chosenEpisode: org.json.JSONObject? = null
+                    seasonLoop@ for (seasonIndex in 0 until seasons.length()) {
+                        val season = seasons.optJSONObject(seasonIndex) ?: continue
+                        val candidateSeason = season.optInt("season_number")
+                        if (candidateSeason <= 0 || season.optInt("episode_count") <= 0) continue
+                        val episodes = catalog.seasonDetails(media, candidateSeason).optJSONArray("episodes")
+                            ?: continue
+                        for (episodeIndex in 0 until episodes.length()) {
+                            val episode = episodes.optJSONObject(episodeIndex) ?: continue
+                            val number = episode.optInt("episode_number")
+                            if (number <= 0 || watchedEpisodes.has("${candidateSeason}x$number")) continue
+                            val airDate = episode.optString("air_date")
+                            if (airDate.length >= 10 && airDate > java.time.LocalDate.now().toString()) continue
+                            seasonNumber = candidateSeason
+                            episodeNumber = number
+                            chosenEpisode = episode
+                            break@seasonLoop
+                        }
+                    }
+                    val episode = chosenEpisode ?: error("No hay episodios emitidos pendientes de ver.")
+                    episodeName = episode.optString("name")
+                    val averageRuntime = details.optJSONArray("episode_run_time")?.optInt(0) ?: 0
+                    durationMinutes = episode.optInt("runtime").takeIf { it > 0 }
+                        ?: averageRuntime.takeIf { it > 0 } ?: 45
+                } else {
+                    durationMinutes = details.optInt("runtime").takeIf { it > 0 } ?: 110
+                }
+                val session = org.json.JSONObject()
+                    .put("key", media.key)
+                    .put("title", media.title)
+                    .put("season", seasonNumber)
+                    .put("episode", episodeNumber)
+                    .put("episodeName", episodeName)
+                    .put("durationMinutes", durationMinutes)
+                    .put("startedAt", System.currentTimeMillis())
+                    .put("pausedAt", 0L)
+                    .put("pausedTotalMs", 0L)
+                onSaveActiveCheckIn(session)
+                checkInNotice = null
+            } catch (e: Exception) {
+                checkInNotice = e.message ?: "No se pudo iniciar el check-in."
+            }
+        }
+    }
+    val finishActiveCheckIn: () -> Unit = {
+        val current = activeCheckIn
+        if (current != null) scope.launch {
+            try {
+                val key = current.optString("key")
+                val media = selectedMedia?.takeIf { it.key == key } ?: catalog.byKey(key)
+                    ?: error("No se pudo recuperar el título del check-in.")
+                val season = current.optInt("season")
+                val episode = current.optInt("episode")
+                if (season > 0 && episode > 0) {
+                    onEpisode(key, season, episode, true)
+                    if (data.optJSONObject("prefs")?.optBoolean("epPoll", true) == true) {
+                        episodePoll = Triple(key, season, episode)
+                        episodePollTitle = media.title
+                        val savedVote = data.optJSONObject("epv")?.optJSONObject(key)
+                            ?.optJSONObject("${season}x$episode")
+                        episodePollRating = savedVote?.optInt("r") ?: 0
+                        episodePollMvp = savedVote?.optString("mvp").orEmpty()
+                        val details = if (selectedMedia?.key == key && mediaDetails != null) mediaDetails!!
+                            else catalog.details(media)
+                        val castRows = details.optJSONObject("credits")?.optJSONArray("cast")
+                        episodePollCast = if (castRows == null) emptyList() else
+                            (0 until minOf(castRows.length(), 12)).mapNotNull { castRows.optJSONObject(it) }
+                                .map { it.optString("character").ifBlank { it.optString("name") } }
+                                .filter { it.isNotBlank() }.distinct()
+                    }
+                    checkInNotice = "Episodio marcado como visto."
+                } else {
+                    onLibraryAction(media, "watched", true)
+                    checkInNotice = "Película marcada como vista."
+                }
+                onSaveActiveCheckIn(null)
+            } catch (e: Exception) {
+                checkInNotice = e.message ?: "No se pudo finalizar el check-in."
+            }
+        }
+    }
     }
     LaunchedEffect(selected) {
         if (selected == "Explorar") {
