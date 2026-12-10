@@ -899,6 +899,10 @@ private fun NativeLibraryTab(
             minRating = libraryMinRating,
             sort = librarySort
         )
+        val watchedRows = data.optJSONArray("watched") ?: org.json.JSONArray()
+        val watchedKeys = (0 until watchedRows.length()).map { watchedRows.optString(it) }.toSet()
+        val favoriteRows = data.optJSONArray("favorites") ?: org.json.JSONArray()
+        val favoriteKeys = (0 until favoriteRows.length()).map { favoriteRows.optString(it) }.toSet()
         if (sortedKeys.isEmpty()) Text(
             if (libraryQuery.isBlank()) "No hay títulos en esta sección todavía." else "No hay resultados para «$libraryQuery».",
             color = Muted
