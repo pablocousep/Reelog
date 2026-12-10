@@ -276,8 +276,10 @@ object ExternalImportParser {
                 val plays = entry.optInt("plays", obj.optInt("plays", 0))
                 val explicitWatched = entry.optBoolean("watched", obj.optBoolean("watched", false))
                 val hasEpisodeRows = seasonRows != null
+                val nonCompletedStatus = status in setOf("watching", "hold", "on_hold", "dropped")
                 val watched = !watchlist && entry.optJSONObject("episode") == null &&
-                    (explicitWatched || statusWatched || plays > 0 || (!hasEpisodeRows && date != null))
+                    (explicitWatched || statusWatched || plays > 0 ||
+                        (!hasEpisodeRows && date != null && !nonCompletedStatus))
                 val releaseDate = obj.optString("release_date").ifBlank { obj.optString("date") }
                 val releasedMillis = obj.optLong("released_utc_ms", 0L)
                 val year = obj.optString("year").take(4).toIntOrNull()
@@ -287,8 +289,7 @@ object ExternalImportParser {
                 if (title.isNotBlank() || tmdb != null) {
                     // A SeriesGuide show with per-episode data must not be marked
                     // fully watched just because it has a rating or last-updated date.
-                    val hasLibraryData = watched || watchlist || favorite || rating != null ||
-                        hasEpisodeRows || date != null || inWatchlist
+                    val hasLibraryData = watched || watchlist || favorite || rating != null || inWatchlist
                     if (hasLibraryData) {
                         result.add(ExternalImportRecord(
                             title = title.ifBlank { "TMDB $tmdb" },

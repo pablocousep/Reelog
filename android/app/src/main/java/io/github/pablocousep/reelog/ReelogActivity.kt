@@ -2459,6 +2459,7 @@ if (selected == "Inicio") {
                         Text(preview.size.toString() + " registros detectados.")
                         Text(preview.count { it.watched }.toString() + " visionados · " +
                             preview.count { it.watchlist }.toString() + " pendientes · " +
+                            preview.count { it.favorite }.toString() + " favoritos · " +
                             preview.count { it.rating != null }.toString() + " valoraciones · " +
                             preview.count { it.season != null && it.episode != null }.toString() + " episodios")
                         Text("Los títulos se buscarán en TMDB. Los que no tengan coincidencia se omitirán.", color = Muted, fontSize = 12.sp)
