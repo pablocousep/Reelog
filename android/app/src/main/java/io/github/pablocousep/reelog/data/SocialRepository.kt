@@ -13,6 +13,12 @@ class SocialRepository(private val supabase: SupabaseClient) {
         val people: JSONArray
     )
 
+    data class ActivityThread(
+        val likes: JSONArray,
+        val comments: JSONArray,
+        val likedByMe: Boolean
+    )
+
     private suspend fun ensureSession() {
         supabase.refreshIfNeeded() ?: error("Inicia sesión para continuar.")
     }
@@ -98,6 +104,63 @@ class SocialRepository(private val supabase: SupabaseClient) {
         val uid = userId()
         supabase.request("/rest/v1/recommendations?recipient=eq.$uid&seen=eq.false",
             "PATCH", JSONObject().put("seen", true), prefer = "return=minimal")
+    }
+
+    /** Fetches the discussion and reactions for one activity item; RLS limits it to friend threads. */
+    suspend fun loadActivityThread(owner: String, key: String): ActivityThread {
+        ensureSession()
+        require(owner.matches(Regex("[0-9a-fA-F-]{36}"))) { "Perfil no válido." }
+        require(key.matches(Regex("[mt]\\d+"))) { "Título no válido." }
+        val likes = supabase.request(
+            "/rest/v1/activity_likes?activity_owner=eq.$owner&item_key=eq.$key&select=id,user_id,created_at&order=created_at.asc"
+        ).optJSONArray("rows") ?: JSONArray()
+        val comments = supabase.request(
+            "/rest/v1/activity_comments?activity_owner=eq.$owner&item_key=eq.$key&select=id,user_id,parent_id,body,created_at&order=created_at.asc&limit=100"
+        ).optJSONArray("rows") ?: JSONArray()
+        val uid = userId()
+        val liked = (0 until likes.length()).any { likes.optJSONObject(it)?.optString("user_id") == uid }
+        return ActivityThread(likes, comments, liked)
+    }
+
+    /** Toggles the current user's unique reaction for an activity item. */
+    suspend fun toggleActivityLike(owner: String, key: String): Boolean {
+        ensureSession()
+        require(owner.matches(Regex("[0-9a-fA-F-]{36}"))) { "Perfil no válido." }
+        require(key.matches(Regex("[mt]\\d+"))) { "Título no válido." }
+        val uid = userId()
+        val filter = "activity_owner=eq.$owner&item_key=eq.$key&user_id=eq.$uid"
+        val existing = supabase.request("/rest/v1/activity_likes?$filter&select=id&limit=1")
+            .optJSONArray("rows")?.optJSONObject(0)
+        if (existing != null) {
+            supabase.request("/rest/v1/activity_likes?$filter", "DELETE", prefer = "return=minimal")
+            return false
+        }
+        supabase.request("/rest/v1/activity_likes", "POST",
+            JSONObject().put("activity_owner", owner).put("item_key", key),
+            prefer = "return=minimal")
+        return true
+    }
+
+    /** Posts a top-level comment or a reply in the same RLS-protected discussion thread. */
+    suspend fun commentActivity(owner: String, key: String, body: String, parentId: String? = null) {
+        ensureSession()
+        require(owner.matches(Regex("[0-9a-fA-F-]{36}"))) { "Perfil no válido." }
+        require(key.matches(Regex("[mt]\\d+"))) { "Título no válido." }
+        val clean = body.trim()
+        require(clean.isNotEmpty() && clean.length <= 1000) { "El comentario debe tener entre 1 y 1.000 caracteres." }
+        if (parentId != null) require(parentId.matches(Regex("[0-9a-fA-F-]{36}"))) { "Respuesta no válida." }
+        val payload = JSONObject().put("activity_owner", owner).put("item_key", key).put("body", clean)
+        if (parentId != null) payload.put("parent_id", parentId)
+        supabase.request("/rest/v1/activity_comments", "POST", payload, prefer = "return=minimal")
+    }
+
+    suspend fun reportUser(target: String, reason: String) {
+        ensureSession()
+        require(target.matches(Regex("[0-9a-fA-F-]{36}")) && target != userId()) { "Usuario no válido." }
+        val clean = reason.trim().take(500)
+        require(clean.isNotBlank()) { "Indica el motivo de la denuncia." }
+        supabase.request("/rest/v1/reports", "POST",
+            JSONObject().put("reported", target).put("reason", clean), prefer = "return=minimal")
     }
 
 }

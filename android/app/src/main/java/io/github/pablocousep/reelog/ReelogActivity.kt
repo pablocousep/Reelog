@@ -522,6 +522,23 @@ private fun NativeMainScreen(
     var profilePhoto by remember { mutableStateOf("") }
     var editingProfile by remember { mutableStateOf(false) }
     var socialNotice by remember { mutableStateOf<String?>(null) }
+    var selectedActivityThread by remember { mutableStateOf<Triple<String, String, String>?>(null) }
+    var activityThread by remember { mutableStateOf<SocialRepository.ActivityThread?>(null) }
+    var activityThreadBusy by remember { mutableStateOf(false) }
+    var activityThreadError by remember { mutableStateOf<String?>(null) }
+    var activityCommentDraft by remember { mutableStateOf("") }
+    val openActivityThread: (String, String, String) -> Unit = { owner, key, title ->
+        selectedActivityThread = Triple(owner, key, title)
+        activityThread = null
+        activityThreadError = null
+        activityCommentDraft = ""
+        scope.launch {
+            activityThreadBusy = true
+            try { activityThread = social.loadActivityThread(owner, key) }
+            catch (e: Exception) { activityThreadError = e.message ?: "No se pudo cargar la conversación." }
+            finally { activityThreadBusy = false }
+        }
+    }
     LaunchedEffect(selected) {
         if (selected == "Explorar") {
             try { catalogProviders = catalog.watchProviders() }
@@ -1228,10 +1245,13 @@ private fun NativeMainScreen(
                                 Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                     AsyncImage(media.optString("poster").takeIf { it.isNotBlank() }, null, Modifier.width(38.dp).height(54.dp), contentScale = ContentScale.Crop)
                                     Spacer(Modifier.width(10.dp))
-                                    Column {
+                                    Column(Modifier.weight(1f)) {
                                         Text(media.optString("title"), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                                         Text(friend.optString("username") + " " + verb, color = Muted, fontSize = 11.sp)
                                     }
+                                    TextButton(onClick = {
+                                        openActivityThread(friend.optString("user_id"), event.optString("k"), media.optString("title"))
+                                    }) { Text("Conversación") }
                                 }
                             }
                         }
@@ -1387,6 +1407,78 @@ private fun NativeMainScreen(
         },
         dismissButton = { TextButton(onClick = { showListDialog = false }) { Text("Cancelar") } }
     )
+    selectedActivityThread?.let { thread ->
+        AlertDialog(
+            onDismissRequest = { selectedActivityThread = null; activityThread = null },
+            title = { Text(thread.third) },
+            text = {
+                Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (activityThreadBusy) CircularProgressIndicator()
+                    activityThreadError?.let { Text(it, color = Color(0xFFFF8B80)) }
+                    val current = activityThread
+                    if (current != null) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = {
+                                scope.launch {
+                                    activityThreadBusy = true
+                                    try {
+                                        social.toggleActivityLike(thread.first, thread.second)
+                                        activityThread = social.loadActivityThread(thread.first, thread.second)
+                                    } catch (e: Exception) {
+                                        activityThreadError = e.message ?: "No se pudo actualizar el me gusta."
+                                    } finally { activityThreadBusy = false }
+                                }
+                            }, enabled = !activityThreadBusy) {
+                                Text(if (current.likedByMe) "♥ Te gusta" else "♡ Me gusta")
+                            }
+                            Text("${current.likes.length()} me gusta", color = Muted, fontSize = 12.sp)
+                            Text("${current.comments.length()} comentarios", color = Muted, fontSize = 12.sp)
+                        }
+                        if (current.comments.length() == 0) Text("Todavía no hay comentarios.", color = Muted)
+                        for (i in 0 until current.comments.length()) {
+                            val comment = current.comments.optJSONObject(i) ?: continue
+                            val authorId = comment.optString("user_id")
+                            val author = if (authorId == session.userId) "Tú" else {
+                                val people = socialDashboard?.people ?: org.json.JSONArray()
+                                (0 until people.length()).mapNotNull { people.optJSONObject(it) }
+                                    .firstOrNull { it.optString("user_id") == authorId }
+                                    ?.let { "@${it.optString("username")}" } ?: "Usuario"
+                            }
+                            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(10.dp)) {
+                                Text(author, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                                Text(comment.optString("body"), fontSize = 13.sp)
+                            }
+                        }
+                        OutlinedTextField(
+                            value = activityCommentDraft,
+                            onValueChange = { activityCommentDraft = it.take(1000) },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Escribe un comentario") },
+                            minLines = 2,
+                            maxLines = 4
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    scope.launch {
+                        try {
+                            social.commentActivity(thread.first, thread.second, activityCommentDraft)
+                            activityCommentDraft = ""
+                            activityThread = social.loadActivityThread(thread.first, thread.second)
+                            activityThreadError = null
+                        } catch (e: Exception) {
+                            activityThreadError = e.message ?: "No se pudo enviar el comentario."
+                        }
+                    }
+                }, enabled = activityCommentDraft.isNotBlank() && !activityThreadBusy) { Text("Enviar") }
+            },
+            dismissButton = { TextButton(onClick = { selectedActivityThread = null; activityThread = null }) { Text("Cerrar") } }
+        )
+    }
     selectedMedia?.let { media ->
         AlertDialog(onDismissRequest = { selectedMedia = null },
             title = { Text(media.title) },
