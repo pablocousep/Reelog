@@ -34,6 +34,7 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] Repositorio social con operaciones de aceptar/eliminar amistades, bloquear, denunciar y enviar recomendaciones.
 - [x] Workflow de CI aislado para compilar la rama sin publicar ni sobrescribir releases.
 - [x] El flujo inicial no pregunta por la aplicación anterior ni fuerza importación.
+- [x] Al cerrar sesión o eliminar la cuenta se cancelan las notificaciones programadas y se limpian sus seguimientos, instantáneas y datos del widget para evitar mostrar información de otra cuenta.
 
 ## Pendiente para paridad funcional
 - [x] Catálogo TMDB: paginación, búsqueda y filtros de tipo, año, nota mínima, orden, duración máxima y plataformas en España.
