@@ -21,6 +21,7 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,22 +34,86 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import org.json.JSONObject
+import org.json.JSONArray
+import io.github.pablocousep.reelog.data.TmdbRepository
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.CancellationException
 import androidx.compose.ui.graphics.Color
 
 private val SeriesMuted = Color(0xFF9298A3)
 private val SeriesPanel = Color(0xFF15171B)
 
+private data class SeriesScreenMetadata(
+    val key: String,
+    val seasons: JSONArray,
+    val totalEpisodes: Int,
+    val airedEpisodes: Int,
+    val lastAiredSeason: Int?,
+    val lastAiredEpisode: Int?
+)
+
 @Composable
 internal fun NativeSeriesTab(
     data: JSONObject,
+    catalog: TmdbRepository,
     upcoming: List<NativeCalendarEvent>,
     upcomingBusy: Boolean,
     upcomingError: String?,
     onOpenKey: (String) -> Unit,
-    onMarkNextEpisode: (String, String) -> Unit
+    onMarkNextEpisode: (String, Int, Int, String) -> Unit
 ) {
     var mode by remember { mutableStateOf("Mis series") }
     val sorted = remember(data.toString()) { SeriesLibraryProjection.entries(data) }
+    val seriesKeys = remember(sorted.map { it.key }) { sorted.map { it.key } }
+    var metadata by remember { mutableStateOf<Map<String, SeriesScreenMetadata>>(emptyMap()) }
+    LaunchedEffect(seriesKeys) {
+        metadata = coroutineScope {
+            seriesKeys.map { key ->
+                async {
+                    try {
+                        val media = catalog.byKey(key) ?: return@async null
+                        val details = catalog.details(media)
+                        val seasons = JSONArray()
+                        val sourceSeasons = details.optJSONArray("seasons") ?: JSONArray()
+                        for (index in 0 until sourceSeasons.length()) {
+                            val season = sourceSeasons.optJSONObject(index) ?: continue
+                            if (season.optInt("season_number") > 0 && season.optInt("episode_count") > 0) {
+                                seasons.put(JSONObject()
+                                    .put("season_number", season.optInt("season_number"))
+                                    .put("episode_count", season.optInt("episode_count")))
+                            }
+                        }
+                        val total = (0 until seasons.length()).sumOf {
+                            seasons.optJSONObject(it)?.optInt("episode_count")?.coerceAtLeast(0) ?: 0
+                        }
+                        val last = details.optJSONObject("last_episode_to_air")
+                        val lastSeason = last?.optInt("season_number")?.takeIf { it > 0 }
+                        val lastEpisode = last?.optInt("episode_number")?.takeIf { it > 0 }
+                        val aired = if (lastSeason != null && lastEpisode != null) {
+                            (0 until seasons.length()).sumOf { index ->
+                                val season = seasons.optJSONObject(index) ?: return@sumOf 0
+                                val number = season.optInt("season_number")
+                                when {
+                                    number < lastSeason -> season.optInt("episode_count").coerceAtLeast(0)
+                                    number == lastSeason -> minOf(
+                                        season.optInt("episode_count").coerceAtLeast(0), lastEpisode
+                                    )
+                                    else -> 0
+                                }
+                            }
+                        } else total
+                        SeriesScreenMetadata(key, seasons, total, aired, lastSeason, lastEpisode)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+            }.awaitAll().filterNotNull().associateBy { it.key }
+        }
+    }
     var selectedMarkKey by remember { mutableStateOf<String?>(null) }
     var markDateError by remember { mutableStateOf<String?>(null) }
     val today = remember { java.time.LocalDate.now() }
@@ -79,6 +144,14 @@ internal fun NativeSeriesTab(
                 val key = item.key
                 val episodeCount = item.episodeCount
                 val isPending = item.pending
+                val episodeProgress = data.optJSONObject("eps")?.optJSONObject(key) ?: JSONObject()
+                val metadataForSeries = metadata[key]
+                val nextEpisode = metadataForSeries?.let {
+                    SeriesNextEpisode.find(
+                        it.seasons, episodeProgress, it.lastAiredSeason, it.lastAiredEpisode
+                    )
+                }
+                val watchedCount = episodeProgress.length()
                 val isWatched = item.watched
                 val isFavorite = item.favorite
                 Row(
@@ -95,22 +168,46 @@ internal fun NativeSeriesTab(
                         Text(item.title, fontWeight = FontWeight.SemiBold)
                         Text(
                             when {
+                                nextEpisode != null -> "Siguiente: T${nextEpisode.season} · E${nextEpisode.episode}"
+                                metadataForSeries != null && watchedCount > 0 -> "Al día"
                                 isWatched -> "Serie marcada como vista"
                                 isPending -> "En tu lista de pendientes"
+                                metadataForSeries != null -> "Sin episodios emitidos"
                                 else -> "En seguimiento"
                             },
                             color = SeriesMuted, fontSize = 12.sp
                         )
-                        Text(
-                            "$episodeCount episodios registrados" +
-                                if (isFavorite) " · Favorita" else "",
-                            color = SeriesMuted, fontSize = 11.sp
-                        )
+                        if (metadataForSeries != null && metadataForSeries.airedEpisodes > 0) {
+                            val fraction = (watchedCount.toFloat() / metadataForSeries.airedEpisodes)
+                                .coerceIn(0f, 1f)
+                            androidx.compose.foundation.layout.Box(
+                                Modifier.fillMaxWidth().height(5.dp)
+                                    .background(Color(0xFF30343B), RoundedCornerShape(8.dp))
+                            ) {
+                                androidx.compose.foundation.layout.Box(
+                                    Modifier.fillMaxWidth(fraction).height(5.dp)
+                                        .background(Color(0xFF3B82F6), RoundedCornerShape(8.dp))
+                                )
+                            }
+                            Text(
+                                "$watchedCount de ${metadataForSeries.airedEpisodes} episodios" +
+                                    if (isFavorite) " · Favorita" else "",
+                                color = SeriesMuted, fontSize = 11.sp
+                            )
+                        } else {
+                            Text(
+                                "$episodeCount episodios registrados" +
+                                    if (isFavorite) " · Favorita" else "",
+                                color = SeriesMuted, fontSize = 11.sp
+                            )
+                        }
                     }
-                    TextButton(
-                        onClick = { selectedMarkKey = key; markDateError = null },
-                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
-                    ) { Text("Siguiente", fontSize = 11.sp) }
+                    if (nextEpisode != null) {
+                        TextButton(
+                            onClick = { selectedMarkKey = key; markDateError = null },
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                        ) { Text("Siguiente", fontSize = 11.sp) }
+                    }
                     Text("›", color = SeriesMuted, fontSize = 23.sp)
                 }
             }
@@ -154,9 +251,21 @@ internal fun NativeSeriesTab(
                     if (selectedDate.isAfter(today)) {
                         markDateError = "No puedes registrar episodios en una fecha futura."
                     } else {
-                        onMarkNextEpisode(key, selectedDate.toString())
-                        selectedMarkKey = null
-                        markDateError = null
+                        val next = metadata[key]?.let { summary ->
+                            SeriesNextEpisode.find(
+                                summary.seasons,
+                                data.optJSONObject("eps")?.optJSONObject(key) ?: JSONObject(),
+                                summary.lastAiredSeason,
+                                summary.lastAiredEpisode
+                            )
+                        }
+                        if (next == null) {
+                            markDateError = "No quedan episodios emitidos pendientes de marcar."
+                        } else {
+                            onMarkNextEpisode(key, next.season, next.episode, selectedDate.toString())
+                            selectedMarkKey = null
+                            markDateError = null
+                        }
                     }
                 }) { Text("Guardar") }
             },
