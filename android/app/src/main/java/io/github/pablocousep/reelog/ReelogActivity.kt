@@ -297,7 +297,7 @@ private fun ReelogRoot(
                 catch (e: Exception) { message = e.message }
                 finally { busy = false }
             } },
-            onSignOut = { supabase.signOut(); session = null; message = null },
+            onSignOut = { Notifier.clearAccountData(context); supabase.signOut(); session = null; message = null },
             onDeleteAccount = {
                 scope.launch {
                     busy = true
@@ -306,6 +306,7 @@ private fun ReelogRoot(
                         supabase.request("/rest/v1/rpc/delete_my_account", method = "POST", body = org.json.JSONObject())
                         library.clearCurrentAccountLocalData()
                         library.saveActiveCheckIn(null)
+                        Notifier.clearAccountData(context)
                         supabase.signOut()
                         session = null
                         activeCheckIn = null
