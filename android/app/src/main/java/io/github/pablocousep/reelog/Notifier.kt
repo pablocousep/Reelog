@@ -29,6 +29,7 @@ object Notifier {
     const val PERIOD = 4L * 60 * 60 * 1000
     private const val MAX_ITEMS = 60
     private val months = arrayOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
+    @Volatile private var accountGeneration = 0L
 
     fun prefs(context: Context): SharedPreferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     fun enabled(context: Context): Boolean = prefs(context).getBoolean("enabled", false)
@@ -54,7 +55,8 @@ object Notifier {
     }
 
     /** Remove account-specific notification state before sign-out/account switching. */
-    @Synchronized fun clearAccountData(context: Context) {
+    fun clearAccountData(context: Context) {
+        accountGeneration++
         val scheduler = context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as? JobScheduler
         scheduler?.cancel(JOB_ID)
         prefs(context).edit()
@@ -74,6 +76,7 @@ object Notifier {
 
     @Synchronized fun check(context: Context): Int {
         val p = prefs(context)
+        val runGeneration = accountGeneration
         if (!p.getBoolean("enabled", false)) return 0
         return try {
             val follow = JSONObject(p.getString("follow", "{}") ?: "{}")
@@ -85,6 +88,7 @@ object Notifier {
             val next = JSONObject()
             var shown = 0
             for (i in 0 until minOf(items.length(), MAX_ITEMS)) {
+                if (runGeneration != accountGeneration || !p.getBoolean("enabled", false)) return 0
                 val entry = items.optJSONObject(i) ?: continue
                 val key = entry.optString("k")
                 if (!key.matches(Regex("[mt]\\d+"))) continue
@@ -96,18 +100,24 @@ object Notifier {
                     if (includeProviders) "&append_to_response=watch/providers" else ""
                 val details = try { get(url) } catch (_: Exception) { if (old != null) next.put(key, old); continue }
                 val title = details.optString(if (tv) "name" else "title", entry.optString("t", "Reelog"))
+                if (runGeneration != accountGeneration || !p.getBoolean("enabled", false)) return 0
                 val messages = mutableListOf<String>()
                 val snapshot = if (tv) diffSeries(details, old, messages) else diffMovie(details, old, messages)
                 if (includeProviders) diffProviders(details, old, snapshot, providers, messages)
                 next.put(key, snapshot)
-                if (messages.isNotEmpty() && permitted(context)) {
+                if (messages.isNotEmpty() && permitted(context) &&
+                    runGeneration == accountGeneration && p.getBoolean("enabled", false)) {
                     notify(context, key, title, messages.joinToString("\n"), details.optString("poster_path"))
                     shown++
                 }
             }
+            if (runGeneration != accountGeneration || !p.getBoolean("enabled", false)) return 0
             p.edit().putString("snaps", next.toString()).putLong("last", System.currentTimeMillis()).apply()
             shown
-        } catch (failure: Throwable) { error(context, failure); 0 }
+        } catch (failure: Throwable) {
+            if (runGeneration == accountGeneration) error(context, failure)
+            0
+        }
     }
 
     private fun diffSeries(details: JSONObject, old: JSONObject?, messages: MutableList<String>): JSONObject {
