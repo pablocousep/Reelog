@@ -36,6 +36,11 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] CI compila también el APK GitHub Release y el AAB Play Release (sin publicar), además de las variantes debug y pruebas unitarias.
 - [x] El flujo inicial no pregunta por la aplicación anterior ni fuerza importación.
 - [x] Al cerrar sesión o eliminar la cuenta se cancelan las notificaciones programadas y visibles, se limpian sus seguimientos, instantáneas y datos del widget, y se invalidan comprobaciones en segundo plano en curso para evitar mostrar información de otra cuenta.
+- [x] Cierre de sesión: revocación remota de la sesión Supabase cuando hay conectividad y limpieza local garantizada aunque el dispositivo esté sin conexión.
+- [x] Recuperación de contraseña nativa: solicitud de enlace, recepción del deep link `reelog://auth`, restauración temporal de sesión y actualización de contraseña.
+- [x] Al entrar desde un enlace de recuperación se limpian antes los datos de notificaciones de la cuenta que estuviera activa.
+- [x] Al iniciar sesión se combina la biblioteca local de invitado con la cuenta; los datos de cuenta prevalecen en conflictos y la copia de invitado se conserva hasta completar la sincronización.
+- [x] Si Android detiene el JobService de notificaciones, se invalida la comprobación en curso para impedir que publique resultados tardíos.
 
 ## Pendiente para paridad funcional
 - [x] Catálogo TMDB: paginación, búsqueda y filtros de tipo, año, nota mínima, orden, duración máxima y plataformas en España.
@@ -70,7 +75,7 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] Pruebas unitarias del merge de tres vías: colecciones, valoraciones/episodios, preferencias, orden del Inicio, diario, listas y eventos; los cambios remotos independientes se conservan y gana el cambio local en conflictos de la misma clave.
 - [x] Reintentos automáticos acotados para conflictos de revisión, recargando el estado remoto y volviendo a ejecutar el merge; no se reintentan errores de red/autenticación.
 - [ ] Validar carreras reales con dos dispositivos y cambios simultáneos en Supabase.
-- [ ] Paridad funcional, pruebas en dispositivo y publicación.
+- [ ] Paridad funcional completa, pruebas en dispositivo y publicación.
 
 ## Seguridad y datos
 La app usa la clave publishable de Supabase (no la clave `service_role`). El acceso a filas debe seguir protegido por RLS. La migración no ejecuta borrados ni cambios de esquema.
