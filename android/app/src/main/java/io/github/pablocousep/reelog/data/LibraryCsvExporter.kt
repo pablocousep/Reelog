@@ -89,9 +89,10 @@ object LibraryCsvExporter {
     )
 
     private fun csvField(value: String): String {
-        val trimmed = value
-        val safe = if (trimmed.firstOrNull() in listOf('=', '+', '-', '@', '\t', '\r')) "'$trimmed" else trimmed
-        return "${'"'}" + safe.replace("${'"'}", "${'"'}${'"'}") + "${'"'}"
+        val first = value.firstOrNull()
+        val safe = if (first == '=' || first == '+' || first == '-' ||
+            first == '@' || first == '\t' || first == '\r') "'$value" else value
+        return "\"" + safe.replace("\"", "\"\"") + "\""
     }
 
     private fun JSONArray?.stringValues(): List<String> =
