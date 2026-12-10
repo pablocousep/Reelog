@@ -323,6 +323,22 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         saveLocal(data)
     }
 
+    /** Persists visible/reordered home modules using the same top-level field as Reelog web. */
+    @Synchronized
+    fun setHomeBlocks(blocks: List<Pair<String, Boolean>>) {
+        val defaults = listOf("hero", "cont", "wl", "rec", "trend", "movies", "series")
+        val enabled = blocks.filter { it.first in defaults }.distinctBy { it.first }.toMap()
+        val ordered = blocks.map { it.first }.filter { it in defaults }.distinct().toMutableList()
+        defaults.forEach { if (it !in ordered) ordered.add(it) }
+        val saved = JSONArray()
+        ordered.forEach { id ->
+            saved.put(JSONObject().put("id", id).put("on", enabled[id] ?: true))
+        }
+        val data = local()
+        data.put("home", saved)
+        saveLocal(data)
+    }
+
     /** Persists user preferences in the same JSON field used by the web app. */
     @Synchronized
     fun setPreference(key: String, value: Boolean) {

@@ -271,6 +271,14 @@ private fun ReelogRoot(
                     scope.launch { try { data = library.sync() } catch (_: Exception) { message = "Preferencia guardada localmente." } }
                 } catch (e: Exception) { message = e.message }
             },
+            onSetHomeBlocks = { blocks ->
+                try {
+                    library.setHomeBlocks(blocks)
+                    data = library.local()
+                    scope.launch { try { data = library.sync() }
+                        catch (_: Exception) { message = "Personalización guardada localmente." } }
+                } catch (e: Exception) { message = e.message }
+            },
             onExportTierList = { listId ->
                 scope.launch {
                     try {
@@ -419,6 +427,7 @@ private fun NativeMainScreen(
     onSetTier: (String, String, String) -> Unit,
     onMoveListItem: (String, String, Int) -> Unit,
     onSetPreference: (String, Boolean) -> Unit,
+    onSetHomeBlocks: (List<Pair<String, Boolean>>) -> Unit,
     onExportTierList: (String) -> Unit,
     onAddToList: (String, MediaTitle) -> Unit,
     onDeleteList: (String) -> Unit,
@@ -481,6 +490,32 @@ private fun NativeMainScreen(
     var libraryFilter by remember { mutableStateOf("Todo") }
     var libraryQuery by remember { mutableStateOf("") }
     var librarySort by remember { mutableStateOf("Añadidos") }
+    var showHomeDialog by remember { mutableStateOf(false) }
+    val defaultHomeBlocks = listOf(
+        "hero" to "Destacado de la semana",
+        "cont" to "Continuar viendo",
+        "wl" to "Pendiente de ver",
+        "rec" to "Para ti",
+        "trend" to "Tendencias",
+        "movies" to "Películas populares",
+        "series" to "Series que arrasan"
+    )
+    var homeBlocks by remember(data.optJSONArray("home")?.toString()) {
+        mutableStateOf(defaultHomeBlocks.map { block ->
+            val saved = data.optJSONArray("home")
+            val match = if (saved == null) null else (0 until saved.length())
+                .mapNotNull { saved.optJSONObject(it) }.firstOrNull { it.optString("id") == block.first }
+            block.first to (match?.optBoolean("on", true) ?: true)
+        }.let { current ->
+            val saved = data.optJSONArray("home")
+            if (saved == null) current else {
+                val order = (0 until saved.length()).mapNotNull { saved.optJSONObject(it) }
+                    .map { it.optString("id") }.filter { id -> current.any { it.first == id } }
+                order.mapNotNull { id -> current.firstOrNull { it.first == id } } +
+                    current.filter { it.first !in order }
+            }
+        })
+    }
     var newListName by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
     var titles by remember { mutableStateOf<List<MediaTitle>>(emptyList()) }
@@ -493,6 +528,8 @@ private fun NativeMainScreen(
     var catalogMinRating by remember { mutableFloatStateOf(0f) }
     var catalogProviders by remember { mutableStateOf<List<WatchProvider>>(emptyList()) }
     var catalogProviderId by remember { mutableStateOf<Int?>(null) }
+    var homeMovies by remember { mutableStateOf<List<MediaTitle>>(emptyList()) }
+    var homeSeries by remember { mutableStateOf<List<MediaTitle>>(emptyList()) }
     var selectedMedia by remember { mutableStateOf<MediaTitle?>(null) }
     var selectedSeason by remember { mutableIntStateOf(1) }
     var diaryDate by remember(selectedMedia?.key) {
@@ -543,6 +580,12 @@ private fun NativeMainScreen(
         if (selected == "Explorar") {
             try { catalogProviders = catalog.watchProviders() }
             catch (e: Exception) { catalogError = e.message ?: "No se pudieron cargar las plataformas." }
+        }
+        if (selected == "Inicio") {
+            val enabled = homeBlocks.filter { it.second }.map { it.first }.toSet()
+            if ("movies" in enabled && homeMovies.isEmpty()) runCatching { homeMovies = catalog.popularMovies(1) }
+            if ("series" in enabled && homeSeries.isEmpty()) runCatching { homeSeries = catalog.popularSeries(1) }
+            if ("rec" in enabled && socialDashboard == null) runCatching { socialDashboard = social.load() }
         }
     }
     LaunchedEffect(selected, query) {
@@ -724,7 +767,7 @@ private fun NativeMainScreen(
                         }
                     }
                     if (selected == "Series") Text("Descubrir series", fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                    titles.forEach { media ->
+                    if (selected != "Inicio") titles.forEach { media ->
                         Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp))
                             .clickable { selectedMedia = media }.padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically) {
@@ -769,13 +812,125 @@ private fun NativeMainScreen(
                         ) { Text(if (catalogBusy) "Cargando…" else "Cargar más") }
                     }
                     if (selected == "Inicio") {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Tu Inicio", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                            TextButton(onClick = { showHomeDialog = true }) { Text("Personalizar") }
+                        }
+                        OutlinedButton(onClick = { selected = "Estadísticas" }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Ver estadísticas completas")
+                        }
+                        homeBlocks.filter { it.second }.forEach { block ->
+                            when (block.first) {
+                                "hero" -> titles.firstOrNull()?.let { media ->
+                                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp))
+                                        .clickable { selectedMedia = media }.padding(14.dp)) {
+                                        Text("DESTACADO DE LA SEMANA", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            AsyncImage(media.posterUrl, media.title, Modifier.width(82.dp).height(120.dp),
+                                                contentScale = ContentScale.Crop)
+                                            Spacer(Modifier.width(12.dp))
+                                            Column(Modifier.weight(1f)) {
+                                                Text(media.title, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                                Text(if (media.type == "tv") "Serie" else "Película", color = Muted, fontSize = 12.sp)
+                                                Text("★ " + String.format(java.util.Locale.US, "%.1f", media.rating),
+                                                    color = Color(0xFFFFD166), fontSize = 12.sp)
+                                            }
+                                        }
+                                    }
+                                }
+                                "cont" -> {
+                                    val eps = data.optJSONObject("eps")
+                                    val keys = eps?.keys()?.asSequence()?.toList().orEmpty()
+                                        .filter { eps?.optJSONObject(it)?.length()?.let { count -> count > 0 } == true }
+                                    if (keys.isNotEmpty()) {
+                                        Text("Continuar viendo", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                        keys.take(5).forEach { key ->
+                                            val item = data.optJSONObject("items")?.optJSONObject(key) ?: return@forEach
+                                            val count = eps?.optJSONObject(key)?.length() ?: 0
+                                            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+                                                .clickable { scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } } }
+                                                .padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null,
+                                                    Modifier.width(42.dp).height(62.dp), contentScale = ContentScale.Crop)
+                                                Spacer(Modifier.width(10.dp))
+                                                Column {
+                                                    Text(item.optString("title"), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                                    Text("$count episodios vistos", color = Muted, fontSize = 11.sp)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                "wl" -> {
+                                    val watchlist = data.optJSONArray("watchlist") ?: org.json.JSONArray()
+                                    if (watchlist.length() > 0) {
+                                        Text("Pendiente de ver", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                        for (i in 0 until minOf(watchlist.length(), 5)) {
+                                            val key = watchlist.optString(i)
+                                            val item = data.optJSONObject("items")?.optJSONObject(key) ?: continue
+                                            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+                                                .clickable { scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } } }
+                                                .padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null,
+                                                    Modifier.width(42.dp).height(62.dp), contentScale = ContentScale.Crop)
+                                                Spacer(Modifier.width(10.dp))
+                                                Column {
+                                                    Text(item.optString("title"), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                                    Text(if (key.startsWith("t")) "Serie" else "Película", color = Muted, fontSize = 11.sp)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                "rec" -> {
+                                    val recs = socialDashboard?.recommendations
+                                    if (recs != null && recs.length() > 0) {
+                                        Text("Para ti", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                        for (i in 0 until minOf(recs.length(), 5)) {
+                                            val rec = recs.optJSONObject(i) ?: continue
+                                            val item = rec.optJSONObject("item")
+                                            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(12.dp)) {
+                                                Text(item?.optString("title").orEmpty().ifBlank { "Título recomendado" }, fontWeight = FontWeight.SemiBold)
+                                                if (rec.optString("note").isNotBlank()) Text(rec.optString("note"), color = Muted, fontSize = 12.sp)
+                                            }
+                                        }
+                                    }
+                                }
+                                "trend" -> {
+                                    Text("Tendencias", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                    titles.take(6).forEach { media ->
+                                        Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+                                            .clickable { selectedMedia = media }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            AsyncImage(media.posterUrl, media.title, Modifier.width(42.dp).height(62.dp), contentScale = ContentScale.Crop)
+                                            Spacer(Modifier.width(10.dp))
+                                            Text(media.title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                        }
+                                    }
+                                }
+                                "movies", "series" -> {
+                                    val blockMovies = block.first == "movies"
+                                    val items = if (blockMovies) homeMovies else homeSeries
+                                    if (items.isNotEmpty()) {
+                                        Text(if (blockMovies) "Películas populares" else "Series que arrasan",
+                                            fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                        items.take(6).forEach { media ->
+                                            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+                                                .clickable { selectedMedia = media }.padding(10.dp),
+                                                verticalAlignment = Alignment.CenterVertically) {
+                                                AsyncImage(media.posterUrl, media.title, Modifier.width(42.dp).height(62.dp), contentScale = ContentScale.Crop)
+                                                Spacer(Modifier.width(10.dp))
+                                                Text(media.title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         Text("Tu biblioteca", fontWeight = FontWeight.Bold, fontSize = 20.sp)
                         counts.forEach { (label, count) ->
                             Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(16.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween) { Text(label); Text(count.toString()) }
-                        }
-                        OutlinedButton(onClick = { selected = "Estadísticas" }, modifier = Modifier.fillMaxWidth()) {
-                            Text("Ver estadísticas completas")
                         }
                         Text("Diario reciente", fontWeight = FontWeight.Bold, fontSize = 20.sp)
                         val diary = data.optJSONArray("diary") ?: org.json.JSONArray()
@@ -1406,6 +1561,51 @@ private fun NativeMainScreen(
             }
         },
         dismissButton = { TextButton(onClick = { showListDialog = false }) { Text("Cancelar") } }
+    )
+    if (showHomeDialog) AlertDialog(
+        onDismissRequest = { showHomeDialog = false },
+        title = { Text("Personalizar Inicio") },
+        text = {
+            Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Activa, oculta y ordena los módulos de tu pantalla principal.",
+                    color = Muted, fontSize = 12.sp)
+                homeBlocks.forEachIndexed { index, block ->
+                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Column {
+                            TextButton(onClick = {
+                                if (index > 0) homeBlocks = homeBlocks.toMutableList().apply {
+                                    val value = this[index - 1]; this[index - 1] = this[index]; this[index] = value
+                                }
+                            }, enabled = index > 0) { Text("↑") }
+                            TextButton(onClick = {
+                                if (index < homeBlocks.lastIndex) homeBlocks = homeBlocks.toMutableList().apply {
+                                    val value = this[index + 1]; this[index + 1] = this[index]; this[index] = value
+                                }
+                            }, enabled = index < homeBlocks.lastIndex) { Text("↓") }
+                        }
+                        Text(defaultHomeBlocks.first { it.first == block.first }.second,
+                            modifier = Modifier.weight(1f), fontSize = 13.sp)
+                        Switch(checked = block.second, onCheckedChange = { enabled ->
+                            homeBlocks = homeBlocks.toMutableList().also { it[index] = block.first to enabled }
+                        })
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onSetHomeBlocks(homeBlocks)
+                showHomeDialog = false
+            }) { Text("Guardar") }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = { homeBlocks = defaultHomeBlocks.map { it.first to true } }) { Text("Restablecer") }
+                TextButton(onClick = { showHomeDialog = false }) { Text("Cancelar") }
+            }
+        }
     )
     selectedActivityThread?.let { thread ->
         AlertDialog(
