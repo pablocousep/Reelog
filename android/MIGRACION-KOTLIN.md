@@ -44,7 +44,8 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] Calendario de cine: estrenos próximos y películas pendientes con fecha futura.
 - [x] Estadísticas nativas de biblioteca con películas, series, episodios, valoraciones, días activos y actividad mensual.
 - [x] Calendario visual por días con navegación mensual y detalle de visionados.
-- [ ] Completar perfiles públicos de amigos y visualización ampliada del perfil ajeno.
+- [x] Ficha pública nativa de amigos: avatar, nombre, usuario, contadores de biblioteca/episodios y diario reciente.
+- [ ] Ampliar controles de privacidad y presentación del perfil público.
 - [x] Importación voluntaria desde CSV/JSON genérico y ZIP con revisión previa; reconoce estructuras comunes de Letterboxd, IMDb, Trakt y exportaciones de seguimiento de series.\n- [x] Importador: ampliar alias CSV y reconocer filas sintéticas de episodios/estados de SeriesGuide, Moviebase y estados Simkl comunes.
 - [ ] Validar los formatos con exportaciones reales de Simkl, SeriesGuide y Moviebase.
 - [ ] Exportación avanzada de datos e imágenes (la copia JSON ya está disponible).
