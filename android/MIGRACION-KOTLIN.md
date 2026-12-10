@@ -40,7 +40,8 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] Listas normales y tier lists S/A/B/C/D con orden manual mediante controles nativos.
 - [x] Diario: edición y eliminación individual de registros antiguos.
 - [x] Biblioteca: filtros por estado, tipo de contenido, valoración mínima, texto y orden por título, valoración o fecha de visionado.
-- [ ] Biblioteca: exportar selecciones parciales y gestionar etiquetas personalizadas.
+- [x] Biblioteca: exportación parcial de títulos en JSON con sus datos asociados.
+- [ ] Biblioteca: gestionar etiquetas personalizadas.
 - [x] Series: progreso total y por temporada, protección de títulos de episodios con escudo anti-spoilers y siguiente episodio anunciado cuando TMDB lo proporciona.
 - [x] Calendario de series: próximos episodios de títulos seguidos, estrenados futuros y escudo de spoilers.
 - [x] Calendario de cine: estrenos próximos y películas pendientes con fecha futura.
@@ -50,8 +51,9 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [ ] Ampliar controles de privacidad y presentación del perfil público.
 - [x] Importación voluntaria desde CSV/JSON genérico y ZIP con revisión previa; reconoce estructuras comunes de Letterboxd, IMDb, Trakt y exportaciones de seguimiento de series.
 - [x] Importar varias filas de visionado mantiene cada entrada del diario y la reimportación del mismo evento no duplica el registro.
-- [x] Importador: ampliar alias CSV y reconocer filas sintéticas de episodios/estados de SeriesGuide, Moviebase y estados Simkl comunes.
-- [ ] Validar los formatos con exportaciones reales de Simkl, SeriesGuide y Moviebase.
+- [x] Importador JSON: reconocer exports separados de SeriesGuide (películas/series, temporadas, episodios y fechas epoch) y Simkl (arrays movies/shows/anime y estados básicos) con fixtures representativos.
+- [x] Importador CSV: alias de columnas y estados comunes de proveedores externos.
+- [ ] Validar los formatos con exportaciones reales de Simkl, SeriesGuide y Moviebase; los fixtures no sustituyen archivos originales de usuario.
 - [x] Exportación de una selección de títulos como copia JSON parcial, conservando el diario, episodios, valoraciones, favoritos y estados asociados. Las listas personalizadas solo se incluyen cuando todos sus títulos están en la selección.
 - [ ] Exportación avanzada de imágenes del diario y estadísticas.
 - [x] Tier Lists S/A/B/C/D con clasificación por título y reordenación manual accesible.

@@ -131,6 +131,89 @@ class ExternalImportParserTest {
         assertEquals("2024-02-01", row.date)
     }
 
+    @Test fun parsesSeriesGuideShowBackupWithWatchedEpisodesAndMillisDates() {
+        val json = """{
+          "shows": [{
+            "tmdb_id": 95396,
+            "title": "Severance",
+            "rating_user": 5,
+            "last_watched_ms": 1738368000000,
+            "seasons": [{
+              "season": 1,
+              "episodes": [
+                {"episode": 1, "watched": true, "last_watched_ms": 1738368000000},
+                {"episode": 2, "watched": false}
+              ]
+            }]
+          }]
+        }"""
+        val rows = ExternalImportParser.parse("seriesguide-shows-backup.json", json)
+        val show = rows.first { it.season == null }
+        val episode = rows.single { it.episode == 1 }
+        assertEquals("Severance", show.title)
+        assertEquals(95396, show.tmdbId)
+        assertEquals("tv", show.type)
+        assertEquals(5, show.rating)
+        assertTrue(!show.watched)
+        assertEquals("2025-02-01", episode.date)
+        assertEquals(1, episode.season)
+        assertEquals(1, episode.episode)
+        assertEquals(false, rows.any { it.episode == 2 })
+    }
+
+    @Test fun parsesSeriesGuideMovieBackupAndCollectionFlags() {
+        val json = """{
+          "movies": [{
+            "tmdb_id": 329865,
+            "title": "Arrival",
+            "watched": true,
+            "plays": 2,
+            "last_watched_ms": 1738368000000,
+            "in_watchlist": false,
+            "in_collection": true,
+            "rating_user": 4
+          }]
+        }"""
+        val row = ExternalImportParser.parse("seriesguide-movies-backup.json", json).single()
+        assertEquals("Arrival", row.title)
+        assertEquals("movie", row.type)
+        assertEquals(329865, row.tmdbId)
+        assertEquals(4, row.rating)
+        assertEquals("2025-02-01", row.date)
+        assertTrue(row.watched)
+    }
+
+    @Test fun parsesSimklBackupWithSeparateMoviesShowsAndAnimeArrays() {
+        val json = """{
+          "movies": [{"status":"completed","last_watched_at":"2024-06-05T12:00:00Z",
+            "user_rating":8,"movie":{"title":"Arrival","year":2016,"ids":{"tmdb":329865}}}],
+          "shows": [{"status":"watching","show":{"title":"Dark","year":2017,"ids":{"tmdb":70523}}}],
+          "anime": [{"status":"plantowatch","show":{"title":"Cowboy Bebop","year":1998,"ids":{"tmdb":30991}}}]
+        }"""
+        val rows = ExternalImportParser.parse("SimklBackup.json", json)
+        assertEquals(2, rows.size)
+        val movie = rows.single { it.title == "Arrival" }
+        val pending = rows.single { it.title == "Cowboy Bebop" }
+        assertEquals("movie", movie.type)
+        assertEquals(4, movie.rating)
+        assertTrue(movie.watched)
+        assertEquals("tv", pending.type)
+        assertTrue(pending.watchlist)
+        // Simkl's "watching" is a separate state: do not mislabel it as watched or pending-to-watch.
+        assertTrue(rows.none { it.title == "Dark" })
+    }
+
+    @Test fun preservesExplicitFavoritesFromCsvAndJsonImports() {
+        val csv = "Title,Type,Favorite\nArrival,Movie,true"
+        val csvRow = ExternalImportParser.parse("moviebase.csv", csv).single()
+        val json = """[{"title":"Dark","type":"show","favorite":true}]"""
+        val jsonRow = ExternalImportParser.parse("simkl-export.json", json).single()
+        assertTrue(csvRow.favorite)
+        assertTrue(jsonRow.favorite)
+        val roundTrip = ExternalImportParser.decode(ExternalImportParser.encode(listOf(jsonRow))).single()
+        assertTrue(roundTrip.favorite)
+    }
+
     @Test fun rejectsImpossibleIsoDatesFromImports() {
         val csv = "Date,Name,Year,Letterboxd URI\n2024-02-31,Arrival,2016,https://letterboxd.com/film/arrival/"
         val row = ExternalImportParser.parse("diary.csv", csv).single()

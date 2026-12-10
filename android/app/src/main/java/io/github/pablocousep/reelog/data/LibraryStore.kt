@@ -486,6 +486,7 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
 
     fun applyImported(media: MediaTitle, record: ExternalImportRecord) {
         if (record.watchlist && !record.watched) setMembership(media, "watchlist", true)
+        if (record.favorite) setMembership(media, "favorites", true)
         if (record.watched && record.season == null && record.episode == null) {
             val date = record.date ?: java.time.LocalDate.now().toString()
             saveLocal(DiaryImportMerger.addImportedEvent(local(), media.key, date, record.rating ?: 0))

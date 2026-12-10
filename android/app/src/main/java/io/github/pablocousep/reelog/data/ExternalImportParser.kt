@@ -18,7 +18,8 @@ data class ExternalImportRecord(
     val rating: Int? = null,
     val date: String? = null,
     val season: Int? = null,
-    val episode: Int? = null
+    val episode: Int? = null,
+    val favorite: Boolean = false
 )
 
 object ExternalImportParser {
@@ -77,6 +78,7 @@ object ExternalImportParser {
             r.date?.let { item.put("date", it) }
             r.season?.let { item.put("season", it) }
             r.episode?.let { item.put("episode", it) }
+            if (r.favorite) item.put("favorite", true)
             array.put(item)
         }
         return JSONObject().put("app", "reelog-external-import").put("records", array).toString()
@@ -90,7 +92,7 @@ object ExternalImportParser {
                 o.optString("type").takeIf { o.has("type") }, o.optInt("tmdbId").takeIf { o.has("tmdbId") },
                 o.optBoolean("watched"), o.optBoolean("watchlist"), o.optInt("rating").takeIf { o.has("rating") },
                 o.optString("date").takeIf { o.has("date") }, o.optInt("season").takeIf { o.has("season") },
-                o.optInt("episode").takeIf { o.has("episode") })
+                o.optInt("episode").takeIf { o.has("episode") }, o.optBoolean("favorite"))
         }
     }
     private fun JSONObjectOrArray(raw: String): Any =
@@ -141,6 +143,7 @@ object ExternalImportParser {
         val seasonIndex = col("season", "season_number", "episode_season_number", "season number")
         val episodeIndex = col("episode", "episode_number", "episode number")
         val statusIndex = col("status", "list", "list_name", "watch_status", "state", "watched", "completed", "is_watched", "viewed")
+        val favoriteIndex = col("favorite", "is_favorite", "favourite", "is_favourite", "fav")
         val letterboxd = headers.contains("letterboxd uri")
         val imdb = headers.contains("const") && (headers.contains("title type") || headers.contains("your rating"))
         if (titleIndex < 0 && tmdbIndex < 0) return emptyList()
@@ -168,75 +171,188 @@ object ExternalImportParser {
             val date = normalizeDate(get(values, dateIndex))
             val season = get(values, seasonIndex).toIntOrNull()
             val episode = get(values, episodeIndex).toIntOrNull()
+            val favorite = get(values, favoriteIndex).lowercase(Locale.ROOT) in
+                setOf("true", "1", "yes", "y", "favorite", "favourite", "si", "sí")
             ExternalImportRecord(title, get(values, yearIndex).take(4).toIntOrNull(), type, tmdb,
                 watched = !isWatchlist && !explicitlyUnwatched && (explicitlyWatched || (season != null && episode != null) || letterboxd || imdb || status.contains("watched") || status.contains("completed") || date != null || rating != null),
-                watchlist = isWatchlist, rating = rating, date = date, season = season, episode = episode)
+                watchlist = isWatchlist, rating = rating, date = date, season = season, episode = episode,
+                favorite = favorite)
         }
     }
 
     private fun parseJson(fileName: String, value: Any): List<ExternalImportRecord> {
         val root = value as? JSONObject
-        val array = when (value) {
-            is JSONArray -> value
-            is JSONObject -> root?.optJSONArray("items") ?: root?.optJSONArray("movies")
-                ?: root?.optJSONArray("shows") ?: root?.optJSONArray("watchlist")
-                ?: root?.optJSONArray("history") ?: root?.optJSONArray("ratings")
-                ?: root?.optJSONArray("movies_watched") ?: root?.optJSONArray("shows_watched")
-                ?: root?.optJSONArray("tv_shows") ?: root?.optJSONArray("completed")
-                ?: root?.optJSONArray("plantowatch") ?: root?.optJSONArray("movie")
-            else -> null
-        } ?: error("El JSON no contiene una lista de películas o series compatible.")
-        val result = mutableListOf<ExternalImportRecord>()
-        for (i in 0 until array.length()) {
-            val entry = array.optJSONObject(i) ?: continue
-            val obj = entry.optJSONObject("movie") ?: entry.optJSONObject("show") ?: entry
-            val ids = obj.optJSONObject("ids") ?: JSONObject()
-            val title = obj.optString("title").ifBlank { obj.optString("name") }
-            val tmdb = ids.optInt("tmdb", obj.optInt("tmdb_id", obj.optInt("tmdbId", 0))).takeIf { it > 0 }
-            val type = if (entry.has("show") || entry.has("seasons") || entry.optString("type") == "show") "tv" else
-                if (entry.optString("type") == "movie" || fileName.contains("movie")) "movie" else null
-            val date = normalizeDate(entry.optString("last_watched_at").ifBlank {
-                entry.optString("watched_at").ifBlank {
-                    entry.optString("watchedAt").ifBlank { entry.optString("last_watched_date") }
+        val sources: List<Pair<String, JSONArray>> = when (value) {
+            is JSONArray -> listOf(fileName to value)
+            is JSONObject -> {
+                // Simkl's ZIP backup can place movies, shows and anime in separate
+                // top-level arrays. SeriesGuide exports shows and movies separately.
+                val categories = listOf("movies", "shows", "anime", "tv", "series").mapNotNull { key ->
+                    root?.optJSONArray(key)?.let { key to it }
                 }
-            })
-            val status = entry.optString("status").lowercase(Locale.ROOT)
-            val statusWatched = status in setOf("completed", "complete", "watched", "finished", "seen", "done")
-            val statusWatchlist = status in setOf("plantowatch", "plan_to_watch", "watchlist", "watching", "hold", "dropped")
-            val ratingValue = entry.optDouble("rating", entry.optDouble("user_rating", 0.0))
-            val rating = ratingValue.takeIf { it > 0 }?.let { kotlin.math.round(if (it > 5) it / 2 else it).toInt().coerceIn(1, 5) }
-            if (title.isNotBlank() || tmdb != null) {
-                val watchlist = statusWatchlist || fileName.contains("watchlist") || entry.optBoolean("in_watchlist") ||
-                    (!entry.optBoolean("watched") && entry.optInt("plays") == 0 && fileName.contains("watchlist"))
-                result.add(ExternalImportRecord(title.ifBlank { "TMDB $tmdb" },
-                    obj.optString("year").take(4).toIntOrNull() ?: obj.optString("release_date").take(4).toIntOrNull(),
-                    type, tmdb, watched = !watchlist && entry.optJSONObject("episode") == null &&
-                        (entry.optBoolean("watched") || statusWatched || entry.optInt("plays") > 0 || date != null || rating != null),
-                    watchlist = watchlist, rating = rating, date = date))
+                if (categories.isNotEmpty()) categories else {
+                    val key = listOf(
+                        "items", "watchlist", "history", "ratings", "movies_watched",
+                        "shows_watched", "tv_shows", "completed", "plantowatch", "movie"
+                    ).firstOrNull { root?.optJSONArray(it) != null }
+                    val array = key?.let { root?.optJSONArray(it) }
+                    if (key != null && array != null) listOf(key to array)
+                    else if (root?.has("title") == true || root?.has("name") == true ||
+                        root?.has("movie") == true || root?.has("show") == true) {
+                        listOf(fileName to JSONArray().put(root))
+                    } else emptyList()
+                }
             }
-            val episodeObject = entry.optJSONObject("episode")
-            if (episodeObject != null && entry.optJSONObject("show") != null) {
-                val season = episodeObject.optInt("season")
-                val number = episodeObject.optInt("number")
-                if (season > 0 && number > 0) result.add(ExternalImportRecord(title, type = "tv", tmdbId = tmdb,
-                    watched = true, date = date, season = season, episode = number))
+            else -> emptyList()
+        }
+        require(sources.isNotEmpty()) { "El JSON no contiene una lista de películas o series compatible." }
+
+        val result = mutableListOf<ExternalImportRecord>()
+        for ((sourceName, array) in sources) {
+            val source = sourceName.lowercase(Locale.ROOT)
+            val categoryType = when {
+                source.contains("movie") -> "movie"
+                source.contains("show") || source.contains("series") || source.contains("anime") ||
+                    source == "tv" || source.contains("tv_") -> "tv"
+                else -> null
             }
-            val seasons = entry.optJSONArray("seasons")
-            if (seasons != null) for (si in 0 until seasons.length()) {
-                val seasonObj = seasons.optJSONObject(si) ?: continue
-                val season = seasonObj.optInt("number", seasonObj.optInt("season"))
-                val episodes = seasonObj.optJSONArray("episodes") ?: continue
-                for (ei in 0 until episodes.length()) {
-                    val ep = episodes.optJSONObject(ei) ?: continue
-                    if (ep.has("watched") && !ep.optBoolean("watched")) continue
-                    val number = ep.optInt("number", ep.optInt("episode"))
-                    if (season > 0 && number > 0) result.add(ExternalImportRecord(title, type = "tv", tmdbId = tmdb,
-                        watched = true, date = normalizeDate(ep.optString("last_watched_at").ifBlank { ep.optString("watched_at") }),
-                        season = season, episode = number))
+            for (i in 0 until array.length()) {
+                val entry = array.optJSONObject(i) ?: continue
+                val nestedMovie = entry.optJSONObject("movie")
+                val nestedShow = entry.optJSONObject("show")
+                val obj = nestedMovie ?: nestedShow ?: entry
+                val ids = obj.optJSONObject("ids") ?: JSONObject()
+                val title = obj.optString("title").ifBlank { obj.optString("name") }
+                val tmdb = ids.optInt("tmdb",
+                    obj.optInt("tmdb_id", obj.optInt("tmdbId", entry.optInt("tmdb_id", 0))))
+                    .takeIf { it > 0 }
+
+                val seasonRows = entry.optJSONArray("seasons") ?: obj.optJSONArray("seasons")
+                val rawType = entry.optString("type").ifBlank { obj.optString("type") }.lowercase(Locale.ROOT)
+                val type = when {
+                    nestedShow != null || rawType in setOf("show", "tv", "series", "anime") ||
+                        seasonRows != null || categoryType == "tv" -> "tv"
+                    nestedMovie != null || rawType == "movie" || categoryType == "movie" -> "movie"
+                    else -> null
+                }
+
+                val status = entry.optString("status").ifBlank { obj.optString("status") }
+                    .lowercase(Locale.ROOT).replace(' ', '_').replace('-', '_')
+                val statusWatched = status in setOf(
+                    "completed", "complete", "watched", "finished", "seen", "done"
+                )
+                // "watching", "hold" and "dropped" are distinct Simkl states,
+                // not entries waiting to be watched.
+                val statusWatchlist = status in setOf(
+                    "plantowatch", "plan_to_watch", "watchlist", "pending", "planned"
+                )
+                val rawDate = entry.optString("last_watched_at").ifBlank {
+                    entry.optString("watched_at").ifBlank {
+                        entry.optString("watchedAt").ifBlank {
+                            entry.optString("last_watched_date").ifBlank { obj.optString("last_watched_at") }
+                        }
+                    }
+                }
+                val date = normalizeDate(rawDate)
+                    ?: epochMillisDate(entry.optLong("last_watched_ms", obj.optLong("last_watched_ms", 0L)))
+                val ratingValue = when {
+                    entry.has("rating") -> entry.optDouble("rating")
+                    entry.has("user_rating") -> entry.optDouble("user_rating")
+                    entry.has("rating_user") -> entry.optDouble("rating_user")
+                    obj.has("rating") -> obj.optDouble("rating")
+                    obj.has("user_rating") -> obj.optDouble("user_rating")
+                    obj.has("rating_user") -> obj.optDouble("rating_user")
+                    else -> 0.0
+                }
+                val rating = ratingValue.takeIf { it > 0 }?.let {
+                    kotlin.math.round(if (it > 5) it / 2.0 else it).toInt().coerceIn(1, 5)
+                }
+                val favorite = entry.optBoolean("favorite",
+                    entry.optBoolean("is_favorite", obj.optBoolean("favorite", obj.optBoolean("is_favorite", false))))
+                val inWatchlist = entry.optBoolean("in_watchlist",
+                    obj.optBoolean("in_watchlist", obj.optBoolean("watchlist", false)))
+                val watchlist = statusWatchlist || inWatchlist || source.contains("watchlist")
+
+                val plays = entry.optInt("plays", obj.optInt("plays", 0))
+                val explicitWatched = entry.optBoolean("watched", obj.optBoolean("watched", false))
+                val hasEpisodeRows = seasonRows != null
+                val watched = !watchlist && entry.optJSONObject("episode") == null &&
+                    (explicitWatched || statusWatched || plays > 0 || (!hasEpisodeRows && date != null))
+                val releaseDate = obj.optString("release_date").ifBlank { obj.optString("date") }
+                val releasedMillis = obj.optLong("released_utc_ms", 0L)
+                val year = obj.optString("year").take(4).toIntOrNull()
+                    ?: releaseDate.take(4).toIntOrNull()
+                    ?: epochMillisDate(releasedMillis)?.take(4)?.toIntOrNull()
+
+                if (title.isNotBlank() || tmdb != null) {
+                    // A SeriesGuide show with per-episode data must not be marked
+                    // fully watched just because it has a rating or last-updated date.
+                    val hasLibraryData = watched || watchlist || favorite || rating != null ||
+                        hasEpisodeRows || date != null || inWatchlist
+                    if (hasLibraryData) {
+                        result.add(ExternalImportRecord(
+                            title = title.ifBlank { "TMDB $tmdb" },
+                            year = year,
+                            type = type,
+                            tmdbId = tmdb,
+                            watched = watched,
+                            watchlist = watchlist,
+                            rating = rating,
+                            date = date,
+                            favorite = favorite
+                        ))
+                    }
+                }
+
+                val episodeObject = entry.optJSONObject("episode")
+                if (episodeObject != null && nestedShow != null) {
+                    val season = episodeObject.optInt("season")
+                    val number = episodeObject.optInt("number")
+                    val episodeDate = normalizeDate(episodeObject.optString("last_watched_at")
+                        .ifBlank { episodeObject.optString("watched_at") }) ?: date
+                    if (season > 0 && number > 0) result.add(ExternalImportRecord(
+                        title = title, type = "tv", tmdbId = tmdb, watched = true,
+                        date = episodeDate, season = season, episode = number
+                    ))
+                }
+
+                if (seasonRows != null) {
+                    for (seasonIndex in 0 until seasonRows.length()) {
+                        val seasonObj = seasonRows.optJSONObject(seasonIndex) ?: continue
+                        val season = seasonObj.optInt("season",
+                            seasonObj.optInt("number", seasonObj.optInt("season_number", 0)))
+                        val episodes = seasonObj.optJSONArray("episodes") ?: continue
+                        for (episodeIndex in 0 until episodes.length()) {
+                            val episodeObj = episodes.optJSONObject(episodeIndex) ?: continue
+                            val number = episodeObj.optInt("episode",
+                                episodeObj.optInt("number", episodeObj.optInt("episode_number", 0)))
+                            val episodeDate = normalizeDate(episodeObj.optString("last_watched_at")
+                                .ifBlank { episodeObj.optString("watched_at") })
+                                ?: epochMillisDate(episodeObj.optLong("last_watched_ms", 0L))
+                            val episodeWatched = if (episodeObj.has("watched")) {
+                                episodeObj.optBoolean("watched")
+                            } else {
+                                episodeDate != null
+                            }
+                            if (season > 0 && number > 0 && episodeWatched) {
+                                result.add(ExternalImportRecord(
+                                    title = title, type = "tv", tmdbId = tmdb, watched = true,
+                                    date = episodeDate, season = season, episode = number
+                                ))
+                            }
+                        }
+                    }
                 }
             }
         }
         return result
+    }
+
+    private fun epochMillisDate(value: Long): String? {
+        if (value <= 0L) return null
+        return runCatching {
+            java.time.Instant.ofEpochMilli(value).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString()
+        }.getOrNull()
     }
 
     private fun normalizeDate(raw: String): String? {
