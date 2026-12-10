@@ -86,6 +86,14 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
             .putBoolean(scoped("dirty"), true).apply()
     }
 
+    /** Cache TMDB runtime/genre metadata for already tracked titles used by statistics. */
+    @Synchronized
+    fun rememberMetadata(mediaKey: String, details: JSONObject) {
+        val data = local()
+        val enriched = LibraryMetadataEnricher.enrich(data, mediaKey, details) ?: return
+        saveLocal(enriched)
+    }
+
     /** Device-local playback timer, scoped per authenticated user and not synced to cloud. */
     fun activeCheckIn(): JSONObject? = synchronized(localLock) {
         val raw = prefs.getString(scoped("active_checkin"), null) ?: return@synchronized null

@@ -655,7 +655,11 @@ private fun ReelogRoot(
                     finally { busy = false }
                 }
             },
-            onExportBackup = { library.exportBackup() }
+            onExportBackup = { library.exportBackup() },
+            onRememberMetadata = { key, details ->
+                library.rememberMetadata(key, details)
+                data = library.local()
+            }
         )
     }
 }
@@ -2377,7 +2381,8 @@ private fun NativeMainScreen(
     onAddToList: (String, MediaTitle) -> Unit,
     onDeleteList: (String) -> Unit,
     onImportBackup: (String, String) -> Unit,
-    onExportBackup: () -> String
+    onExportBackup: () -> String,
+    onRememberMetadata: (String, org.json.JSONObject) -> Unit
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -2828,7 +2833,9 @@ private fun NativeMainScreen(
         if (current != null) {
             detailsBusy = true
             try {
-                mediaDetails = catalog.details(current)
+                val details = catalog.details(current)
+                mediaDetails = details
+                onRememberMetadata(current.key, details)
                 if (socialDashboard == null) socialDashboard = social.load()
             } catch (_: Exception) { mediaDetails = null }
             finally { detailsBusy = false }
