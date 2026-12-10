@@ -190,5 +190,20 @@ class SupabaseClient(context: Context) {
             else JSONObject(raw)
     }
 
-    fun signOut() { prefs.edit().clear().apply() }
+    /** Revoke the refresh session remotely when possible, but always clear local credentials.
+     * Sign-out must still complete when the device is offline or Supabase is unavailable.
+     */
+    suspend fun signOut() = withContext(Dispatchers.IO) {
+        val current = session()
+        try {
+            if (current != null && current.accessToken.isNotBlank()) {
+                requestBlocking("/auth/v1/logout", "POST", authenticated = true,
+                    bearerToken = current.accessToken)
+            }
+        } catch (_: Exception) {
+            // Local sign-out is authoritative on this device; remote revocation is best effort.
+        } finally {
+            prefs.edit().clear().apply()
+        }
+    }
 }
