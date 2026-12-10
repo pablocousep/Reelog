@@ -276,6 +276,11 @@ private fun ReelogRoot(
                 data = library.local()
                 scope.launch { try { data = library.sync() } catch (_: Exception) { message = "Progreso guardado localmente." } }
             },
+            onSetEpisodeVote = { key, season, episode, rating, mvp ->
+                library.setEpisodeVote(key, season, episode, rating, mvp)
+                data = library.local()
+                scope.launch { try { data = library.sync() } catch (_: Exception) { message = "Valoración guardada localmente." } }
+            },
             onCreateList = { name ->
                 try {
                     library.createList(name)
@@ -462,6 +467,7 @@ private fun NativeMainScreen(
     onDiaryDate: (String, String) -> Unit,
     onAddDiaryEntry: (String, String, String) -> Unit,
     onEpisode: (String, Int, Int, Boolean) -> Unit,
+    onSetEpisodeVote: (String, Int, Int, Int, String) -> Unit,
     onCreateList: (String) -> Unit,
     onCreateTierList: (String) -> Unit,
     onSetTier: (String, String, String) -> Unit,
@@ -589,6 +595,11 @@ private fun NativeMainScreen(
     var homeMovies by remember { mutableStateOf<List<MediaTitle>>(emptyList()) }
     var homeSeries by remember { mutableStateOf<List<MediaTitle>>(emptyList()) }
     var selectedMedia by remember { mutableStateOf<MediaTitle?>(null) }
+    var episodePoll by remember { mutableStateOf<Triple<String, Int, Int>?>(null) }
+    var episodePollTitle by remember { mutableStateOf("") }
+    var episodePollCast by remember { mutableStateOf<List<String>>(emptyList()) }
+    var episodePollRating by remember { mutableIntStateOf(0) }
+    var episodePollMvp by remember { mutableStateOf("") }
     var selectedSeason by remember { mutableIntStateOf(1) }
     var diaryDate by remember(selectedMedia?.key) {
         mutableStateOf((data.optJSONArray("diary") ?: org.json.JSONArray()).let { entries ->
@@ -1616,11 +1627,11 @@ private fun NativeMainScreen(
                         horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(Modifier.weight(1f)) {
                             Text("Valorar episodios", fontWeight = FontWeight.SemiBold)
-                            Text("Activa la preferencia sincronizada; la encuesta nativa por episodio aún está pendiente.",
+                            Text("Pregunta por una reacción y el personaje MVP al marcar un episodio como visto.",
                                 color = Muted, fontSize = 12.sp)
                         }
                         Switch(
-                            checked = data.optJSONObject("prefs")?.optBoolean("epPoll", false) == true,
+                            checked = data.optJSONObject("prefs")?.optBoolean("epPoll", true) == true,
                             onCheckedChange = { onSetPreference("epPoll", it) }
                         )
                     }
@@ -1734,6 +1745,45 @@ private fun NativeMainScreen(
         },
         dismissButton = { TextButton(onClick = { showListDialog = false }) { Text("Cancelar") } }
     )
+    episodePoll?.let { target ->
+        AlertDialog(
+            onDismissRequest = { episodePoll = null },
+            title = { Text("¿Qué tal el episodio?") },
+            text = {
+                Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("${episodePollTitle} · T${target.second} · E${target.third}", color = Muted, fontSize = 12.sp)
+                    val reactions = listOf("😴" to "Flojo", "😐" to "Normal", "🙂" to "Bien", "😮" to "Muy bueno", "🤯" to "Brutal")
+                    reactions.forEachIndexed { index, reaction ->
+                        FilterChip(
+                            selected = episodePollRating == index + 1,
+                            onClick = { episodePollRating = if (episodePollRating == index + 1) 0 else index + 1 },
+                            label = { Text("${reaction.first}  ${reaction.second}") },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    if (episodePollCast.isNotEmpty()) {
+                        Text("MVP del episodio", fontWeight = FontWeight.SemiBold)
+                        episodePollCast.forEach { candidate ->
+                            FilterChip(
+                                selected = episodePollMvp == candidate,
+                                onClick = { episodePollMvp = if (episodePollMvp == candidate) "" else candidate },
+                                label = { Text(candidate) },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onSetEpisodeVote(target.first, target.second, target.third, episodePollRating, episodePollMvp)
+                    episodePoll = null
+                }) { Text("Guardar") }
+            },
+            dismissButton = { TextButton(onClick = { episodePoll = null }) { Text("Ahora no") } }
+        )
+    }
     if (showHomeDialog) AlertDialog(
         onDismissRequest = { showHomeDialog = false },
         title = { Text("Personalizar Inicio") },
@@ -1957,13 +2007,36 @@ private fun NativeMainScreen(
                             val episodeKey = "${selectedSeason}x${number}"
                             val watched = data.optJSONObject("eps")?.optJSONObject(media.key)?.has(episodeKey) == true
                             val shield = data.optJSONObject("prefs")?.optBoolean("spoil", false) == true
+                            val existingVote = data.optJSONObject("epv")?.optJSONObject(media.key)?.optJSONObject(episodeKey)
+                            val episodeVote = existingVote?.optInt("r") ?: 0
+                            val episodeMvp = existingVote?.optString("mvp").orEmpty()
                             val episodeName = if (shield && !watched) "Episodio oculto"
                                 else episode.optString("name", "Episodio $number")
                             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(checked = watched, onCheckedChange = { onEpisode(media.key, selectedSeason, number, it) })
-                                Text("E$number · $episodeName", fontSize = 12.sp, modifier = Modifier.weight(1f)
-                                    .clickable { onEpisode(media.key, selectedSeason, number, !watched) })
+                                val toggleEpisode: (Boolean) -> Unit = { next ->
+                                    onEpisode(media.key, selectedSeason, number, next)
+                                    if (next && data.optJSONObject("prefs")?.optBoolean("epPoll", true) == true) {
+                                        episodePoll = Triple(media.key, selectedSeason, number)
+                                        episodePollTitle = media.title
+                                        episodePollRating = episodeVote
+                                        episodePollMvp = episodeMvp
+                                        val castRows = mediaDetails?.optJSONObject("credits")?.optJSONArray("cast")
+                                        episodePollCast = if (castRows == null) emptyList() else
+                                            (0 until minOf(castRows.length(), 12)).mapNotNull { castRows.optJSONObject(it) }
+                                                .map { it.optString("character").ifBlank { it.optString("name") } }
+                                                .filter { it.isNotBlank() }.distinct()
+                                    }
+                                }
+                                Checkbox(checked = watched, onCheckedChange = toggleEpisode)
+                                Column(Modifier.weight(1f)) {
+                                    Text("E$number · $episodeName", fontSize = 12.sp,
+                                        modifier = Modifier.clickable { toggleEpisode(!watched) })
+                                    if (episodeVote > 0 || episodeMvp.isNotBlank()) {
+                                        Text((if (episodeVote > 0) listOf("😴", "😐", "🙂", "😮", "🤯")[episodeVote - 1] + " " else "") +
+                                            episodeMvp, color = Muted, fontSize = 10.sp, maxLines = 1)
+                                    }
+                                }
                             }
                         }
                         }

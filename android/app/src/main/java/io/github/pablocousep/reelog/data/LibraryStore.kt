@@ -235,6 +235,22 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         saveLocal(data)
     }
     @Synchronized
+    fun setEpisodeVote(mediaKey: String, season: Int, episode: Int, rating: Int, mvp: String) {
+        require(mediaKey.matches(Regex("[mt]\\d+")) && season > 0 && episode > 0) { "Episodio no válido." }
+        require(rating in 0..5) { "La reacción debe estar entre 0 y 5." }
+        val cleanMvp = mvp.trim().take(100)
+        val data = local()
+        val all = data.optJSONObject("epv") ?: JSONObject()
+        val mediaVotes = all.optJSONObject(mediaKey) ?: JSONObject()
+        val key = "${season}x$episode"
+        if (rating == 0 && cleanMvp.isBlank()) mediaVotes.remove(key)
+        else mediaVotes.put(key, JSONObject().put("r", rating).put("mvp", cleanMvp))
+        if (mediaVotes.length() == 0) all.remove(mediaKey) else all.put(mediaKey, mediaVotes)
+        data.put("epv", all)
+        saveLocal(data)
+    }
+
+    @Synchronized
     fun setEpisodeWatched(mediaKey: String, season: Int, episode: Int, watched: Boolean) {
         require(mediaKey.matches(Regex("[mt]\\d+")) && season > 0 && episode > 0)
         val data = local()
