@@ -137,12 +137,14 @@ object ExternalImportParser {
         val titleIndex = col("name", "title", "original title", "show", "series", "movie", "series_name", "tv_show_name", "show_name", "movie_title", "title name", "show title", "series title", "movie name", "media title")
         val yearIndex = col("year", "release year", "first_air_year")
         val ratingIndex = col("rating", "your rating", "my rating", "user_rating", "score")
-        val dateIndex = col("watched date", "date watched", "watched_at", "last_watched_at", "date rated", "date")
+        val dateIndex = col("watched date", "watcheddate", "date watched", "watched_at", "last_watched_at", "last watched date", "date rated", "date")
         val typeIndex = col("title type", "type", "media_type", "kind")
         val tmdbIndex = col("tmdb id", "tmdb", "tmdb_id", "tmdbid")
         val seasonIndex = col("season", "season_number", "episode_season_number", "season number")
         val episodeIndex = col("episode", "episode_number", "episode number")
-        val statusIndex = col("status", "list", "list_name", "watch_status", "state", "watched", "completed", "is_watched", "viewed")
+        val lastEpisodeIndex = col("last ep watched", "last_ep_watched", "last episode watched")
+        val statusIndex = col("status", "list", "list_name", "watch_status", "watchlist status", "state", "watched", "completed", "is_watched", "viewed")
+        val watchlistIndex = col("watchlist", "in_watchlist")
         val favoriteIndex = col("favorite", "is_favorite", "favourite", "is_favourite", "fav")
         val letterboxd = headers.contains("letterboxd uri")
         val imdb = headers.contains("const") && (headers.contains("title type") || headers.contains("your rating"))
@@ -153,28 +155,38 @@ object ExternalImportParser {
             if (title.isBlank() && tmdb == null) return@mapNotNull null
             val ratingRaw = get(values, ratingIndex).toDoubleOrNull()
             val rating = ratingRaw?.takeIf { it > 0 }?.let { kotlin.math.round(if (it > 5) it / 2.0 else it).toInt().coerceIn(1, 5) }
-            val status = get(values, statusIndex).lowercase(Locale.ROOT)
+            val status = get(values, statusIndex).ifBlank { get(values, watchlistIndex) }
+                .lowercase(Locale.ROOT).replace(' ', '_').replace('-', '_')
+            val watchlistFlag = get(values, watchlistIndex).lowercase(Locale.ROOT) in
+                setOf("true", "1", "yes", "y")
             val explicitlyWatched = status in setOf("true", "1", "yes", "y", "watched", "completed", "complete", "finished", "viewed", "done", "visto", "vista", "si", "sí")
-            val explicitlyUnwatched = status in setOf("false", "0", "no", "n", "unwatched", "pending", "planned", "plantowatch", "plan to watch", "watchlist", "por ver")
-            val explicitlyWatchlist = status in setOf("pending", "planned", "plantowatch", "plan to watch", "watchlist", "por ver")
+            val explicitlyUnwatched = status in setOf("false", "0", "no", "n", "unwatched", "pending", "planned", "plantowatch", "plan_to_watch", "watchlist", "por ver")
+            val explicitlyWatchlist = status in setOf("pending", "planned", "plantowatch", "plan_to_watch", "watchlist", "por ver")
             val fileWatchlist = fileName.contains("watchlist") || fileName.contains("watch_list")
-            val isWatchlist = explicitlyWatchlist || (letterboxd && fileWatchlist) || (imdb && fileWatchlist && rating == null) ||
+            val isWatchlist = explicitlyWatchlist || watchlistFlag || (letterboxd && fileWatchlist) || (imdb && fileWatchlist && rating == null) ||
                 (!letterboxd && !imdb && fileWatchlist && rating == null) ||
                 status.contains("watchlist") || status.contains("pending") || status.contains("plan to watch") || status.contains("pendiente")
             val typeText = get(values, typeIndex).lowercase(Locale.ROOT)
             val type = when {
-                typeText.contains("series") || typeText.contains("tv") || typeText.contains("show") -> "tv"
+                typeText.contains("series") || typeText.contains("tv") || typeText.contains("show") || typeText.contains("anime") -> "tv"
                 typeText.contains("movie") || typeText.contains("film") -> "movie"
                 seasonIndex >= 0 || episodeIndex >= 0 || headers.any { it.startsWith("tv_show") || it == "series_name" } -> "tv"
                 else -> if (fileName.contains("series") || fileName.contains("show")) "tv" else "movie"
             }
-            val date = normalizeDate(get(values, dateIndex))
-            val season = get(values, seasonIndex).toIntOrNull()
-            val episode = get(values, episodeIndex).toIntOrNull()
+            val rawDate = get(values, dateIndex)
+            val date = if (fileName.contains("simkl")) normalizeMonthFirstDate(rawDate) ?: normalizeDate(rawDate)
+                else normalizeDate(rawDate)
+            val lastEpisode = Regex("(?i)^\\s*S?(\\d{1,2})\\s*[xEe]\\s*(\\d{1,3})\\s*$")
+                .find(get(values, lastEpisodeIndex))
+            val season = get(values, seasonIndex).toIntOrNull() ?: lastEpisode?.groupValues?.get(1)?.toIntOrNull()
+            val episode = get(values, episodeIndex).toIntOrNull() ?: lastEpisode?.groupValues?.get(2)?.toIntOrNull()
             val favorite = get(values, favoriteIndex).lowercase(Locale.ROOT) in
                 setOf("true", "1", "yes", "y", "favorite", "favourite", "si", "sí")
             ExternalImportRecord(title, get(values, yearIndex).take(4).toIntOrNull(), type, tmdb,
-                watched = !isWatchlist && !explicitlyUnwatched && (explicitlyWatched || (season != null && episode != null) || letterboxd || imdb || status.contains("watched") || status.contains("completed") || date != null || rating != null),
+                watched = !isWatchlist && !explicitlyUnwatched &&
+                    (explicitlyWatched || (season != null && episode != null) || letterboxd || imdb ||
+                        status.contains("watched") || status.contains("completed") ||
+                        (date != null && status !in setOf("watching", "hold", "on_hold", "dropped")) || rating != null),
                 watchlist = isWatchlist, rating = rating, date = date, season = season, episode = episode,
                 favorite = favorite)
         }
@@ -353,6 +365,15 @@ object ExternalImportParser {
         if (value <= 0L) return null
         return runCatching {
             java.time.Instant.ofEpochMilli(value).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString()
+        }.getOrNull()
+    }
+
+    /** Simkl CSV exports use month-first WatchedDate values, unlike the usual day-first locale format. */
+    private fun normalizeMonthFirstDate(raw: String): String? {
+        val value = raw.trim()
+        val match = Regex("^(\\d{1,2})[-/](\\d{1,2})[-/](\\d{4})").find(value) ?: return null
+        return runCatching {
+            LocalDate.of(match.groupValues[3].toInt(), match.groupValues[1].toInt(), match.groupValues[2].toInt()).toString()
         }.getOrNull()
     }
 

@@ -203,6 +203,30 @@ class ExternalImportParserTest {
         assertTrue(rows.none { it.title == "Dark" })
     }
 
+    @Test fun parsesSimklCsvWatchStatusLastEpisodeAndMonthFirstDate() {
+        val csv = "SIMKL_ID,Title,Type,Year,Watchlist,LastEpWatched,WatchedDate,Rating,Memo,TVDB,TMDB,IMDB\\n" +
+            "123,Dark,TV,2017,watching,S02E05,02-28-2024 15:58:41,8,,70523,70523,tt5753856"
+        val row = ExternalImportParser.parse("simkl-export.csv", csv).single()
+        assertEquals("Dark", row.title)
+        assertEquals("tv", row.type)
+        assertEquals(70523, row.tmdbId)
+        assertEquals(2, row.season)
+        assertEquals(5, row.episode)
+        assertEquals("2024-02-28", row.date)
+        assertEquals(4, row.rating)
+        assertTrue(row.watched)
+        assertTrue(!row.watchlist)
+    }
+
+    @Test fun parsesSimklPlanToWatchCsvWithoutMarkingItWatched() {
+        val csv = "SIMKL_ID,Title,Type,Year,Watchlist,LastEpWatched,WatchedDate,Rating,TMDB\\n" +
+            "1,Cowboy Bebop,anime,1998,plan to watch,,,,30991"
+        val row = ExternalImportParser.parse("simkl-export.csv", csv).single()
+        assertEquals("tv", row.type)
+        assertTrue(row.watchlist)
+        assertTrue(!row.watched)
+    }
+
     @Test fun preservesExplicitFavoritesFromCsvAndJsonImports() {
         val csv = "Title,Type,Favorite\nArrival,Movie,true"
         val csvRow = ExternalImportParser.parse("moviebase.csv", csv).single()

@@ -52,7 +52,7 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] Importación voluntaria desde CSV/JSON genérico y ZIP con revisión previa; reconoce estructuras comunes de Letterboxd, IMDb, Trakt y exportaciones de seguimiento de series.
 - [x] Importar varias filas de visionado mantiene cada entrada del diario y la reimportación del mismo evento no duplica el registro.
 - [x] Importador JSON: reconocer exports separados de SeriesGuide (películas/series, temporadas, episodios y fechas epoch) y Simkl (arrays movies/shows/anime y estados básicos) con fixtures representativos.
-- [x] Importador CSV: alias de columnas y estados comunes de proveedores externos.
+- [x] Importador CSV: alias de columnas, estados Simkl, `LastEpWatched` y `WatchedDate` mes-día-año.
 - [ ] Validar los formatos con exportaciones reales de Simkl, SeriesGuide y Moviebase; los fixtures no sustituyen archivos originales de usuario.
 - [x] Exportación de una selección de títulos como copia JSON parcial, conservando el diario, episodios, valoraciones, favoritos y estados asociados. Las listas personalizadas solo se incluyen cuando todos sus títulos están en la selección.
 - [ ] Exportación avanzada de imágenes del diario y estadísticas.
