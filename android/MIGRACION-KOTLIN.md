@@ -55,7 +55,8 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] Importador CSV: alias de columnas, favoritos, estados Simkl, `LastEpWatched` y `WatchedDate` mes-día-año.
 - [ ] Validar los formatos con exportaciones reales de Simkl, SeriesGuide y Moviebase; los fixtures no sustituyen archivos originales de usuario.
 - [x] Exportación de una selección de títulos como copia JSON parcial, conservando el diario, episodios, valoraciones, favoritos y estados asociados. Las listas personalizadas solo se incluyen cuando todos sus títulos están en la selección.
-- [ ] Exportación avanzada de imágenes del diario y estadísticas.
+- [x] Exportación de estadísticas como PNG con contadores, distribución de valoraciones y actividad mensual.
+- [x] Exportación del diario mensual como PNG con títulos, fechas, notas y valoraciones.
 - [x] Tier Lists S/A/B/C/D con clasificación por título y reordenación manual accesible.
 - [x] Exportación de tier lists a PNG en la galería (límite actual de 120 títulos por imagen).
 - [x] Reordenación táctil de listas con controles de accesibilidad por flechas.

@@ -320,12 +320,12 @@ private fun ReelogRoot(
             },
             onExportStatistics = { analytics ->
                 scope.launch {
+                    var bitmap: android.graphics.Bitmap? = null
                     try {
-                        val bitmap = withContext(Dispatchers.IO) { StatisticsExporter.render(analytics) }
+                        bitmap = withContext(Dispatchers.IO) { StatisticsExporter.render(analytics) }
                         val uri = withContext(Dispatchers.IO) {
-                            TierListExporter.saveToGallery(context, bitmap, "estadisticas")
+                            TierListExporter.saveToGallery(context, bitmap!!, "estadisticas")
                         }
-                        bitmap.recycle()
                         val share = Intent(Intent.ACTION_SEND).apply {
                             type = "image/png"
                             putExtra(Intent.EXTRA_STREAM, uri)
@@ -335,6 +335,30 @@ private fun ReelogRoot(
                         message = "Estadísticas guardadas en Imágenes/Reelog."
                     } catch (e: Exception) {
                         message = e.message ?: "No se pudieron exportar las estadísticas."
+                    } finally {
+                        bitmap?.recycle()
+                    }
+                }
+            },
+            onExportDiaryImage = { month ->
+                scope.launch {
+                    var bitmap: android.graphics.Bitmap? = null
+                    try {
+                        bitmap = withContext(Dispatchers.IO) { DiaryImageExporter.render(data, month) }
+                        val uri = withContext(Dispatchers.IO) {
+                            TierListExporter.saveToGallery(context, bitmap!!, "diario-$month")
+                        }
+                        val share = Intent(Intent.ACTION_SEND).apply {
+                            type = "image/png"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        context.startActivity(Intent.createChooser(share, "Compartir diario del mes"))
+                        message = "Diario guardado en Imágenes/Reelog."
+                    } catch (e: Exception) {
+                        message = e.message ?: "No se pudo exportar el diario."
+                    } finally {
+                        bitmap?.recycle()
                     }
                 }
             },
@@ -677,7 +701,8 @@ private fun NativeCalendarTab(
     calendarSeriesEvents: List<NativeCalendarEvent>,
     calendarMovieEvents: List<NativeCalendarEvent>,
     onOpenKey: (String) -> Unit,
-    onOpenMedia: (MediaTitle) -> Unit
+    onOpenMedia: (MediaTitle) -> Unit,
+    onExportMonthImage: (java.time.YearMonth) -> Unit
 ) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -698,6 +723,11 @@ private fun NativeCalendarTab(
         val allMonthEntries = (0 until diary.length()).mapNotNull { diary.optJSONObject(it) }
             .filter { it.optString("d").take(7) == calendarMonth.toString() }
         val activeDays = allMonthEntries.map { it.optString("d").take(10) }.filter { it.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) }.toSet()
+        if (allMonthEntries.isNotEmpty()) {
+            OutlinedButton(onClick = { onExportMonthImage(calendarMonth) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Exportar los visionados del mes como PNG")
+            }
+        }
         val firstOffset = calendarMonth.atDay(1).dayOfWeek.value - 1
         val totalCells = ((firstOffset + calendarMonth.lengthOfMonth() + 6) / 7) * 7
         val cells = (0 until totalCells).map { index ->
@@ -1737,6 +1767,7 @@ private fun NativeMainScreen(
     onRefresh: () -> Unit, onSignOut: () -> Unit,
     onDeleteAccount: () -> Unit,
     onExportStatistics: (LibraryAnalytics) -> Unit,
+    onExportDiaryImage: (java.time.YearMonth) -> Unit,
     onSaveActiveCheckIn: (org.json.JSONObject?) -> Unit,
     onLibraryAction: (MediaTitle, String, Boolean) -> Unit,
     onRate: (MediaTitle, Int) -> Unit,
@@ -2489,7 +2520,8 @@ if (selected == "Inicio") {
                     calendarSeriesEvents = calendarSeriesEvents,
                     calendarMovieEvents = calendarMovieEvents,
                     onOpenKey = { key -> scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } } },
-                    onOpenMedia = { selectedMedia = it }
+                    onOpenMedia = { selectedMedia = it },
+                    onExportMonthImage = onExportDiaryImage
                 )
 "Estadísticas" -> NativeStatisticsTab(
                     data = data,
