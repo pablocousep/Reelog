@@ -403,6 +403,8 @@ private fun NativeMainScreen(
     var showListDialog by remember { mutableStateOf(false) }
     var selectedListId by remember { mutableStateOf<String?>(null) }
     var libraryFilter by remember { mutableStateOf("Todo") }
+    var libraryQuery by remember { mutableStateOf("") }
+    var librarySort by remember { mutableStateOf("Añadidos") }
     var newListName by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
     var titles by remember { mutableStateOf<List<MediaTitle>>(emptyList()) }
@@ -671,6 +673,18 @@ private fun NativeMainScreen(
                         listOf("Todo", "Pendientes", "Vistas", "Favoritos").forEach { filter ->
                             FilterChip(selected = libraryFilter == filter, onClick = { libraryFilter = filter }, label = { Text(filter) })
                         }
+                    }                    OutlinedTextField(
+                        value = libraryQuery,
+                        onValueChange = { libraryQuery = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text("Buscar en tu biblioteca") },
+                        leadingIcon = { Text("⌕") }
+                    )
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("Añadidos", "Título", "Valoración").forEach { sort ->
+                            FilterChip(selected = librarySort == sort, onClick = { librarySort = sort }, label = { Text(sort) })
+                        }
                     }
                     val watchlist = data.optJSONArray("watchlist") ?: org.json.JSONArray()
                     val watched = data.optJSONArray("watched") ?: org.json.JSONArray()
@@ -679,14 +693,26 @@ private fun NativeMainScreen(
                     val favoriteKeys = (0 until favorites.length()).map { favorites.optString(it) }
                     val ratingKeys = data.optJSONObject("ratings")?.keys()?.asSequence()?.toList() ?: emptyList()
                     val keys = watchedKeys + (0 until watchlist.length()).map { watchlist.optString(it) } + favoriteKeys + ratingKeys
-                    keys.distinct().filter { key ->
-                        when (libraryFilter) {
+                    val filteredKeys = keys.distinct().filter { key ->
+                        val itemTitle = data.optJSONObject("items")?.optJSONObject(key)?.optString("title").orEmpty()
+                        val matchesFilter = when (libraryFilter) {
                             "Pendientes" -> key in (0 until watchlist.length()).map { watchlist.optString(it) }
                             "Vistas" -> key in watchedKeys
                             "Favoritos" -> key in favoriteKeys
                             else -> true
                         }
-                    }.forEach { key ->
+                        matchesFilter && itemTitle.contains(libraryQuery.trim(), ignoreCase = true)
+                    }
+                    val sortedKeys = when (librarySort) {
+                        "Título" -> filteredKeys.sortedBy { data.optJSONObject("items")?.optJSONObject(it)?.optString("title").orEmpty().lowercase() }
+                        "Valoración" -> filteredKeys.sortedByDescending { data.optJSONObject("ratings")?.optInt(it) ?: 0 }
+                        else -> filteredKeys
+                    }
+                    if (sortedKeys.isEmpty()) Text(
+                        if (libraryQuery.isBlank()) "No hay títulos en esta sección todavía." else "No hay resultados para «$libraryQuery».",
+                        color = Muted
+                    )
+                    sortedKeys.forEach { key ->
                         val item = data.optJSONObject("items")?.optJSONObject(key) ?: return@forEach
                         Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp))
                             .clickable { scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } } }
