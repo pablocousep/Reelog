@@ -2404,7 +2404,13 @@ private fun NativeMainScreen(
         if (!granted) catalogError = "Permite las notificaciones en Ajustes de Android para recibir novedades."
     }
     var notificationsEnabled by remember { mutableStateOf(Notifier.enabled(context)) }
-    LaunchedEffect(data.toString(), notificationsEnabled, preferredProviderIds) {
+    LaunchedEffect(session?.userId, data.toString(), notificationsEnabled, preferredProviderIds) {
+        // Clear account-scoped follow data as soon as the user signs out. An older
+        // composition must not repopulate the previous account's notification source.
+        if (session == null) {
+            Notifier.prefs(context).edit().remove("follow").apply()
+            return@LaunchedEffect
+        }
         // Keep the novelty source configured even when OS notifications are disabled:
         // the in-app Activity feed still uses the same TMDB change detector.
         val keys = LinkedHashSet<String>()

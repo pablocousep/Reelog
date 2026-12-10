@@ -18,6 +18,7 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
     private var revision: Long? = null
     private val syncMutex = Mutex()
     private val localLock = this
+    private val syncGeneration = mutableMapOf<String, Long>()
     private fun scoped(userId: String, key: String): String = "$userId:$key"
 
     private fun scoped(key: String): String =
@@ -101,6 +102,7 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
     /** Removes this authenticated user's cached library only after the remote account deletion succeeds. */
     fun clearCurrentAccountLocalData() = synchronized(localLock) {
         val uid = supabase.session()?.userId ?: error("No hay una cuenta activa.")
+        syncGeneration[uid] = (syncGeneration[uid] ?: 0L) + 1L
         val editor = prefs.edit()
         listOf("library", "dirty", "synced_library", "active_checkin").forEach { key ->
             editor.remove("$uid:$key")
@@ -119,9 +121,13 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
     suspend fun sync(): JSONObject = withContext(Dispatchers.IO) {
         syncMutex.withLock {
             val accountId = supabase.session()?.userId ?: error("Inicia sesión para continuar.")
+            val generationAtStart = synchronized(localLock) { syncGeneration[accountId] ?: 0L }
             adoptGuestLibrary(accountId)
             var lastConflict: Exception? = null
             for (attempt in 0 until LibrarySyncRetryPolicy.MAX_ATTEMPTS) {
+                check(synchronized(localLock) { (syncGeneration[accountId] ?: 0L) == generationAtStart }) {
+                    "La cuenta se ha eliminado durante la sincronización."
+                }
                 // Reload the cloud snapshot after every revision conflict. The original
                 // local snapshot and synced base remain intact, so the next three-way
                 // merge can incorporate edits made by the other device.
@@ -150,6 +156,9 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
                     }
                 }
                 synchronized(localLock) {
+                    check((syncGeneration[accountId] ?: 0L) == generationAtStart) {
+                        "La cuenta se ha eliminado durante la sincronización."
+                    }
                     val currentLocal = try {
                         JSONObject(prefs.getString(scoped(accountId, "library"), "{}") ?: "{}")
                     } catch (_: Exception) { JSONObject() }
