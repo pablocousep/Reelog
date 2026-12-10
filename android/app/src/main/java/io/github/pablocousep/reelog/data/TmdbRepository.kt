@@ -91,7 +91,7 @@ class TmdbRepository {
             val body = (if (status in 200..299) connection.inputStream else connection.errorStream)
                 ?.bufferedReader()?.use { it.readText() }.orEmpty()
             if (status !in 200..299) error("TMDB no disponible ($status). Comprueba la conexión.")
-            JSONObject(body)
+            return JSONObject(body)
         } finally {
             connection.disconnect()
         }
