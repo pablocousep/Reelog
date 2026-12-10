@@ -42,6 +42,7 @@ class SeriesNextEpisodeTest {
     @Test
     fun ignoresInvalidRowsAndReturnsNullWhenEverythingIsWatched() {
         val seasons = JSONArray()
+            .put(JSONObject().put("season_number", 0).put("episode_count", 5))
             .put(JSONObject().put("episode_count", 5))
             .put(JSONObject().put("season_number", 1).put("episode_count", 1))
         val progress = JSONObject().put("1x1", "2026-01-01")
