@@ -33,6 +33,7 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] Interacciones en actividad de amigos: me gusta, comentarios y respuestas.
 - [x] Repositorio social con operaciones de aceptar/eliminar amistades, bloquear, denunciar y enviar recomendaciones.
 - [x] Workflow de CI aislado para compilar la rama sin publicar ni sobrescribir releases.
+- [x] CI compila también el APK GitHub Release y el AAB Play Release (sin publicar), además de las variantes debug y pruebas unitarias.
 - [x] El flujo inicial no pregunta por la aplicación anterior ni fuerza importación.
 - [x] Al cerrar sesión o eliminar la cuenta se cancelan las notificaciones programadas y se limpian sus seguimientos, instantáneas y datos del widget para evitar mostrar información de otra cuenta.
 
@@ -75,4 +76,4 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 La app usa la clave publishable de Supabase (no la clave `service_role`). El acceso a filas debe seguir protegido por RLS. La migración no ejecuta borrados ni cambios de esquema.
 
 ## Estado de lanzamiento
-La rama `migration/kotlin-compose` ya arranca directamente en Compose y no contiene código Java ni WebView. Las dos ejecuciones de CI del commit `df7cc02` finalizaron correctamente: compilación de las variantes Android nativas y pruebas unitarias. Se ha añadido además una comprobación al workflow para impedir que vuelvan a introducirse fuentes Java bajo `android/app/src`. La rama no se considera lista para distribución hasta validar la aplicación en dispositivos reales y comprobar con exportaciones originales los formatos externos. No se ha modificado `main` ni publicado una release.
+La rama `migration/kotlin-compose` ya arranca directamente en Compose y no contiene código Java ni WebView. Las ejecuciones del commit `df7cc02` finalizaron correctamente para las variantes debug y sus pruebas unitarias. Después se reforzó CI: ahora comprueba que no haya fuentes Java y compila también el APK GitHub Release y el AAB Play Release, sin publicar releases. La última tanda de cambios incorpora limpieza de notificaciones/seguimientos al cerrar sesión y una protección para invalidar comprobaciones en segundo plano de la cuenta anterior. Esos cambios aún necesitan una ejecución CI satisfactoria y pruebas en dispositivos reales. Tampoco se han validado exportaciones originales de Simkl, SeriesGuide y Moviebase. No se ha modificado `main` ni publicado una release.
