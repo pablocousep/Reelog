@@ -154,7 +154,7 @@ object ExternalImportParser {
             val tmdb = get(values, tmdbIndex).filter(Char::isDigit).toIntOrNull()
             if (title.isBlank() && tmdb == null) return@mapNotNull null
             val ratingRaw = get(values, ratingIndex).toDoubleOrNull()
-            val rating = ratingRaw?.takeIf { it > 0 }?.let { kotlin.math.round(if (it > 5) it / 2.0 else it).toInt().coerceIn(1, 5) }
+            val rating = ratingRaw?.takeIf { it > 0 }?.let { (if (it > 5) it / 2.0 else it).let { kotlin.math.floor(it + 0.5).toInt().coerceIn(1, 5) } }
             val status = get(values, statusIndex).ifBlank { get(values, watchlistIndex) }
                 .lowercase(Locale.ROOT).replace(' ', '_').replace('-', '_')
             val watchlistFlag = get(values, watchlistIndex).lowercase(Locale.ROOT) in
@@ -280,7 +280,7 @@ object ExternalImportParser {
                     else -> 0.0
                 }
                 val rating = ratingValue.takeIf { it > 0 }?.let {
-                    kotlin.math.round(if (it > 5) it / 2.0 else it).toInt().coerceIn(1, 5)
+                    (if (it > 5) it / 2.0 else it).let { kotlin.math.floor(it + 0.5).toInt().coerceIn(1, 5) }
                 }
                 val favorite = entry.optBoolean("favorite",
                     entry.optBoolean("is_favorite", obj.optBoolean("favorite", obj.optBoolean("is_favorite", false))))
