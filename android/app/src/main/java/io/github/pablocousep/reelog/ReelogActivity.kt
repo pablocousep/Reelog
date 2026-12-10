@@ -46,6 +46,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -183,6 +184,7 @@ private fun ReelogRoot(
     val context = LocalContext.current
     var session by remember { mutableStateOf(supabase.session()) }
     var data by remember { mutableStateOf(library.local()) }
+    var activeCheckIn by remember(session?.userId) { mutableStateOf(library.activeCheckIn()) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
 
@@ -224,7 +226,7 @@ private fun ReelogRoot(
             } }
         )
     } else {
-        NativeMainScreen(session!!, data, busy, message, catalog, social, updateState, onCheckUpdate, onInstallUpdate, initialOpen, initialSearch,
+        NativeMainScreen(session!!, data, busy, activeCheckIn, message, catalog, social, updateState, onCheckUpdate, onInstallUpdate, initialOpen, initialSearch,
             onRefresh = { scope.launch {
                 busy = true
                 try { data = library.sync(); message = "Biblioteca sincronizada." }
@@ -232,6 +234,10 @@ private fun ReelogRoot(
                 finally { busy = false }
             } },
             onSignOut = { supabase.signOut(); session = null; message = null },
+            onSaveActiveCheckIn = { current ->
+                library.saveActiveCheckIn(current)
+                activeCheckIn = current?.let { org.json.JSONObject(it.toString()) }
+            },
             onLibraryAction = { media, collection, enabled ->
                 library.setMembership(media, collection, enabled)
                 data = library.local()
@@ -457,10 +463,11 @@ private fun NativeLoginScreen(
 @Composable
 private fun NativeMainScreen(
     session: SupabaseClient.Session, data: org.json.JSONObject, syncing: Boolean,
-    message: String?, catalog: TmdbRepository, social: SocialRepository,
+    activeCheckIn: org.json.JSONObject?, message: String?, catalog: TmdbRepository, social: SocialRepository,
     updateState: org.json.JSONObject?, onCheckUpdate: () -> Unit, onInstallUpdate: () -> Unit,
     initialOpen: String?, initialSearch: Boolean,
     onRefresh: () -> Unit, onSignOut: () -> Unit,
+    onSaveActiveCheckIn: (org.json.JSONObject?) -> Unit,
     onLibraryAction: (MediaTitle, String, Boolean) -> Unit,
     onRate: (MediaTitle, Int) -> Unit,
     onDiaryNote: (String, String) -> Unit,
@@ -483,8 +490,19 @@ private fun NativeMainScreen(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var catalogError by remember { mutableStateOf<String?>(null) }
+    var checkInNotice by remember { mutableStateOf<String?>(null) }
+    var clockNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var pendingImport by remember { mutableStateOf<Pair<String, String>?>(null) }
     LaunchedEffect(data.toString()) { NextWidget.refreshFromLibrary(context, data) }
+    LaunchedEffect(activeCheckIn?.optLong("startedAt") ?: 0L, activeCheckIn?.optLong("pausedAt") ?: 0L) {
+        val current = activeCheckIn
+        if (current != null && current.optLong("pausedAt") == 0L) {
+            while (true) {
+                clockNow = System.currentTimeMillis()
+                delay(1000)
+            }
+        }
+    }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             try {
@@ -496,6 +514,101 @@ private fun NativeMainScreen(
                 pendingImport = if (app == "reelog" || app == "cinevault") raw to fileName
                     else ExternalImportParser.encode(ExternalImportParser.parseBytes(fileName, bytes)) to fileName
             } catch (e: Exception) { catalogError = e.message ?: "No se pudo abrir el archivo." }
+        }
+    }
+    val startCheckIn: (MediaTitle) -> Unit = { media ->
+        scope.launch {
+            try {
+                checkInNotice = null
+                val details = if (selectedMedia?.key == media.key && mediaDetails != null) {
+                    mediaDetails!!
+                } else catalog.details(media)
+                var seasonNumber = 0
+                var episodeNumber = 0
+                var episodeName = ""
+                val durationMinutes: Int
+                if (media.type == "tv") {
+                    val seasons = details.optJSONArray("seasons") ?: org.json.JSONArray()
+                    val watchedEpisodes = data.optJSONObject("eps")?.optJSONObject(media.key) ?: org.json.JSONObject()
+                    var chosenEpisode: org.json.JSONObject? = null
+                    seasonLoop@ for (seasonIndex in 0 until seasons.length()) {
+                        val season = seasons.optJSONObject(seasonIndex) ?: continue
+                        val candidateSeason = season.optInt("season_number")
+                        if (candidateSeason <= 0 || season.optInt("episode_count") <= 0) continue
+                        val episodes = catalog.seasonDetails(media, candidateSeason).optJSONArray("episodes")
+                            ?: continue
+                        for (episodeIndex in 0 until episodes.length()) {
+                            val episode = episodes.optJSONObject(episodeIndex) ?: continue
+                            val number = episode.optInt("episode_number")
+                            if (number <= 0 || watchedEpisodes.has("${candidateSeason}x$number")) continue
+                            val airDate = episode.optString("air_date")
+                            if (airDate.length >= 10 && airDate > java.time.LocalDate.now().toString()) continue
+                            seasonNumber = candidateSeason
+                            episodeNumber = number
+                            chosenEpisode = episode
+                            break@seasonLoop
+                        }
+                    }
+                    val episode = chosenEpisode ?: error("No hay episodios emitidos pendientes de ver.")
+                    episodeName = episode.optString("name")
+                    val averageRuntime = details.optJSONArray("episode_run_time")?.optInt(0) ?: 0
+                    durationMinutes = episode.optInt("runtime").takeIf { it > 0 }
+                        ?: averageRuntime.takeIf { it > 0 } ?: 45
+                } else {
+                    durationMinutes = details.optInt("runtime").takeIf { it > 0 } ?: 110
+                }
+                val session = org.json.JSONObject()
+                    .put("key", media.key)
+                    .put("title", media.title)
+                    .put("season", seasonNumber)
+                    .put("episode", episodeNumber)
+                    .put("episodeName", episodeName)
+                    .put("durationMinutes", durationMinutes)
+                    .put("startedAt", System.currentTimeMillis())
+                    .put("pausedAt", 0L)
+                    .put("pausedTotalMs", 0L)
+                onSaveActiveCheckIn(session)
+                checkInNotice = null
+            } catch (e: Exception) {
+                checkInNotice = e.message ?: "No se pudo iniciar el check-in."
+            }
+        }
+    }
+    val finishActiveCheckIn: () -> Unit = {
+        val current = activeCheckIn
+        if (current != null) scope.launch {
+            try {
+                val key = current.optString("key")
+                val media = selectedMedia?.takeIf { it.key == key } ?: catalog.byKey(key)
+                    ?: error("No se pudo recuperar el título del check-in.")
+                val season = current.optInt("season")
+                val episode = current.optInt("episode")
+                if (season > 0 && episode > 0) {
+                    onEpisode(key, season, episode, true)
+                    if (data.optJSONObject("prefs")?.optBoolean("epPoll", true) == true) {
+                        episodePoll = Triple(key, season, episode)
+                        episodePollTitle = media.title
+                        val savedVote = data.optJSONObject("epv")?.optJSONObject(key)
+                            ?.optJSONObject("${season}x$episode")
+                        episodePollRating = savedVote?.optInt("r") ?: 0
+                        episodePollMvp = savedVote?.optString("mvp").orEmpty()
+                        val details = if (selectedMedia?.key == key && mediaDetails != null) mediaDetails!!
+                            else catalog.details(media)
+                        val castRows = details.optJSONObject("credits")?.optJSONArray("cast")
+                        episodePollCast = if (castRows == null) emptyList() else
+                            (0 until minOf(castRows.length(), 12)).mapNotNull { castRows.optJSONObject(it) }
+                                .map { it.optString("character").ifBlank { it.optString("name") } }
+                                .filter { it.isNotBlank() }.distinct()
+                    }
+                    checkInNotice = "Episodio marcado como visto."
+                } else {
+                    onLibraryAction(media, "watched", true)
+                    checkInNotice = "Película marcada como vista."
+                }
+                onSaveActiveCheckIn(null)
+            } catch (e: Exception) {
+                checkInNotice = e.message ?: "No se pudo finalizar el check-in."
+            }
         }
     }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -822,6 +935,57 @@ private fun NativeMainScreen(
             Text(when(selected) { "Inicio" -> "Tu próxima historia."; "Explorar" -> "Explorar"
                 "Biblioteca" -> "Tu biblioteca"; "Series" -> "Mis series"; "Calendario" -> "Tu actividad"; "Estadísticas" -> "Tus estadísticas"; "Social" -> "Tu comunidad"; else -> "Ajustes" },
                 fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            if (activeCheckIn != null) {
+                val timer = activeCheckIn
+                val startAt = timer.optLong("startedAt")
+                val pausedAt = timer.optLong("pausedAt")
+                val pausedTotal = timer.optLong("pausedTotalMs")
+                val referenceTime = if (pausedAt > 0L) pausedAt else clockNow
+                val elapsed = (referenceTime - startAt - pausedTotal).coerceAtLeast(0L)
+                val total = timer.optLong("durationMinutes", 45L) * 60_000L
+                val remaining = (total - elapsed).coerceAtLeast(0L)
+                val seconds = remaining / 1000L
+                val countdown = String.format(java.util.Locale.US, "%02d:%02d:%02d",
+                    seconds / 3600, (seconds / 60) % 60, seconds % 60)
+                Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp)).padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text("VIENDO AHORA", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(if (pausedAt > 0L) "En pausa" else countdown, fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold, color = if (remaining == 0L) Color(0xFFFFC078) else Color.White)
+                    }
+                    Text(timer.optString("title"), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                    if (timer.optInt("season") > 0) {
+                        val hidden = data.optJSONObject("prefs")?.optBoolean("spoil", false) == true
+                        val episodeLabel = if (hidden) "Episodio oculto"
+                            else timer.optString("episodeName").ifBlank { "Episodio ${timer.optInt("episode")}" }
+                        Text("T${timer.optInt("season")} · E${timer.optInt("episode")} · $episodeLabel",
+                            color = Muted, fontSize = 12.sp)
+                    }
+                    checkInNotice?.let { Text(it, color = Muted, fontSize = 12.sp) }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(onClick = {
+                            val now = System.currentTimeMillis()
+                            val updated = org.json.JSONObject(timer.toString())
+                            if (pausedAt > 0L) {
+                                updated.put("pausedTotalMs", pausedTotal + (now - pausedAt).coerceAtLeast(0L))
+                                    .put("pausedAt", 0L)
+                            } else updated.put("pausedAt", now)
+                            onSaveActiveCheckIn(updated)
+                        }, modifier = Modifier.weight(1f)) {
+                            Text(if (pausedAt > 0L) "Reanudar" else "Pausar")
+                        }
+                        Button(onClick = finishActiveCheckIn, modifier = Modifier.weight(1f)) {
+                            Text("Terminar")
+                        }
+                        TextButton(onClick = {
+                            onSaveActiveCheckIn(null)
+                            checkInNotice = "Check-in cancelado."
+                        }) { Text("Cancelar") }
+                    }
+                }
+            }
             when (selected) {
                 "Inicio", "Explorar", "Series" -> {
                     if (selected == "Explorar") {
@@ -1962,6 +2126,14 @@ private fun NativeMainScreen(
                 if (!trailer.isNullOrBlank()) OutlinedButton(onClick = {
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/watch?v=" + trailer))) }
                 }, modifier = Modifier.fillMaxWidth()) { Text("Ver tráiler") }
+                OutlinedButton(
+                    onClick = { startCheckIn(media) },
+                    enabled = !(activeCheckIn?.optString("key") == media.key),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (activeCheckIn?.optString("key") == media.key) "Ya estás viendo este título"
+                        else if (activeCheckIn != null) "Cambiar a viendo ahora" else "Viendo ahora")
+                }
                 Text("Valoración TMDB: " + "%.1f".format(media.rating))
                 if (media.type == "tv") {
                     val seasons = mediaDetails?.optJSONArray("seasons")
