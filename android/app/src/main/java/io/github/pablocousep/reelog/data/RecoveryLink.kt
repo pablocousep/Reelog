@@ -27,7 +27,9 @@ data class RecoveryLink(
             val refresh = values["refresh_token"]?.takeIf { it.isNotBlank() } ?: return null
             val expiresAt = values["expires_at"]?.toLongOrNull()
                 ?: ((System.currentTimeMillis() / 1000) + (values["expires_in"]?.toLongOrNull() ?: 3600L))
-            if (expiresAt <= 0) return null
+            // Do not open the password-reset screen for a link whose access token
+            // has already expired; Supabase would reject it on the next request.
+            if (expiresAt <= System.currentTimeMillis() / 1000) return null
             return RecoveryLink(access, refresh, expiresAt)
         }
 
