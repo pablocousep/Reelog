@@ -142,7 +142,7 @@ object ExternalImportParser {
         val tmdbIndex = col("tmdb id", "tmdb", "tmdb_id", "tmdbid")
         val seasonIndex = col("season", "season_number", "episode_season_number", "season number")
         val episodeIndex = col("episode", "episode_number", "episode number")
-        val lastEpisodeIndex = col("last ep watched", "last_ep_watched", "last episode watched")
+        val lastEpisodeIndex = col("last ep watched", "last_ep_watched", "last episode watched", "lastepwatched")
         val statusIndex = col("status", "list", "list_name", "watch_status", "watchlist status", "state", "watched", "completed", "is_watched", "viewed")
         val watchlistIndex = col("watchlist", "in_watchlist")
         val favoriteIndex = col("favorite", "is_favorite", "favourite", "is_favourite", "fav")
