@@ -108,7 +108,6 @@ internal fun NativeSeriesTab(
                     }
                     TextButton(
                         onClick = { selectedMarkKey = key; markDateError = null },
-                        enabled = !upcomingBusy,
                         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
                     ) { Text("Marcar", fontSize = 11.sp) }
                     Text("›", color = SeriesMuted, fontSize = 23.sp)
