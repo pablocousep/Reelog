@@ -204,7 +204,7 @@ class ExternalImportParserTest {
     }
 
     @Test fun parsesSimklCsvWatchStatusLastEpisodeAndMonthFirstDate() {
-        val csv = "SIMKL_ID,Title,Type,Year,Watchlist,LastEpWatched,WatchedDate,Rating,Memo,TVDB,TMDB,IMDB\\n" +
+        val csv = "SIMKL_ID,Title,Type,Year,Watchlist,LastEpWatched,WatchedDate,Rating,Memo,TVDB,TMDB,IMDB\n" +
             "123,Dark,TV,2017,watching,S02E05,02-28-2024 15:58:41,8,,70523,70523,tt5753856"
         val row = ExternalImportParser.parse("simkl-export.csv", csv).single()
         assertEquals("Dark", row.title)
@@ -218,8 +218,26 @@ class ExternalImportParserTest {
         assertTrue(!row.watchlist)
     }
 
+    @Test fun readsSimklJsonBackupFromWatchlistsZipEntry() {
+        val json = """{
+          "movies": [{"status":"completed","movie":{"title":"Arrival","ids":{"tmdb":329865}}}],
+          "shows": [{"status":"watching","show":{"title":"Dark","ids":{"tmdb":70523}}}]
+        }"""
+        val output = ByteArrayOutputStream()
+        ZipOutputStream(output).use { zip ->
+            zip.putNextEntry(ZipEntry("watchlists.json"))
+            zip.write(json.toByteArray())
+            zip.closeEntry()
+        }
+        val rows = ExternalImportParser.parseBytes("SimklBackup.zip", output.toByteArray())
+        val movie = rows.single { it.title == "Arrival" }
+        assertTrue(movie.watched)
+        assertEquals(329865, movie.tmdbId)
+        assertTrue(rows.none { it.title == "Dark" })
+    }
+
     @Test fun parsesSimklPlanToWatchCsvWithoutMarkingItWatched() {
-        val csv = "SIMKL_ID,Title,Type,Year,Watchlist,LastEpWatched,WatchedDate,Rating,TMDB\\n" +
+        val csv = "SIMKL_ID,Title,Type,Year,Watchlist,LastEpWatched,WatchedDate,Rating,TMDB\n" +
             "1,Cowboy Bebop,anime,1998,plan to watch,,,,30991"
         val row = ExternalImportParser.parse("simkl-export.csv", csv).single()
         assertEquals("tv", row.type)
