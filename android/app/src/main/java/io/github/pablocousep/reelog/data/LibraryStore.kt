@@ -229,6 +229,72 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
     }
 
     @Synchronized
+    fun updateDiaryEntry(entryId: String, date: String, note: String, rating: Int) {
+        require(entryId.isNotBlank() && entryId.length <= 120) { "Registro del diario no válido." }
+        val cleanDate = try { java.time.LocalDate.parse(date.trim()).toString() }
+            catch (_: Exception) { error("Usa una fecha válida con formato AAAA-MM-DD.") }
+        require(rating in 0..5) { "La valoración debe estar entre 0 y 5." }
+        val data = local()
+        val diary = data.optJSONArray("diary") ?: JSONArray()
+        val entry = (0 until diary.length()).mapNotNull { diary.optJSONObject(it) }
+            .firstOrNull { it.optString("id") == entryId }
+            ?: error("No se encontró el visionado.")
+        val mediaKey = entry.optString("k")
+        require(mediaKey.matches(Regex("[mt]\\d+"))) { "Título del diario no válido." }
+        entry.put("d", cleanDate).put("note", note.trim().take(1000)).put("r", rating)
+        val latest = (0 until diary.length()).mapNotNull { diary.optJSONObject(it) }
+            .filter { it.optString("k") == mediaKey }
+            .maxByOrNull { it.optString("d") }
+        if (latest?.optString("id") == entryId) {
+            val dates = data.optJSONObject("watchedAt") ?: JSONObject()
+            dates.put(mediaKey, cleanDate)
+            data.put("watchedAt", dates)
+            if (rating > 0) {
+                val ratings = data.optJSONObject("ratings") ?: JSONObject()
+                ratings.put(mediaKey, rating)
+                data.put("ratings", ratings)
+            }
+        }
+        data.put("diary", diary)
+        saveLocal(data)
+    }
+
+    /** Mirrors the web diary: removing the final movie entry also clears its watched state. */
+    @Synchronized
+    fun deleteDiaryEntry(entryId: String) {
+        require(entryId.isNotBlank() && entryId.length <= 120) { "Registro del diario no válido." }
+        val data = local()
+        val diary = data.optJSONArray("diary") ?: JSONArray()
+        val target = (0 until diary.length()).mapNotNull { diary.optJSONObject(it) }
+            .firstOrNull { it.optString("id") == entryId }
+            ?: error("No se encontró el visionado.")
+        val mediaKey = target.optString("k")
+        require(mediaKey.matches(Regex("[mt]\\d+"))) { "Título del diario no válido." }
+        val kept = JSONArray()
+        for (i in 0 until diary.length()) {
+            val entry = diary.optJSONObject(i) ?: continue
+            if (entry.optString("id") != entryId) kept.put(entry)
+        }
+        data.put("diary", kept)
+        val remaining = (0 until kept.length()).mapNotNull { kept.optJSONObject(it) }
+            .filter { it.optString("k") == mediaKey }
+            .maxByOrNull { it.optString("d") }
+        if (remaining == null && mediaKey.startsWith("m")) {
+            val watched = data.optJSONArray("watched").asStringSet()
+            watched.remove(mediaKey)
+            data.put("watched", JSONArray(watched))
+            val dates = data.optJSONObject("watchedAt") ?: JSONObject()
+            dates.remove(mediaKey)
+            data.put("watchedAt", dates)
+        } else if (remaining != null && remaining.optString("d").isNotBlank()) {
+            val dates = data.optJSONObject("watchedAt") ?: JSONObject()
+            dates.put(mediaKey, remaining.optString("d"))
+            data.put("watchedAt", dates)
+        }
+        saveLocal(data)
+    }
+
+    @Synchronized
 
     fun setDiaryNote(mediaKey: String, note: String) {
         require(mediaKey.matches(Regex("[mt]\\d+"))) { "Título no válido." }

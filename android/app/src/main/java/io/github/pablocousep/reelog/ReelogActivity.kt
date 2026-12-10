@@ -56,6 +56,57 @@ import android.util.Base64
 
 
 /** Compresses a chosen profile image into the small data URL accepted by public.profiles.photo. */
+@Composable
+private fun NativeDiaryEntryDialog(
+    entry: org.json.JSONObject?,
+    date: String,
+    onDateChange: (String) -> Unit,
+    note: String,
+    onNoteChange: (String) -> Unit,
+    rating: Int,
+    onRatingChange: (Int) -> Unit,
+    onSave: () -> Unit,
+    onDelete: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    if (entry == null) return
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Editar visionado") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = date, onValueChange = { onDateChange(it.take(10)) },
+                    modifier = Modifier.fillMaxWidth(), label = { Text("Fecha · AAAA-MM-DD") },
+                    singleLine = true
+                )
+                Text("Valoración", fontWeight = FontWeight.SemiBold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    (1..5).forEach { score ->
+                        TextButton(onClick = { onRatingChange(if (rating == score) 0 else score) }) {
+                            Text(if (score <= rating) "★" else "☆", color = Color(0xFFFFD166), fontSize = 21.sp)
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = note, onValueChange = { onNoteChange(it.take(1000)) },
+                    modifier = Modifier.fillMaxWidth(), label = { Text("Reseña") },
+                    minLines = 2, maxLines = 4
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onSave, enabled = date.isNotBlank()) { Text("Guardar") }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = onDelete) { Text("Eliminar visionado") }
+                TextButton(onClick = onDismiss) { Text("Cerrar") }
+            }
+        }
+    )
+}
+
 private data class NativeCalendarEvent(
     val date: String,
     val media: MediaTitle,
@@ -285,6 +336,22 @@ private fun ReelogRoot(
                     scope.launch { try { data = library.sync(); message = "Visionado añadido al diario." }
                         catch (_: Exception) { message = "Visionado guardado localmente." } }
                 } catch (e: Exception) { message = e.message ?: "No se pudo añadir el visionado." }
+            },
+            onUpdateDiaryEntry = { id, date, note, rating ->
+                try {
+                    library.updateDiaryEntry(id, date, note, rating)
+                    data = library.local()
+                    scope.launch { try { data = library.sync(); message = "Visionado actualizado." }
+                        catch (_: Exception) { message = "Visionado actualizado localmente." } }
+                } catch (e: Exception) { message = e.message ?: "No se pudo actualizar el visionado." }
+            },
+            onDeleteDiaryEntry = { id ->
+                try {
+                    library.deleteDiaryEntry(id)
+                    data = library.local()
+                    scope.launch { try { data = library.sync(); message = "Visionado eliminado." }
+                        catch (_: Exception) { message = "Visionado eliminado localmente." } }
+                } catch (e: Exception) { message = e.message ?: "No se pudo eliminar el visionado." }
             },
             onEpisode = { key, season, episode, watched ->
                 library.setEpisodeWatched(key, season, episode, watched)
@@ -1453,6 +1520,8 @@ private fun NativeMainScreen(
     onDiaryNote: (String, String) -> Unit,
     onDiaryDate: (String, String) -> Unit,
     onAddDiaryEntry: (String, String, String) -> Unit,
+    onUpdateDiaryEntry: (String, String, String, Int) -> Unit,
+    onDeleteDiaryEntry: (String) -> Unit,
     onEpisode: (String, Int, Int, Boolean) -> Unit,
     onSetEpisodeVote: (String, Int, Int, Int, String) -> Unit,
     onCreateList: (String) -> Unit,
@@ -1601,6 +1670,16 @@ private fun NativeMainScreen(
                 .filter { it.optString("k") == selectedMedia?.key }
                 .maxByOrNull { it.optString("d") }?.optString("note").orEmpty()
         })
+    }
+    var editingDiaryEntry by remember { mutableStateOf<org.json.JSONObject?>(null) }
+    var editDiaryDate by remember(editingDiaryEntry?.optString("id")) {
+        mutableStateOf(editingDiaryEntry?.optString("d").orEmpty())
+    }
+    var editDiaryNote by remember(editingDiaryEntry?.optString("id")) {
+        mutableStateOf(editingDiaryEntry?.optString("note").orEmpty())
+    }
+    var editDiaryRating by remember(editingDiaryEntry?.optString("id")) {
+        mutableIntStateOf(editingDiaryEntry?.optInt("r") ?: 0)
     }
     var seasonEpisodes by remember { mutableStateOf<org.json.JSONArray?>(null) }
     var mediaDetails by remember { mutableStateOf<org.json.JSONObject?>(null) }
@@ -2470,6 +2549,30 @@ if (selected == "Inicio") {
             dismissButton = { TextButton(onClick = { selectedActivityThread = null; activityThread = null }) { Text("Cerrar") } }
         )
     }
+    NativeDiaryEntryDialog(
+        entry = editingDiaryEntry,
+        date = editDiaryDate,
+        onDateChange = { editDiaryDate = it },
+        note = editDiaryNote,
+        onNoteChange = { editDiaryNote = it },
+        rating = editDiaryRating,
+        onRatingChange = { editDiaryRating = it },
+        onSave = {
+            val target = editingDiaryEntry
+            if (target != null) {
+                onUpdateDiaryEntry(target.optString("id"), editDiaryDate, editDiaryNote, editDiaryRating)
+                editingDiaryEntry = null
+            }
+        },
+        onDelete = {
+            val target = editingDiaryEntry
+            if (target != null) {
+                onDeleteDiaryEntry(target.optString("id"))
+                editingDiaryEntry = null
+            }
+        },
+        onDismiss = { editingDiaryEntry = null }
+    )
     selectedMedia?.let { media ->
         AlertDialog(onDismissRequest = { selectedMedia = null },
             title = { Text(media.title) },
@@ -2651,6 +2754,8 @@ if (selected == "Inicio") {
                                 if (entry.optInt("r") > 0) Text("★ ${entry.optInt("r")}/5", color = Color(0xFFFFD166))
                             }
                             if (entry.optString("note").isNotBlank()) Text(entry.optString("note"), color = Muted, fontSize = 12.sp)
+                            TextButton(onClick = { editingDiaryEntry = org.json.JSONObject(entry.toString()) },
+                                modifier = Modifier.align(Alignment.End)) { Text("Editar") }
                         }
                     }
                 }
