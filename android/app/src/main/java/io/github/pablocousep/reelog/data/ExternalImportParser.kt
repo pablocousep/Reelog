@@ -132,7 +132,7 @@ object ExternalImportParser {
             headers.indexOf(name).takeIf { it >= 0 }
         } ?: -1
         fun get(values: List<String>, index: Int): String = if (index in values.indices) values[index].trim() else ""
-        val titleIndex = col("name", "title", "original title", "show", "series", "movie", "series_name", "tv_show_name", "show_name", "movie_title", "title name")
+        val titleIndex = col("name", "title", "original title", "show", "series", "movie", "series_name", "tv_show_name", "show_name", "movie_title", "title name", "show title", "series title", "movie name", "media title")
         val yearIndex = col("year", "release year", "first_air_year")
         val ratingIndex = col("rating", "your rating", "my rating", "user_rating", "score")
         val dateIndex = col("watched date", "date watched", "watched_at", "last_watched_at", "date rated", "date")
@@ -140,7 +140,7 @@ object ExternalImportParser {
         val tmdbIndex = col("tmdb id", "tmdb", "tmdb_id", "tmdbid")
         val seasonIndex = col("season", "season_number", "episode_season_number", "season number")
         val episodeIndex = col("episode", "episode_number", "episode number")
-        val statusIndex = col("status", "list", "list_name", "watch_status", "state")
+        val statusIndex = col("status", "list", "list_name", "watch_status", "state", "watched", "completed", "is_watched", "viewed")
         val letterboxd = headers.contains("letterboxd uri")
         val imdb = headers.contains("const") && (headers.contains("title type") || headers.contains("your rating"))
         if (titleIndex < 0 && tmdbIndex < 0) return emptyList()
@@ -151,8 +151,10 @@ object ExternalImportParser {
             val ratingRaw = get(values, ratingIndex).toDoubleOrNull()
             val rating = ratingRaw?.takeIf { it > 0 }?.let { kotlin.math.round(if (it > 5) it / 2.0 else it).toInt().coerceIn(1, 5) }
             val status = get(values, statusIndex).lowercase(Locale.ROOT)
+            val explicitlyWatched = status in setOf("true", "1", "yes", "y", "watched", "completed", "complete", "finished", "viewed", "done", "visto", "vista", "si", "sí")
+            val explicitlyUnwatched = status in setOf("false", "0", "no", "n", "unwatched", "pending", "planned", "plantowatch", "plan to watch", "watchlist", "por ver")
             val fileWatchlist = fileName.contains("watchlist") || fileName.contains("watch_list")
-            val isWatchlist = (letterboxd && fileWatchlist) || (imdb && fileWatchlist && rating == null) ||
+            val isWatchlist = explicitlyUnwatched || (letterboxd && fileWatchlist) || (imdb && fileWatchlist && rating == null) ||
                 (!letterboxd && !imdb && fileWatchlist && rating == null) ||
                 status.contains("watchlist") || status.contains("pending") || status.contains("plan to watch") || status.contains("pendiente")
             val typeText = get(values, typeIndex).lowercase(Locale.ROOT)
@@ -166,7 +168,7 @@ object ExternalImportParser {
             val season = get(values, seasonIndex).toIntOrNull()
             val episode = get(values, episodeIndex).toIntOrNull()
             ExternalImportRecord(title, get(values, yearIndex).take(4).toIntOrNull(), type, tmdb,
-                watched = !isWatchlist && ((season != null && episode != null) || letterboxd || imdb || status.contains("watched") || status.contains("completed") || date != null || rating != null),
+                watched = !isWatchlist && !explicitlyUnwatched && (explicitlyWatched || (season != null && episode != null) || letterboxd || imdb || status.contains("watched") || status.contains("completed") || date != null || rating != null),
                 watchlist = isWatchlist, rating = rating, date = date, season = season, episode = episode)
         }
     }
@@ -178,6 +180,9 @@ object ExternalImportParser {
             is JSONObject -> root?.optJSONArray("items") ?: root?.optJSONArray("movies")
                 ?: root?.optJSONArray("shows") ?: root?.optJSONArray("watchlist")
                 ?: root?.optJSONArray("history") ?: root?.optJSONArray("ratings")
+                ?: root?.optJSONArray("movies_watched") ?: root?.optJSONArray("shows_watched")
+                ?: root?.optJSONArray("tv_shows") ?: root?.optJSONArray("completed")
+                ?: root?.optJSONArray("plantowatch") ?: root?.optJSONArray("movie")
             else -> null
         } ?: error("El JSON no contiene una lista de películas o series compatible.")
         val result = mutableListOf<ExternalImportRecord>()
@@ -190,17 +195,22 @@ object ExternalImportParser {
             val type = if (entry.has("show") || entry.has("seasons") || entry.optString("type") == "show") "tv" else
                 if (entry.optString("type") == "movie" || fileName.contains("movie")) "movie" else null
             val date = normalizeDate(entry.optString("last_watched_at").ifBlank {
-                entry.optString("watched_at").ifBlank { entry.optString("watchedAt") }
+                entry.optString("watched_at").ifBlank {
+                    entry.optString("watchedAt").ifBlank { entry.optString("last_watched_date") }
+                }
             })
-            val ratingValue = entry.optDouble("rating", 0.0)
+            val status = entry.optString("status").lowercase(Locale.ROOT)
+            val statusWatched = status in setOf("completed", "complete", "watched", "finished", "seen", "done")
+            val statusWatchlist = status in setOf("plantowatch", "plan_to_watch", "watchlist", "watching", "hold", "dropped")
+            val ratingValue = entry.optDouble("rating", entry.optDouble("user_rating", 0.0))
             val rating = ratingValue.takeIf { it > 0 }?.let { kotlin.math.round(if (it > 5) it / 2 else it).toInt().coerceIn(1, 5) }
             if (title.isNotBlank() || tmdb != null) {
-                val watchlist = fileName.contains("watchlist") || entry.optBoolean("in_watchlist") ||
+                val watchlist = statusWatchlist || fileName.contains("watchlist") || entry.optBoolean("in_watchlist") ||
                     (!entry.optBoolean("watched") && entry.optInt("plays") == 0 && fileName.contains("watchlist"))
                 result.add(ExternalImportRecord(title.ifBlank { "TMDB $tmdb" },
                     obj.optString("year").take(4).toIntOrNull() ?: obj.optString("release_date").take(4).toIntOrNull(),
                     type, tmdb, watched = !watchlist && entry.optJSONObject("episode") == null &&
-                        (entry.optBoolean("watched") || entry.optInt("plays") > 0 || date != null || rating != null),
+                        (entry.optBoolean("watched") || statusWatched || entry.optInt("plays") > 0 || date != null || rating != null),
                     watchlist = watchlist, rating = rating, date = date))
             }
             val episodeObject = entry.optJSONObject("episode")

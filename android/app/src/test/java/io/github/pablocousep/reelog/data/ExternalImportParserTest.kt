@@ -101,6 +101,36 @@ class ExternalImportParserTest {
         }
     }
 
+    @Test fun parsesSeriesGuideStyleEpisodeExport() {
+        val csv = "Show Title,Season Number,Episode Number,Status,Watched Date\\nSeverance,1,4,watched,2024-02-01"
+        val row = ExternalImportParser.parse("seriesguide.csv", csv).single()
+        assertEquals("Severance", row.title)
+        assertEquals("tv", row.type)
+        assertEquals(1, row.season)
+        assertEquals(4, row.episode)
+        assertEquals("2024-02-01", row.date)
+        assertTrue(row.watched)
+    }
+
+    @Test fun parsesMoviebaseStyleExplicitWatchlistRows() {
+        val csv = "Title,Year,Type,Status,TMDB ID\\nArrival,2016,Movie,watchlist,329865"
+        val row = ExternalImportParser.parse("moviebase.csv", csv).single()
+        assertEquals("Arrival", row.title)
+        assertEquals(329865, row.tmdbId)
+        assertTrue(row.watchlist)
+        assertEquals(false, row.watched)
+    }
+
+    @Test fun parsesSimklStyleCompletedJsonRows() {
+        val json = """[{"title":"Arrival","year":2016,"type":"movie","status":"completed","ids":{"tmdb":329865},"last_watched_at":"2024-02-01T10:00:00Z"}]"""
+        val row = ExternalImportParser.parse("simkl-export.json", json).single()
+        assertEquals("Arrival", row.title)
+        assertEquals(329865, row.tmdbId)
+        assertEquals("movie", row.type)
+        assertTrue(row.watched)
+        assertEquals("2024-02-01", row.date)
+    }
+
     @Test fun rejectsImpossibleIsoDatesFromImports() {
         val csv = "Date,Name,Year,Letterboxd URI\n2024-02-31,Arrival,2016,https://letterboxd.com/film/arrival/"
         val row = ExternalImportParser.parse("diary.csv", csv).single()

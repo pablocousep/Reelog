@@ -43,7 +43,8 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] Estadísticas nativas de biblioteca con películas, series, episodios, valoraciones, días activos y actividad mensual.
 - [x] Calendario visual por días con navegación mensual y detalle de visionados.
 - [ ] Completar perfiles públicos de amigos, carga gestionada de fotos (actualmente se admite URL) y mejorar presentación de solicitudes.
-- [x] Importación voluntaria desde CSV/JSON genérico y ZIP con revisión previa; reconoce estructuras comunes de Letterboxd, IMDb, Trakt y exportaciones de seguimiento de series.\n- [ ] Ampliar y validar los formatos específicos de Simkl, SeriesGuide y Moviebase con archivos reales de cada servicio.
+- [x] Importación voluntaria desde CSV/JSON genérico y ZIP con revisión previa; reconoce estructuras comunes de Letterboxd, IMDb, Trakt y exportaciones de seguimiento de series.\n- [x] Importador: ampliar alias CSV y reconocer filas sintéticas de episodios/estados de SeriesGuide, Moviebase y estados Simkl comunes.
+- [ ] Validar los formatos con exportaciones reales de Simkl, SeriesGuide y Moviebase.
 - [ ] Exportación avanzada de datos e imágenes (la copia JSON ya está disponible).
 - [x] Tier Lists S/A/B/C/D con clasificación por título y reordenación manual accesible.
 - [ ] Tier Lists: arrastre táctil y exportación PNG.

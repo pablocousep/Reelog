@@ -191,6 +191,31 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         saveLocal(data)
     }
 
+    /** Adds a separate viewing event instead of overwriting earlier diary history. */
+    @Synchronized
+    fun addDiaryEntry(mediaKey: String, date: String, note: String, rating: Int = 0) {
+        require(mediaKey.matches(Regex("[mt]\\d+"))) { "Título no válido." }
+        val cleanDate = try { java.time.LocalDate.parse(date.trim()).toString() }
+            catch (_: Exception) { error("Usa una fecha válida con formato AAAA-MM-DD.") }
+        require(rating in 0..5) { "La valoración debe estar entre 0 y 5." }
+        val data = local()
+        val watched = data.optJSONArray("watched").asStringSet()
+        watched.add(mediaKey)
+        data.put("watched", JSONArray(watched))
+        val watchlist = data.optJSONArray("watchlist").asStringSet()
+        watchlist.remove(mediaKey)
+        data.put("watchlist", JSONArray(watchlist))
+        val dates = data.optJSONObject("watchedAt") ?: JSONObject()
+        dates.put(mediaKey, cleanDate)
+        data.put("watchedAt", dates)
+        val diary = data.optJSONArray("diary") ?: JSONArray()
+        val id = "v-" + mediaKey + "-" + java.util.UUID.randomUUID().toString().take(8)
+        diary.put(JSONObject().put("id", id).put("k", mediaKey).put("d", cleanDate)
+            .put("r", rating).put("note", note.trim().take(2000)))
+        data.put("diary", diary)
+        saveLocal(data)
+    }
+
     @Synchronized
 
     fun setDiaryNote(mediaKey: String, note: String) {

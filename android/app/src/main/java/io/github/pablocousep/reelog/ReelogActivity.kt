@@ -219,6 +219,15 @@ private fun ReelogRoot(
                     scope.launch { try { data = library.sync(); message = "Fecha actualizada." } catch (_: Exception) { message = "Fecha guardada localmente." } }
                 } catch (e: Exception) { message = e.message ?: "Fecha no válida." }
             },
+            onAddDiaryEntry = { key, date, note ->
+                try {
+                    val rating = library.local().optJSONObject("ratings")?.optInt(key) ?: 0
+                    library.addDiaryEntry(key, date, note, rating.coerceIn(0, 5))
+                    data = library.local()
+                    scope.launch { try { data = library.sync(); message = "Visionado añadido al diario." }
+                        catch (_: Exception) { message = "Visionado guardado localmente." } }
+                } catch (e: Exception) { message = e.message ?: "No se pudo añadir el visionado." }
+            },
             onEpisode = { key, season, episode, watched ->
                 library.setEpisodeWatched(key, season, episode, watched)
                 data = library.local()
@@ -373,6 +382,7 @@ private fun NativeMainScreen(
     onRate: (MediaTitle, Int) -> Unit,
     onDiaryNote: (String, String) -> Unit,
     onDiaryDate: (String, String) -> Unit,
+    onAddDiaryEntry: (String, String, String) -> Unit,
     onEpisode: (String, Int, Int, Boolean) -> Unit,
     onCreateList: (String) -> Unit,
     onCreateTierList: (String) -> Unit,
@@ -1468,11 +1478,29 @@ private fun NativeMainScreen(
                 Text("Fecha de visionado", fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(diaryDate, { diaryDate = it.take(10) }, Modifier.fillMaxWidth(),
                     label = { Text("AAAA-MM-DD") }, singleLine = true)
-                TextButton(onClick = { onDiaryDate(media.key, diaryDate) }, modifier = Modifier.align(Alignment.End)) { Text("Guardar fecha") }
+                TextButton(onClick = { onDiaryDate(media.key, diaryDate) }, modifier = Modifier.align(Alignment.End)) { Text("Actualizar fecha existente") }
                 Text("Tu reseña", fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(diaryNote, { diaryNote = it.take(2000) }, Modifier.fillMaxWidth(),
                     label = { Text("Añade una nota a tu diario") }, minLines = 2, maxLines = 5)
                 TextButton(onClick = { onDiaryNote(media.key, diaryNote) }, modifier = Modifier.align(Alignment.End)) { Text("Guardar nota") }
+                Button(onClick = { onAddDiaryEntry(media.key, diaryDate, diaryNote) },
+                    modifier = Modifier.fillMaxWidth()) { Text("Añadir un nuevo visionado al diario") }
+                val diaryHistory = data.optJSONArray("diary") ?: org.json.JSONArray()
+                val mediaHistory = (0 until diaryHistory.length()).mapNotNull { diaryHistory.optJSONObject(it) }
+                    .filter { it.optString("k") == media.key }
+                    .sortedByDescending { it.optString("d") }
+                if (mediaHistory.isNotEmpty()) {
+                    Text("Historial de visionados", fontWeight = FontWeight.SemiBold)
+                    mediaHistory.take(10).forEach { entry ->
+                        Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(10.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(entry.optString("d"), fontWeight = FontWeight.Medium)
+                                if (entry.optInt("r") > 0) Text("★ ${entry.optInt("r")}/5", color = Color(0xFFFFD166))
+                            }
+                            if (entry.optString("note").isNotBlank()) Text(entry.optString("note"), color = Muted, fontSize = 12.sp)
+                        }
+                    }
+                }
                 Text("Tu valoración", fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     (1..5).forEach { score ->
