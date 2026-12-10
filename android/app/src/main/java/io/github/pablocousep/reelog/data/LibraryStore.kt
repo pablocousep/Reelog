@@ -43,6 +43,19 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
             .putBoolean(scoped("dirty"), true).apply()
     }
 
+    /** Device-local playback timer, scoped per authenticated user and not synced to cloud. */
+    fun activeCheckIn(): JSONObject? = synchronized(localLock) {
+        val raw = prefs.getString(scoped("active_checkin"), null) ?: return@synchronized null
+        runCatching { JSONObject(raw) }.getOrNull()
+    }
+
+    fun saveActiveCheckIn(session: JSONObject?) = synchronized(localLock) {
+        val editor = prefs.edit()
+        if (session == null) editor.remove(scoped("active_checkin"))
+        else editor.putString(scoped("active_checkin"), session.toString())
+        editor.apply()
+    }
+
     fun counts(data: JSONObject = local()): Map<String, Int> = mapOf(
         "Pendientes" to data.optJSONArray("watchlist").lengthOrZero(),
         "Vistas" to data.optJSONArray("watched").lengthOrZero(),
