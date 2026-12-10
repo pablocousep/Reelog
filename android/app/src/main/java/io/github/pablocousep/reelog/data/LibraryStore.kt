@@ -74,6 +74,23 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
             .put("backdrop", media.backdropUrl ?: "").put("date", media.releaseDate)
             .put("year", media.releaseDate.take(4)).put("rating", media.rating))
         data.put("items", items)
+        if (collection == "watchlist" && enabled) {
+            // Keep the two primary states mutually exclusive, matching the
+            // existing "mark as watched" and date-editing behaviour.
+            val watched = data.optJSONArray("watched").asStringSet()
+            watched.remove(media.key)
+            data.put("watched", JSONArray(watched))
+            val dates = data.optJSONObject("watchedAt") ?: JSONObject()
+            dates.remove(media.key)
+            data.put("watchedAt", dates)
+            val diary = data.optJSONArray("diary") ?: JSONArray()
+            val kept = JSONArray()
+            for (i in 0 until diary.length()) {
+                val entry = diary.optJSONObject(i) ?: continue
+                if (entry.optString("k") != media.key) kept.put(entry)
+            }
+            data.put("diary", kept)
+        }
         if (collection == "watched") {
             val dates = data.optJSONObject("watchedAt") ?: JSONObject()
             var diary = data.optJSONArray("diary") ?: JSONArray()
