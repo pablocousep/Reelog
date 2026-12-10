@@ -188,17 +188,25 @@ class ExternalImportParserTest {
           "movies": [{"status":"completed","last_watched_at":"2024-06-05T12:00:00Z",
             "user_rating":8,"movie":{"title":"Arrival","year":2016,"ids":{"tmdb":329865}}}],
           "shows": [{"status":"watching","show":{"title":"Dark","year":2017,"ids":{"tmdb":70523}}}],
-          "anime": [{"status":"plantowatch","show":{"title":"Cowboy Bebop","year":1998,"ids":{"tmdb":30991}}}]
+          "anime": [
+            {"status":"plantowatch","show":{"title":"Cowboy Bebop","year":1998,"ids":{"tmdb":30991}}},
+            {"status":"completed","anime_type":"movie","last_watched_at":"2024-07-12T10:00:00Z",
+              "user_rating":9,"movie":{"title":"Perfect Blue","year":1997,"ids":{"tmdb":10494}}}
+          ]
         }"""
         val rows = ExternalImportParser.parse("SimklBackup.json", json)
-        assertEquals(2, rows.size)
+        assertEquals(3, rows.size)
         val movie = rows.single { it.title == "Arrival" }
         val pending = rows.single { it.title == "Cowboy Bebop" }
+        val animeMovie = rows.single { it.title == "Perfect Blue" }
         assertEquals("movie", movie.type)
         assertEquals(4, movie.rating)
         assertTrue(movie.watched)
         assertEquals("tv", pending.type)
         assertTrue(pending.watchlist)
+        assertEquals("movie", animeMovie.type)
+        assertEquals(5, animeMovie.rating)
+        assertTrue(animeMovie.watched)
         // Simkl's "watching" is a separate state: do not mislabel it as watched or pending-to-watch.
         assertTrue(rows.none { it.title == "Dark" })
     }

@@ -241,10 +241,13 @@ object ExternalImportParser {
 
                 val seasonRows = entry.optJSONArray("seasons") ?: obj.optJSONArray("seasons")
                 val rawType = entry.optString("type").ifBlank { obj.optString("type") }.lowercase(Locale.ROOT)
+                val animeType = entry.optString("anime_type").ifBlank { obj.optString("anime_type") }
+                    .lowercase(Locale.ROOT)
                 val type = when {
+                    animeType.contains("movie") -> "movie"
+                    nestedMovie != null || rawType == "movie" || categoryType == "movie" -> "movie"
                     nestedShow != null || rawType in setOf("show", "tv", "series", "anime") ||
                         seasonRows != null || categoryType == "tv" -> "tv"
-                    nestedMovie != null || rawType == "movie" || categoryType == "movie" -> "movie"
                     else -> null
                 }
 

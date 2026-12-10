@@ -1518,7 +1518,7 @@ private fun NativeSettingsTab(
         OutlinedButton(onClick = onImportFile, modifier = Modifier.fillMaxWidth()) { Text("Importar biblioteca (CSV / JSON)") }
         Text("El CSV incluye fechas y valoraciones de visionados; la copia JSON conserva también notas, listas y preferencias.",
             color = Muted, fontSize = 12.sp)
-        Text("Importa exportaciones CSV o JSON de Letterboxd, IMDb, Trakt y formatos compatibles. También admite copias de Reelog. La importación se combina con tu biblioteca actual; no borra tus datos.",
+        Text("Importa archivos CSV, JSON o ZIP de Letterboxd, IMDb, Trakt, Simkl, SeriesGuide, Moviebase y otros formatos compatibles. También admite copias de Reelog. La importación se combina con tu biblioteca actual; no borra tus datos.",
             color = Muted, lineHeight = 21.sp)
         Text("Mis plataformas", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
         Text("Elige los servicios que tienes contratados. Reelog los usará para filtrar el catálogo, destacar dónde puedes ver cada título y avisarte de novedades.",
