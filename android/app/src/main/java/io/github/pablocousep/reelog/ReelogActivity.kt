@@ -2068,22 +2068,30 @@ if (selected == "Inicio") {
                     onSocialError = { catalogError = it },
                     onOpenActivityThread = openActivityThread,
                     onReportUser = { userId, username -> reportTarget = userId to username; reportReason = "" }
-                )"Ajustes" -> NativeSettingsTab(
+                )
+                "Ajustes" -> NativeSettingsTab(
                     session = session,
                     data = data,
                     syncing = syncing,
                     notificationsEnabled = notificationsEnabled,
-                    onNotificationsEnabledChange = onNotificationsEnabledChange,
+                    onNotificationsEnabledChange = { enabled -> notificationsEnabled = enabled },
                     updateState = updateState,
                     onRefresh = onRefresh,
-                    onExportCopy = onExportCopy,
-                    onImportFile = onImportFile,
+                    onExportCopy = { exportLauncher.launch("reelog-copia.json") },
+                    onImportFile = {
+                        importLauncher.launch(arrayOf(
+                            "text/csv", "text/comma-separated-values", "application/json", "text/plain", "*/*"
+                        ))
+                    },
                     onSetPreference = onSetPreference,
-                    onRequestNotificationPermission = onRequestNotificationPermission,
+                    onRequestNotificationPermission = {
+                        notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    },
                     onCheckUpdate = onCheckUpdate,
                     onInstallUpdate = onInstallUpdate,
                     onSignOut = onSignOut
-                )else -> Text("Esta sección está pendiente de migración nativa. Tu cuenta y biblioteca siguen conectadas.",
+                )
+                else -> Text("Esta sección está pendiente de migración nativa. Tu cuenta y biblioteca siguen conectadas.",
                     color = Muted, lineHeight = 22.sp)
             }
             if (message != null) Text(message, color = Muted, fontSize = 12.sp)
