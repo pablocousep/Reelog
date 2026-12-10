@@ -5,13 +5,13 @@
 App para llevar el seguimiento de películas y series: pendientes, vistas (con fecha), favoritos, listas, valoraciones, progreso por episodios, calendario de estrenos y novedades de lo que sigues. Gratis y sin anuncios. Proyecto personal y no comercial.
 
 - **Web:** https://reelog.netlify.app/
-- **Android:** APK con la misma app dentro de un WebView, más notificaciones, widget e icono temático de Material You.
+- **Android:** aplicación nativa en Kotlin + Jetpack Compose. La versión Android ya no utiliza WebView; la web se mantiene como aplicación independiente.
 
 ## Qué incluye
 
 - Cuenta con Google o correo y sincronización entre dispositivos (Supabase); funciona también sin conexión y sin cuenta.
-- Introducción para quien abre la app por primera vez.
-- Importar desde Letterboxd, IMDb, TV Time, Trakt, Simkl, SeriesGuide, Moviebase o un CSV propio, con revisión antes de añadir.
+- Introducción inicial sin preguntas sobre aplicaciones anteriores ni importaciones obligatorias.
+- Importar voluntariamente desde Letterboxd, IMDb, TV Time, Trakt, Simkl, SeriesGuide, Moviebase o un CSV propio, con revisión antes de añadir.
 - Escudo anti-spoilers, Inicio personalizable con recomendaciones «Para ti» y check-in «Viendo ahora».
 - Listas con orden manual, tier lists exportables a imagen y portada propia.
 - «Dónde ver» en España y filtros por plataforma y duración.
@@ -20,27 +20,36 @@ App para llevar el seguimiento de películas y series: pendientes, vistas (con f
 ## Estructura
 
 ```
-index.html               La app completa (HTML + CSS + JS, sin dependencias): web y contenido del APK
+index.html               La app web completa (HTML + CSS + JS, sin dependencias)
 privacidad.html          Política de privacidad
 condiciones.html         Condiciones de uso
-manifest.webmanifest     Manifiesto para instalar la web como app (PWA)
-sw.js                    Service worker: abre la app aunque no haya red
-icon.svg, logo-r.svg     Logotipo en vectores (con fondo / solo la R)
+manifest.webmanifest     Manifiesto para instalar la web como PWA
+sw.js                    Service worker de la web
+icon.svg, logo-r.svg     Logotipo en vectores
 icon-*.png               Iconos de la web
 netlify.toml             Publicación en Netlify (solo la web)
-supabase/schema.sql      Base de datos: biblioteca por usuario, reglas de acceso y borrado de cuenta
-android/                 Proyecto de Android Studio (Java, sin librerías externas)
+supabase/schema.sql      Esquema compartido, reglas RLS y borrado de cuenta
+android/                 Aplicación Android nativa (Kotlin + Jetpack Compose)
   app/src/main/java/io/github/pablocousep/reelog/
-    MainActivity.java    WebView, botón atrás, archivos, inicio de sesión con Google y puente
-                         JavaScript ↔ Android (window.ReelogNative)
-    Notifier.java        Comprueba en TMDB lo que sigues y muestra las notificaciones
-    NextWidget.java      Widget de la pantalla de inicio: siguiente episodio y búsqueda
-    CheckService.java    Tarea periódica del sistema (JobScheduler), cada ~4 horas
-  app/src/main/res/      Icono adaptable y monocromo (vectores), widget
-  app/reelog.keystore    Clave de firma (misma firma en todas las versiones)
-.github/workflows/       Compila el APK en GitHub Actions y lo publica en Releases
-tools/                   Scripts para reempaquetar y firmar el APK sin Android Studio
+    ReelogActivity.kt    Activity Compose y navegación nativa
+    data/                Repositorios TMDB, Supabase, biblioteca, sincronización e importación
+    Notifier.kt          Notificaciones de episodios y estrenos
+    NextWidget.kt        Widget de la pantalla de inicio
+    CheckService.kt      Tarea periódica del sistema (JobScheduler)
+    Updater.kt           Actualizador de APK para la variante GitHub
+  app/src/main/res/      Recursos, iconos, temas y widget
+  gradlew                Wrapper de Gradle
+.github/workflows/       CI de Android nativo y publicación de APK
+tools/                   Scripts de mantenimiento y publicación
 ```
+
+## Migración Android
+
+El desarrollo nativo se realiza en la rama `migration/kotlin-compose`. La rama `main` y la web permanecen independientes hasta completar la validación y la paridad funcional.
+
+La app nativa conserva el backend y las cuentas existentes de Supabase. La importación de bibliotecas es opcional y está disponible desde Ajustes; no se fuerza durante el primer inicio.
+
+Consulta el estado detallado, las pruebas pendientes y los criterios de lanzamiento en [android/MIGRACION-KOTLIN.md](android/MIGRACION-KOTLIN.md).
 
 ## Atribución
 
