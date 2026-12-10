@@ -77,6 +77,53 @@ class LibraryMergeEngineTest {
         assertEquals(4, ratings.optInt("t3"))
     }
 
+    @Test fun mergesIndependentChangesInsideTheSameCustomList() {
+        val base = JSONObject().put("lists", JSONArray().put(
+            JSONObject().put("id", "l1").put("name", "Watch later")
+                .put("items", JSONArray(listOf("m1", "m2")))
+                .put("tiers", JSONObject().put("m1", "S"))
+        ))
+        val local = JSONObject().put("lists", JSONArray().put(
+            JSONObject().put("id", "l1").put("name", "My list")
+                .put("items", JSONArray(listOf("m2", "m1", "m3")))
+                .put("tiers", JSONObject().put("m1", "A").put("m2", "B"))
+        ))
+        val cloud = JSONObject().put("lists", JSONArray().put(
+            JSONObject().put("id", "l1").put("name", "Watch later")
+                .put("items", JSONArray(listOf("m1", "m2", "m4")))
+                .put("tiers", JSONObject().put("m1", "S").put("m4", "C"))
+        ))
+
+        val merged = LibraryMergeEngine.merge(local, cloud, base)
+        val list = merged.optJSONArray("lists")!!.optJSONObject(0)!!
+        val items = list.optJSONArray("items")!!
+
+        assertEquals("My list", list.optString("name"))
+        assertEquals(listOf("m2", "m1", "m3", "m4"),
+            (0 until items.length()).map { items.optString(it) })
+        val tiers = list.optJSONObject("tiers")!!
+        assertEquals("A", tiers.optString("m1"))
+        assertEquals("B", tiers.optString("m2"))
+        assertEquals("C", tiers.optString("m4"))
+    }
+
+    @Test fun listMergeAppliesLocalRemovalWithoutDroppingCloudOnlyMembers() {
+        val base = JSONObject().put("lists", JSONArray().put(
+            JSONObject().put("id", "l1").put("items", JSONArray(listOf("m1", "m2", "m3")))
+        ))
+        val local = JSONObject().put("lists", JSONArray().put(
+            JSONObject().put("id", "l1").put("items", JSONArray(listOf("m1", "m3")))
+        ))
+        val cloud = JSONObject().put("lists", JSONArray().put(
+            JSONObject().put("id", "l1").put("items", JSONArray(listOf("m1", "m2", "m3", "m4")))
+        ))
+
+        val merged = LibraryMergeEngine.merge(local, cloud, base)
+        val items = merged.optJSONArray("lists")!!.optJSONObject(0)!!.optJSONArray("items")!!
+        assertEquals(listOf("m1", "m3", "m4"),
+            (0 until items.length()).map { items.optString(it) })
+    }
+
     @Test fun mergesDiaryAndCustomListsByIdIncludingDeletes() {
         val baseDiary = JSONArray()
             .put(JSONObject().put("id", "v1").put("k", "m1").put("note", "base"))

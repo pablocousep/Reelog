@@ -50,20 +50,33 @@ object LibraryMergeEngine {
             if (cloud.has(key) || local.has(key) || base.has(key)) result.put(key, cloudObject)
         }
 
-        // Diary and custom lists are keyed by stable IDs to merge edits, additions and deletions.
-        listOf("lists", "diary").forEach { key ->
-            val baseArray = base.optJSONArray(key) ?: JSONArray()
-            val localArray = local.optJSONArray(key) ?: JSONArray()
-            val cloudArray = cloud.optJSONArray(key) ?: JSONArray()
-            val baseMap = jsonArrayById(baseArray)
-            val localMap = jsonArrayById(localArray)
-            val cloudMap = jsonArrayById(cloudArray)
-            baseMap.keys.forEach { id -> if (!localMap.containsKey(id)) cloudMap.remove(id) }
-            localMap.forEach { (id, value) ->
-                val before = baseMap[id]?.toString()
-                if (before != value.toString()) cloudMap[id] = value
+        // Diary records are keyed by stable IDs; local edits win only for the same event.
+        val baseDiary = jsonArrayById(base.optJSONArray("diary") ?: JSONArray())
+        val localDiary = jsonArrayById(local.optJSONArray("diary") ?: JSONArray())
+        val cloudDiary = jsonArrayById(cloud.optJSONArray("diary") ?: JSONArray())
+        baseDiary.keys.forEach { id -> if (!localDiary.containsKey(id)) cloudDiary.remove(id) }
+        localDiary.forEach { (id, value) ->
+            if (baseDiary[id]?.toString() != value.toString()) cloudDiary[id] = value
+        }
+        result.put("diary", JSONArray(cloudDiary.values.toList()))
+
+        // Merge each custom list internally so independent title additions from two
+        // devices survive. Local edits still win for the same list field/item.
+        val baseLists = jsonArrayById(base.optJSONArray("lists") ?: JSONArray())
+        val localLists = jsonArrayById(local.optJSONArray("lists") ?: JSONArray())
+        val cloudLists = jsonArrayById(cloud.optJSONArray("lists") ?: JSONArray())
+        baseLists.keys.forEach { id -> if (!localLists.containsKey(id)) cloudLists.remove(id) }
+        localLists.forEach { (id, localList) ->
+            val baseList = baseLists[id]
+            val cloudList = cloudLists[id]
+            cloudLists[id] = when {
+                baseList == null || cloudList == null -> localList
+                baseList.toString() == localList.toString() -> cloudList
+                else -> mergeCustomList(baseList, localList, cloudList)
             }
-            result.put(key, JSONArray(cloudMap.values.toList()))
+        }
+        if (base.has("lists") || local.has("lists") || cloud.has("lists")) {
+            result.put("lists", JSONArray(cloudLists.values.toList()))
         }
 
         // Home layout is an ordered array: apply a local layout only when it changed from base.
@@ -103,6 +116,74 @@ object LibraryMergeEngine {
         watchlist.removeAll(watched)
         data.put("watched", JSONArray(watched))
         data.put("watchlist", JSONArray(watchlist))
+    }
+
+    private fun mergeCustomList(base: JSONObject, local: JSONObject, cloud: JSONObject): JSONObject {
+        val result = JSONObject(cloud.toString())
+        val scalarKeys = LinkedHashSet<String>()
+        base.keys().forEach { scalarKeys.add(it) }
+        local.keys().forEach { scalarKeys.add(it) }
+        scalarKeys.removeAll(setOf("items", "tiers", "id"))
+        scalarKeys.forEach { key ->
+            if (base.opt(key)?.toString() != local.opt(key)?.toString()) {
+                if (local.has(key)) result.put(key, local.get(key)) else result.remove(key)
+            }
+        }
+
+        val baseItems = base.optJSONArray("items") ?: JSONArray()
+        val localItems = local.optJSONArray("items") ?: JSONArray()
+        val cloudItems = cloud.optJSONArray("items") ?: JSONArray()
+        result.put("items", mergeOrderedItems(baseItems, localItems, cloudItems))
+
+        val baseTiers = base.optJSONObject("tiers") ?: JSONObject()
+        val localTiers = local.optJSONObject("tiers") ?: JSONObject()
+        val mergedTiers = JSONObject(cloud.optJSONObject("tiers")?.toString() ?: "{}")
+        val tierKeys = LinkedHashSet<String>()
+        baseTiers.keys().forEach { tierKeys.add(it) }
+        localTiers.keys().forEach { tierKeys.add(it) }
+        tierKeys.forEach { key ->
+            if (baseTiers.opt(key)?.toString() != localTiers.opt(key)?.toString()) {
+                if (localTiers.has(key)) mergedTiers.put(key, localTiers.get(key))
+                else mergedTiers.remove(key)
+            }
+        }
+        if (base.has("tiers") || local.has("tiers") || cloud.has("tiers")) result.put("tiers", mergedTiers)
+        return result
+    }
+
+    /**
+     * Applies local additions/removals to the cloud order. If both devices reorder
+     * existing members, local order wins while cloud-only additions remain at the end.
+     */
+    private fun mergeOrderedItems(base: JSONArray, local: JSONArray, cloud: JSONArray): JSONArray {
+        val baseValues = (0 until base.length()).map { base.optString(it) }.filter { it.isNotBlank() }.distinct()
+        val localValues = (0 until local.length()).map { local.optString(it) }.filter { it.isNotBlank() }.distinct()
+        val cloudValues = (0 until cloud.length()).map { cloud.optString(it) }.filter { it.isNotBlank() }.distinct()
+        val baseSet = baseValues.toSet()
+        val localSet = localValues.toSet()
+        val cloudSet = cloudValues.toSet()
+        val merged = cloudValues.filterNot { it in baseSet && it !in localSet }.toMutableList()
+        val baseOrderKeptLocally = baseValues.filter { it in localSet }
+        val localBaseOrder = localValues.filter { it in baseSet }
+        val localReordered = localBaseOrder != baseOrderKeptLocally
+
+        if (localReordered) {
+            val cloudOnly = cloudValues.filter { it !in baseSet && it !in localSet }
+            return JSONArray((localValues + cloudOnly).distinct())
+        }
+
+        localValues.filter { it !in baseSet && it !in merged }.forEach { added ->
+            val position = localValues.indexOf(added)
+            val previous = localValues.take(position).lastOrNull { it in merged }
+            val next = localValues.drop(position + 1).firstOrNull { it in merged }
+            val insertion = when {
+                previous != null -> merged.indexOf(previous) + 1
+                next != null -> merged.indexOf(next)
+                else -> merged.size
+            }
+            merged.add(insertion.coerceIn(0, merged.size), added)
+        }
+        return JSONArray(merged.distinct())
     }
 
     private fun jsonArrayById(array: JSONArray): LinkedHashMap<String, JSONObject> {
