@@ -13,6 +13,7 @@ android {
         applicationId 'io.github.pablocousep.reelog'
         minSdk 24
         targetSdk 36
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         versionCode(project.hasProperty('versionCode') ? (project.property('versionCode') as int)
                 : (int) ((System.currentTimeMillis() - 1767225600000L).intdiv(60000L)) + 1000)
         versionName '1.0'
@@ -93,6 +94,10 @@ dependencies {
     implementation 'androidx.credentials:credentials-play-services-auth:1.5.0'
     implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'
     testImplementation 'junit:junit:4.13.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.compose.ui:ui-test-junit4'
+    debugImplementation 'androidx.compose.ui:ui-test-manifest'
     testImplementation 'org.json:json:20250517'
     debugImplementation 'androidx.compose.ui:ui-tooling'
 }
