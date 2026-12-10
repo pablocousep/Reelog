@@ -104,7 +104,7 @@ internal fun NativeSeriesTab(
             }
             upcoming.forEach { event ->
                 Row(
-                    Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp))
+                    Modifier.fillMaxWidth().background(SeriesPanel, RoundedCornerShape(14.dp))
                         .clickable { onOpenKey(event.media.key) }.padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
