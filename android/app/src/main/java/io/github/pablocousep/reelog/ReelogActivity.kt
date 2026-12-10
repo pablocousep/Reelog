@@ -318,6 +318,26 @@ private fun ReelogRoot(
                     }
                 }
             },
+            onExportStatistics = { analytics ->
+                scope.launch {
+                    try {
+                        val bitmap = withContext(Dispatchers.IO) { StatisticsExporter.render(analytics) }
+                        val uri = withContext(Dispatchers.IO) {
+                            TierListExporter.saveToGallery(context, bitmap, "estadisticas")
+                        }
+                        bitmap.recycle()
+                        val share = Intent(Intent.ACTION_SEND).apply {
+                            type = "image/png"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        context.startActivity(Intent.createChooser(share, "Compartir estadísticas"))
+                        message = "Estadísticas guardadas en Imágenes/Reelog."
+                    } catch (e: Exception) {
+                        message = e.message ?: "No se pudieron exportar las estadísticas."
+                    }
+                }
+            },
             onSaveActiveCheckIn = { current ->
                 library.saveActiveCheckIn(current)
                 activeCheckIn = current?.let { org.json.JSONObject(it.toString()) }
@@ -569,13 +589,20 @@ private fun NativeLoginScreen(
 }
 
 @Composable
-private fun NativeStatisticsTab(data: org.json.JSONObject, onBack: () -> Unit) {
+private fun NativeStatisticsTab(
+    data: org.json.JSONObject,
+    onBack: () -> Unit,
+    onExportImage: (LibraryAnalytics) -> Unit
+) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val analytics = remember(data.toString()) { LibraryAnalytics.from(data) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically) {
             Text("Resumen de tu actividad", color = Muted)
             TextButton(onClick = onBack) { Text("Volver") }
+        }
+        OutlinedButton(onClick = { onExportImage(analytics) }, modifier = Modifier.fillMaxWidth()) {
+            Text("Exportar estadísticas como PNG")
         }
         val metricRows = listOf(
             listOf("Películas vistas" to analytics.moviesWatched, "Series vistas" to analytics.seriesWatched),
@@ -1709,6 +1736,7 @@ private fun NativeMainScreen(
     initialOpen: String?, initialSearch: Boolean,
     onRefresh: () -> Unit, onSignOut: () -> Unit,
     onDeleteAccount: () -> Unit,
+    onExportStatistics: (LibraryAnalytics) -> Unit,
     onSaveActiveCheckIn: (org.json.JSONObject?) -> Unit,
     onLibraryAction: (MediaTitle, String, Boolean) -> Unit,
     onRate: (MediaTitle, Int) -> Unit,
@@ -2463,7 +2491,11 @@ if (selected == "Inicio") {
                     onOpenKey = { key -> scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } } },
                     onOpenMedia = { selectedMedia = it }
                 )
-"Estadísticas" -> NativeStatisticsTab(data) { selected = "Inicio" }
+"Estadísticas" -> NativeStatisticsTab(
+                    data = data,
+                    onBack = { selected = "Inicio" },
+                    onExportImage = onExportStatistics
+                )
                 "Social" -> NativeSocialTab(
                     session = session,
                     social = social,
