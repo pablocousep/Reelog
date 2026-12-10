@@ -59,6 +59,8 @@ private fun parsePersonCredits(rows: JSONArray?, crew: Boolean): List<NativePers
             "tv" -> "tv"
             else -> continue
         }
+        if (crew && row.optString("job") !in setOf("Director", "Creator") &&
+            row.optString("department") != "Directing") continue
         val id = row.optInt("id")
         if (id <= 0) continue
         if (type == "tv") {
@@ -83,7 +85,7 @@ private fun parsePersonCredits(rows: JSONArray?, crew: Boolean): List<NativePers
         val role = if (crew) {
             row.optString("job").ifBlank { row.optString("department").ifBlank { "Equipo" } }
         } else row.optString("character").ifBlank { "Reparto" }
-        unique.putIfAbsent(media.key, NativePersonCredit(media, role))
+        if (!unique.containsKey(media.key)) unique[media.key] = NativePersonCredit(media, role)
     }
     return unique.values.sortedWith(
         compareByDescending<NativePersonCredit> { it.media.popularity }
@@ -129,7 +131,11 @@ internal fun NativePersonDialog(
         val end = if (deathday.isNotBlank()) LocalDate.parse(deathday) else LocalDate.now()
         Period.between(start, end).years.takeIf { it >= 0 }
     }.getOrNull()
-    val currentCredits = if (section == "Dirección") directing else acting
+    val currentCredits = when {
+        section == "Dirección" && directing.isNotEmpty() -> directing
+        acting.isNotEmpty() -> acting
+        else -> directing
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,

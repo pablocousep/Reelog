@@ -3630,7 +3630,7 @@ if (selected == "Inicio") {
             }
         )
     }
-    selectedMedia?.let { media ->
+    selectedMedia?.takeIf { selectedPersonId == 0 }?.let { media ->
         AlertDialog(onDismissRequest = { selectedMedia = null },
             title = { Text(media.title) },
             text = { Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
