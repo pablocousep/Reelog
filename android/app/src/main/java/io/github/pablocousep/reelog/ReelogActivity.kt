@@ -2507,6 +2507,10 @@ private fun NativeMainScreen(
     var homeMovies by remember { mutableStateOf<List<MediaTitle>>(emptyList()) }
     var homeSeries by remember { mutableStateOf<List<MediaTitle>>(emptyList()) }
     var selectedMedia by remember { mutableStateOf<MediaTitle?>(null) }
+    var selectedPersonId by remember { mutableIntStateOf(0) }
+    var selectedPerson by remember { mutableStateOf<org.json.JSONObject?>(null) }
+    var personBusy by remember { mutableStateOf(false) }
+    var personError by remember { mutableStateOf<String?>(null) }
     var episodePoll by remember { mutableStateOf<Triple<String, Int, Int>?>(null) }
     var episodePollTitle by remember { mutableStateOf("") }
     var pendingEpisodeMark by remember { mutableStateOf<Triple<String, Int, Int>?>(null) }
@@ -2825,6 +2829,25 @@ private fun NativeMainScreen(
         if (current?.type == "tv") {
             try { seasonEpisodes = catalog.seasonDetails(current, selectedSeason).optJSONArray("episodes") }
             catch (_: Exception) { seasonEpisodes = null }
+        }
+    }
+
+    val openPerson: (Int) -> Unit = { personId ->
+        if (personId > 0) {
+            selectedPersonId = personId
+            selectedPerson = null
+            personError = null
+            personBusy = true
+            scope.launch {
+                try {
+                    val details = catalog.personDetails(personId)
+                    if (selectedPersonId == personId) selectedPerson = details
+                } catch (e: Exception) {
+                    if (selectedPersonId == personId) personError = e.message ?: "No se pudo cargar la ficha de esta persona."
+                } finally {
+                    if (selectedPersonId == personId) personBusy = false
+                }
+            }
         }
     }
     LaunchedEffect(selected) {
@@ -3590,6 +3613,23 @@ if (selected == "Inicio") {
         },
         onDismiss = { editingDiaryEntry = null }
     )
+    if (selectedPersonId > 0) {
+        NativePersonDialog(
+            person = selectedPerson,
+            loading = personBusy,
+            error = personError,
+            onDismiss = {
+                selectedPersonId = 0
+                selectedPerson = null
+                personError = null
+            },
+            onOpenMedia = { media ->
+                selectedPersonId = 0
+                selectedPerson = null
+                selectedMedia = media
+            }
+        )
+    }
     selectedMedia?.let { media ->
         AlertDialog(onDismissRequest = { selectedMedia = null },
             title = { Text(media.title) },
@@ -3698,8 +3738,67 @@ if (selected == "Inicio") {
                 val cast = mediaDetails?.optJSONObject("credits")?.optJSONArray("cast")
                 if (cast != null && cast.length() > 0) {
                     Text("Reparto", fontWeight = FontWeight.SemiBold)
-                    Text((0 until minOf(cast.length(), 8)).mapNotNull { cast.optJSONObject(it)?.optString("name") }
-                        .filter { it.isNotBlank() }.joinToString(" · "), color = Muted, fontSize = 12.sp)
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        for (index in 0 until minOf(cast.length(), 14)) {
+                            val person = cast.optJSONObject(index) ?: continue
+                            val personId = person.optInt("id")
+                            val personName = person.optString("name")
+                            if (personId <= 0 || personName.isBlank()) continue
+                            val photoPath = person.optString("profile_path")
+                                .takeIf { it.isNotBlank() && it != "null" }
+                            Column(
+                                Modifier.width(78.dp).clickable { openPerson(personId) },
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                if (photoPath != null) {
+                                    AsyncImage(
+                                        model = "https://image.tmdb.org/t/p/w185$photoPath",
+                                        contentDescription = personName,
+                                        modifier = Modifier.width(66.dp).height(82.dp),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                } else {
+                                    Box(
+                                        Modifier.width(66.dp).height(82.dp)
+                                            .background(Panel, RoundedCornerShape(10.dp)),
+                                        contentAlignment = Alignment.Center
+                                    ) { Text(personName.take(1), fontWeight = FontWeight.Bold, fontSize = 22.sp) }
+                                }
+                                Text(personName, fontSize = 11.sp, fontWeight = FontWeight.Medium,
+                                    maxLines = 2, minLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                Text(person.optString("character"), color = Muted, fontSize = 10.sp,
+                                    maxLines = 2, minLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            }
+                        }
+                    }
+                }
+                val directors = if (media.type == "tv") {
+                    mediaDetails?.optJSONArray("created_by")
+                } else {
+                    mediaDetails?.optJSONObject("credits")?.optJSONArray("crew")
+                }
+                val selectedCrew = directors?.let { rows ->
+                    (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
+                        .filter { media.type == "tv" || it.optString("job") == "Director" || it.optString("department") == "Directing" }
+                        .distinctBy { it.optInt("id") }
+                        .take(3)
+                }.orEmpty()
+                if (selectedCrew.isNotEmpty()) {
+                    Text(if (media.type == "tv") "Creación" else "Dirección", fontWeight = FontWeight.SemiBold)
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        selectedCrew.forEach { creator ->
+                            val id = creator.optInt("id")
+                            val name = creator.optString("name")
+                            if (id > 0 && name.isNotBlank()) {
+                                FilterChip(selected = false, onClick = { openPerson(id) }, label = { Text(name) })
+                            }
+                        }
+                    }
                 }
                 val providers = mediaDetails?.optJSONObject("watch/providers")?.optJSONObject("results")?.optJSONObject("ES")
                 if (providers != null) {
