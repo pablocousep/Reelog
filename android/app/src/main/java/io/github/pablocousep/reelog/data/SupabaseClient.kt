@@ -79,7 +79,14 @@ class SupabaseClient(context: Context) {
             saveSession(request("/auth/v1/token?grant_type=refresh_token", "POST",
                 JSONObject().put("refresh_token", current.refreshToken), authenticated = false))
         } catch (e: Exception) {
-            signOut()
+            // A temporary network/server failure must not erase a valid local session.
+            // Only discard credentials when Supabase explicitly rejects the refresh token.
+            val reason = e.message.orEmpty().lowercase()
+            if (reason.contains("invalid refresh token") ||
+                reason.contains("refresh_token_not_found") ||
+                reason.contains("refresh token not found")) {
+                signOut()
+            }
             throw e
         }
     }
@@ -132,10 +139,15 @@ class SupabaseClient(context: Context) {
                 outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             }
         }
-        val status = connection.responseCode
-        val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-        val raw = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
-        connection.disconnect()
+        val status: Int
+        val raw: String
+        try {
+            status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            raw = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+        } finally {
+            connection.disconnect()
+        }
         if (status !in 200..299) {
             val detail = try { JSONObject(raw).optString("message",
                 JSONObject(raw).optString("msg", JSONObject(raw).optString("error_description", raw))) }
