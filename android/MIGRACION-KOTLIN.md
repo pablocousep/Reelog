@@ -52,7 +52,8 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] Importar varias filas de visionado mantiene cada entrada del diario y la reimportación del mismo evento no duplica el registro.
 - [x] Importador: ampliar alias CSV y reconocer filas sintéticas de episodios/estados de SeriesGuide, Moviebase y estados Simkl comunes.
 - [ ] Validar los formatos con exportaciones reales de Simkl, SeriesGuide y Moviebase.
-- [ ] Exportación avanzada de datos e imágenes (la copia JSON ya está disponible).
+- [x] Exportación de una selección de títulos como copia JSON parcial, conservando el diario, episodios, valoraciones, favoritos y estados asociados. Las listas personalizadas solo se incluyen cuando todos sus títulos están en la selección.
+- [ ] Exportación avanzada de imágenes del diario y estadísticas.
 - [x] Tier Lists S/A/B/C/D con clasificación por título y reordenación manual accesible.
 - [x] Exportación de tier lists a PNG en la galería (límite actual de 120 títulos por imagen).
 - [x] Reordenación táctil de listas con controles de accesibilidad por flechas.
