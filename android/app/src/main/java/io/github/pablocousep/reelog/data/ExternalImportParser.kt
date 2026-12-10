@@ -3,6 +3,7 @@ package io.github.pablocousep.reelog.data
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
+import java.time.LocalDate
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipInputStream
@@ -230,9 +231,11 @@ object ExternalImportParser {
         val value = raw.trim()
         if (value.isBlank()) return null
         val iso = Regex("^(\\d{4})-(\\d{2})-(\\d{2})").find(value)
-        if (iso != null) return iso.value
+        if (iso != null) return runCatching { LocalDate.parse(iso.value).toString() }.getOrNull()
         val dmy = Regex("^(\\d{1,2})[/. -](\\d{1,2})[/. -](\\d{4})").find(value)
-        if (dmy != null) return "%04d-%02d-%02d".format(dmy.groupValues[3].toInt(), dmy.groupValues[2].toInt(), dmy.groupValues[1].toInt())
+        if (dmy != null) return runCatching {
+            LocalDate.of(dmy.groupValues[3].toInt(), dmy.groupValues[2].toInt(), dmy.groupValues[1].toInt()).toString()
+        }.getOrNull()
         return null
     }
 }
