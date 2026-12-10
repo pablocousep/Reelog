@@ -38,7 +38,9 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 ## Pendiente para paridad funcional
 - [x] Catálogo TMDB: paginación, búsqueda y filtros de tipo, año, nota mínima, orden, duración máxima y plataformas en España.
 - [x] Listas normales y tier lists S/A/B/C/D con orden manual mediante controles nativos.
-- [ ] Biblioteca completa: editar/eliminar registros antiguos de forma individual y ampliar los filtros de gestión.
+- [x] Diario: edición y eliminación individual de registros antiguos.
+- [x] Biblioteca: filtros por estado, tipo de contenido, valoración mínima, texto y orden por título, valoración o fecha de visionado.
+- [ ] Biblioteca: exportar selecciones parciales y gestionar etiquetas personalizadas.
 - [x] Series: progreso total y por temporada, protección de títulos de episodios con escudo anti-spoilers y siguiente episodio anunciado cuando TMDB lo proporciona.
 - [x] Calendario de series: próximos episodios de títulos seguidos, estrenados futuros y escudo de spoilers.
 - [x] Calendario de cine: estrenos próximos y películas pendientes con fecha futura.
@@ -46,7 +48,8 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] Calendario visual por días con navegación mensual y detalle de visionados.
 - [x] Ficha pública nativa de amigos: avatar, nombre, usuario, contadores de biblioteca/episodios y diario reciente.
 - [ ] Ampliar controles de privacidad y presentación del perfil público.
-- [x] Importación voluntaria desde CSV/JSON genérico y ZIP con revisión previa; reconoce estructuras comunes de Letterboxd, IMDb, Trakt y exportaciones de seguimiento de series.\n- [x] Importador: ampliar alias CSV y reconocer filas sintéticas de episodios/estados de SeriesGuide, Moviebase y estados Simkl comunes.
+- [x] Importación voluntaria desde CSV/JSON genérico y ZIP con revisión previa; reconoce estructuras comunes de Letterboxd, IMDb, Trakt y exportaciones de seguimiento de series.
+- [x] Importador: ampliar alias CSV y reconocer filas sintéticas de episodios/estados de SeriesGuide, Moviebase y estados Simkl comunes.
 - [ ] Validar los formatos con exportaciones reales de Simkl, SeriesGuide y Moviebase.
 - [ ] Exportación avanzada de datos e imágenes (la copia JSON ya está disponible).
 - [x] Tier Lists S/A/B/C/D con clasificación por título y reordenación manual accesible.

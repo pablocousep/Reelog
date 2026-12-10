@@ -38,6 +38,7 @@ import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import io.github.pablocousep.reelog.data.LibraryStore
 import io.github.pablocousep.reelog.data.LibraryAnalytics
+import io.github.pablocousep.reelog.data.LibraryFilterEngine
 import io.github.pablocousep.reelog.data.WatchProvider
 import io.github.pablocousep.reelog.data.SupabaseClient
 import io.github.pablocousep.reelog.data.TmdbRepository
@@ -742,6 +743,12 @@ private fun NativeLibraryTab(
     onLibraryQueryChange: (String) -> Unit,
     librarySort: String,
     onLibrarySortChange: (String) -> Unit,
+    libraryMediaType: String,
+    onLibraryMediaTypeChange: (String) -> Unit,
+    libraryRatingMode: String,
+    onLibraryRatingModeChange: (String) -> Unit,
+    libraryMinRating: Int,
+    onLibraryMinRatingChange: (Int) -> Unit,
     onDeleteList: (String) -> Unit,
     onSetTier: (String, String, String) -> Unit,
     onMoveListItem: (String, String, Int) -> Unit,
@@ -859,32 +866,38 @@ private fun NativeLibraryTab(
             leadingIcon = { Text("⌕") }
         )
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("Añadidos", "Título", "Valoración").forEach { sort ->
+            listOf("Añadidos", "Título", "Valoración", "Visionado").forEach { sort ->
                 FilterChip(selected = librarySort == sort, onClick = { onLibrarySortChange(sort) }, label = { Text(sort) })
             }
         }
-        val watchlist = data.optJSONArray("watchlist") ?: org.json.JSONArray()
-        val watched = data.optJSONArray("watched") ?: org.json.JSONArray()
-        val watchedKeys = (0 until watched.length()).map { watched.optString(it) }
-        val favorites = data.optJSONArray("favorites") ?: org.json.JSONArray()
-        val favoriteKeys = (0 until favorites.length()).map { favorites.optString(it) }
-        val ratingKeys = data.optJSONObject("ratings")?.keys()?.asSequence()?.toList() ?: emptyList()
-        val keys = watchedKeys + (0 until watchlist.length()).map { watchlist.optString(it) } + favoriteKeys + ratingKeys
-        val filteredKeys = keys.distinct().filter { key ->
-            val itemTitle = data.optJSONObject("items")?.optJSONObject(key)?.optString("title").orEmpty()
-            val matchesFilter = when (libraryFilter) {
-                "Pendientes" -> key in (0 until watchlist.length()).map { watchlist.optString(it) }
-                "Vistas" -> key in watchedKeys
-                "Favoritos" -> key in favoriteKeys
-                else -> true
+        Text("Tipo de contenido", color = Muted, fontSize = 12.sp)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Todo", "Películas", "Series").forEach { type ->
+                FilterChip(selected = libraryMediaType == type,
+                    onClick = { onLibraryMediaTypeChange(type) }, label = { Text(type) })
             }
-            matchesFilter && itemTitle.contains(libraryQuery.trim(), ignoreCase = true)
         }
-        val sortedKeys = when (librarySort) {
-            "Título" -> filteredKeys.sortedBy { data.optJSONObject("items")?.optJSONObject(it)?.optString("title").orEmpty().lowercase() }
-            "Valoración" -> filteredKeys.sortedByDescending { data.optJSONObject("ratings")?.optInt(it) ?: 0 }
-            else -> filteredKeys
+        Text("Valoración personal", color = Muted, fontSize = 12.sp)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Todas", "Valoradas", "Sin valorar").forEach { mode ->
+                FilterChip(selected = libraryRatingMode == mode,
+                    onClick = { onLibraryRatingModeChange(mode) }, label = { Text(mode) })
+            }
         }
+        if (libraryRatingMode == "Valoradas") {
+            Text("Nota mínima: $libraryMinRating/5", color = Muted, fontSize = 12.sp)
+            Slider(value = libraryMinRating.toFloat(), onValueChange = { onLibraryMinRatingChange(it.toInt()) },
+                valueRange = 1f..5f, steps = 3)
+        }
+        val sortedKeys = LibraryFilterEngine.keys(
+            data = data,
+            status = libraryFilter,
+            query = libraryQuery,
+            mediaType = libraryMediaType,
+            ratingMode = libraryRatingMode,
+            minRating = libraryMinRating,
+            sort = librarySort
+        )
         if (sortedKeys.isEmpty()) Text(
             if (libraryQuery.isBlank()) "No hay títulos en esta sección todavía." else "No hay resultados para «$libraryQuery».",
             color = Muted
@@ -1608,6 +1621,9 @@ private fun NativeMainScreen(
     var libraryFilter by remember { mutableStateOf("Todo") }
     var libraryQuery by remember { mutableStateOf("") }
     var librarySort by remember { mutableStateOf("Añadidos") }
+    var libraryMediaType by remember { mutableStateOf("Todo") }
+    var libraryRatingMode by remember { mutableStateOf("Todas") }
+    var libraryMinRating by remember { mutableIntStateOf(3) }
     var showHomeDialog by remember { mutableStateOf(false) }
     val defaultHomeBlocks = listOf(
         "hero" to "Destacado de la semana",
@@ -2209,6 +2225,12 @@ if (selected == "Inicio") {
                     onLibraryQueryChange = { libraryQuery = it },
                     librarySort = librarySort,
                     onLibrarySortChange = { librarySort = it },
+                    libraryMediaType = libraryMediaType,
+                    onLibraryMediaTypeChange = { libraryMediaType = it },
+                    libraryRatingMode = libraryRatingMode,
+                    onLibraryRatingModeChange = { libraryRatingMode = it },
+                    libraryMinRating = libraryMinRating,
+                    onLibraryMinRatingChange = { libraryMinRating = it.coerceIn(1, 5) },
                     onDeleteList = onDeleteList,
                     onSetTier = onSetTier,
                     onMoveListItem = onMoveListItem,
