@@ -29,7 +29,7 @@ object Notifier {
     const val PERIOD = 4L * 60 * 60 * 1000
     private const val MAX_ITEMS = 60
     private val months = arrayOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
-    @Volatile private var accountGeneration = 0L
+    private val accountGeneration = NotificationGeneration()
 
     fun prefs(context: Context): SharedPreferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     fun enabled(context: Context): Boolean = prefs(context).getBoolean("enabled", false)
@@ -56,7 +56,7 @@ object Notifier {
 
     /** Remove account-specific notification state before sign-out/account switching. */
     fun clearAccountData(context: Context) {
-        accountGeneration++
+        accountGeneration.invalidate()
         val scheduler = context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as? JobScheduler
         scheduler?.cancel(JOB_ID)
         prefs(context).edit()
@@ -76,7 +76,7 @@ object Notifier {
 
     @Synchronized fun check(context: Context): Int {
         val p = prefs(context)
-        val runGeneration = accountGeneration
+        val runGeneration = accountGeneration.snapshot()
         if (!p.getBoolean("enabled", false)) return 0
         return try {
             val follow = JSONObject(p.getString("follow", "{}") ?: "{}")
@@ -88,7 +88,7 @@ object Notifier {
             val next = JSONObject()
             var shown = 0
             for (i in 0 until minOf(items.length(), MAX_ITEMS)) {
-                if (runGeneration != accountGeneration || !p.getBoolean("enabled", false)) return 0
+                if (!accountGeneration.isCurrent(runGeneration) || !p.getBoolean("enabled", false)) return 0
                 val entry = items.optJSONObject(i) ?: continue
                 val key = entry.optString("k")
                 if (!key.matches(Regex("[mt]\\d+"))) continue
@@ -106,7 +106,7 @@ object Notifier {
                 if (includeProviders) diffProviders(details, old, snapshot, providers, messages)
                 next.put(key, snapshot)
                 if (messages.isNotEmpty() && permitted(context) &&
-                    runGeneration == accountGeneration && p.getBoolean("enabled", false)) {
+                    accountGeneration.isCurrent(runGeneration) && p.getBoolean("enabled", false)) {
                     notify(context, key, title, messages.joinToString("\n"), details.optString("poster_path"))
                     shown++
                 }
