@@ -2396,16 +2396,7 @@ private fun NativeMainScreen(
                         .distinctBy { it.media.key }
                         .sortedBy { it.date }.take(40)
                 } else {
-                    val trackedKeys = linkedSetOf<String>()
-                    listOf("watched", "watchlist", "favorites").forEach { field ->
-                        val rows = data.optJSONArray(field) ?: org.json.JSONArray()
-                        for (i in 0 until rows.length()) {
-                            val key = rows.optString(i)
-                            if (key.startsWith("t")) trackedKeys.add(key)
-                        }
-                    }
-                    val episodes = data.optJSONObject("eps")
-                    episodes?.keys()?.asSequence()?.filter { it.startsWith("t") }?.forEach { trackedKeys.add(it) }
+                    val trackedKeys = SeriesLibraryProjection.entries(data).map { it.key }
                     val tracked = kotlinx.coroutines.coroutineScope {
                         trackedKeys.take(20).map { key ->
                             async {
@@ -2426,8 +2417,21 @@ private fun NativeMainScreen(
                         }.awaitAll().flatten()
                     }
                     val seen = tracked.map { it.media.key }.toSet()
-                    val premieres = catalog.upcomingSeries(today, 1)
-                        .filter { it.releaseDate.length >= 10 && it.releaseDate >= today && it.key !in seen }
+                    val premierePages = kotlinx.coroutines.coroutineScope {
+                        (1..2).map { page ->
+                            async { catalog.upcomingSeries(today, page) }
+                        }.awaitAll().flatten()
+                    }
+                    val latestPremiereDate = java.time.LocalDate.parse(today).plusDays(150).toString()
+                    val premieres = premierePages
+                        .filter {
+                            it.releaseDate.length >= 10 &&
+                                it.releaseDate >= today &&
+                                it.releaseDate <= latestPremiereDate &&
+                                it.posterPath != null &&
+                                it.key !in seen
+                        }
+                        .distinctBy { it.key }
                         .map { NativeCalendarEvent(it.releaseDate, it, "Estreno de serie") }
                     calendarSeriesEvents = (tracked + premieres).distinctBy { it.media.key }
                         .sortedBy { it.date }.take(40)
