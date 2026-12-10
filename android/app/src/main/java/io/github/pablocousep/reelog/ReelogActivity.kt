@@ -1726,7 +1726,7 @@ private fun NativeMainScreen(
             catch (e: Exception) { activityThreadError = e.message ?: "No se pudo cargar la conversación." }
             finally { activityThreadBusy = false }
         }
-
+    }
     val startCheckIn: (MediaTitle) -> Unit = { media ->
         scope.launch {
             try {
@@ -1821,7 +1821,6 @@ private fun NativeMainScreen(
                 checkInNotice = e.message ?: "No se pudo finalizar el check-in."
             }
         }
-    }
     }
     LaunchedEffect(selected) {
         if (selected == "Explorar") {
