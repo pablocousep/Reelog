@@ -16,6 +16,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,10 +44,20 @@ internal fun NativeSeriesTab(
     upcoming: List<NativeCalendarEvent>,
     upcomingBusy: Boolean,
     upcomingError: String?,
-    onOpenKey: (String) -> Unit
+    onOpenKey: (String) -> Unit,
+    onMarkNextEpisode: (String, String) -> Unit
 ) {
     var mode by remember { mutableStateOf("Siguiendo") }
     val sorted = remember(data.toString()) { SeriesLibraryProjection.entries(data) }
+    var selectedMarkKey by remember { mutableStateOf<String?>(null) }
+    var markDateError by remember { mutableStateOf<String?>(null) }
+    val today = remember { java.time.LocalDate.now() }
+    val todayMillis = remember(today) {
+        today.atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
+    }
+    val markDatePicker = androidx.compose.material3.rememberDatePickerState(
+        initialSelectedDateMillis = todayMillis
+    )
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
@@ -92,6 +106,11 @@ internal fun NativeSeriesTab(
                             color = SeriesMuted, fontSize = 11.sp
                         )
                     }
+                    TextButton(
+                        onClick = { selectedMarkKey = key; markDateError = null },
+                        enabled = !upcomingBusy,
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                    ) { Text("Marcar", fontSize = 11.sp) }
                     Text("›", color = SeriesMuted, fontSize = 23.sp)
                 }
             }
@@ -119,6 +138,39 @@ internal fun NativeSeriesTab(
                         Text(event.date, color = SeriesMuted, fontSize = 11.sp)
                     }
                     Text("›", color = SeriesMuted, fontSize = 23.sp)
+                }
+            }
+        }
+    }
+
+    selectedMarkKey?.let { key ->
+        DatePickerDialog(
+            onDismissRequest = { selectedMarkKey = null; markDateError = null },
+            confirmButton = {
+                TextButton(onClick = {
+                    val millis = markDatePicker.selectedDateMillis ?: todayMillis
+                    val selectedDate = java.time.Instant.ofEpochMilli(millis)
+                        .atZone(java.time.ZoneOffset.UTC).toLocalDate()
+                    if (selectedDate.isAfter(today)) {
+                        markDateError = "No puedes registrar episodios en una fecha futura."
+                    } else {
+                        onMarkNextEpisode(key, selectedDate.toString())
+                        selectedMarkKey = null
+                        markDateError = null
+                    }
+                }) { Text("Guardar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { selectedMarkKey = null; markDateError = null }) {
+                    Text("Cancelar")
+                }
+            }
+        ) {
+            Column {
+                DatePicker(state = markDatePicker)
+                markDateError?.let {
+                    Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
                 }
             }
         }
