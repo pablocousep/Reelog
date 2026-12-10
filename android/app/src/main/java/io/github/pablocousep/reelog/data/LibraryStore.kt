@@ -16,6 +16,7 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
     private val prefs = context.getSharedPreferences("reelog_native_library", Context.MODE_PRIVATE)
     private var revision: Long? = null
     private val syncMutex = Mutex()
+    private val localLock = Any()
     private fun scoped(key: String): String {
         val uid = supabase.session()?.userId ?: return "signed_out:$key"
         return "$uid:$key"
@@ -31,11 +32,13 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         val items: JSONObject
     )
 
-    fun local(): JSONObject = try {
-        JSONObject(prefs.getString(scoped("library"), "{}") ?: "{}")
-    } catch (_: Exception) { JSONObject() }
+    fun local(): JSONObject = synchronized(localLock) {
+        try {
+            JSONObject(prefs.getString(scoped("library"), "{}") ?: "{}")
+        } catch (_: Exception) { JSONObject() }
+    }
 
-    fun saveLocal(data: JSONObject) {
+    fun saveLocal(data: JSONObject) = synchronized(localLock) {
         prefs.edit().putString(scoped("library"), data.toString())
             .putBoolean(scoped("dirty"), true).apply()
     }
@@ -52,16 +55,27 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         val remote = supabase.loadLibrary()
         val cloudData = remote.optJSONObject("data") ?: JSONObject()
         revision = if (remote.isNull("rev")) null else remote.optLong("rev")
-        val local = local()
+        val localBeforeSync = local()
         val base = try { JSONObject(prefs.getString(scoped("synced_library"), "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
         val dirty = prefs.getBoolean(scoped("dirty"), false)
-        val merged = if (dirty && local.length() > 0) mergeByKey(local, cloudData, base) else cloudData
+        val merged = if (dirty && localBeforeSync.length() > 0) mergeByKey(localBeforeSync, cloudData, base) else cloudData
         normalizeCollections(merged)
         val changed = merged.toString() != cloudData.toString()
-        saveLocal(merged)
         if (changed) revision = supabase.saveLibrary(merged, revision)
-        prefs.edit().putBoolean(scoped("dirty"), false)
-            .putString(scoped("synced_library"), merged.toString()).apply()
+        synchronized(localLock) {
+            val currentLocal = try { JSONObject(prefs.getString(scoped("library"), "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
+            val changedDuringSync = currentLocal.toString() != localBeforeSync.toString()
+            if (!changedDuringSync) {
+                prefs.edit().putString(scoped("library"), merged.toString())
+                    .putBoolean(scoped("dirty"), false)
+                    .putString(scoped("synced_library"), merged.toString()).apply()
+            } else {
+                // Keep edits made while the network request was in flight. The merged
+                // cloud snapshot becomes the next three-way merge base.
+                prefs.edit().putBoolean(scoped("dirty"), true)
+                    .putString(scoped("synced_library"), merged.toString()).apply()
+            }
+        }
         merged
         }
     }
