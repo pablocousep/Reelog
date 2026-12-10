@@ -52,6 +52,7 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         val base = try { JSONObject(prefs.getString(scoped("synced_library"), "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
         val dirty = prefs.getBoolean(scoped("dirty"), false)
         val merged = if (dirty && local.length() > 0) mergeByKey(local, cloudData, base) else cloudData
+        normalizeCollections(merged)
         val changed = merged.toString() != cloudData.toString()
         saveLocal(merged)
         if (changed) revision = supabase.saveLibrary(merged, revision)
@@ -124,6 +125,7 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         activity.put(0, JSONObject().put("k", media.key).put("verb", verb).put("x", "").put("t", System.currentTimeMillis()))
         while (activity.length() > 50) activity.remove(activity.length() - 1)
         data.put("activity", activity)
+        normalizeCollections(data)
         saveLocal(data)
     }
 
@@ -337,11 +339,21 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
             if (merged.isNotEmpty()) current.put(key, JSONArray(merged.values.toList()))
         }
         incoming.optJSONArray("home")?.let { current.put("home", it) }
+        normalizeCollections(current)
         saveLocal(current)
     }
     fun isIn(collection: String, key: String): Boolean {
         val array = local().optJSONArray(collection) ?: return false
         return (0 until array.length()).any { array.optString(it) == key }
+    }
+
+    /** A title cannot be both pending and watched, even after cross-device merges. */
+    private fun normalizeCollections(data: JSONObject) {
+        val watched = data.optJSONArray("watched").asStringSet()
+        val watchlist = data.optJSONArray("watchlist").asStringSet()
+        watchlist.removeAll(watched)
+        data.put("watched", JSONArray(watched))
+        data.put("watchlist", JSONArray(watchlist))
     }
 
     /** Three-way merge: applies only local edits made since the last successful sync. */
