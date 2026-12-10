@@ -53,6 +53,21 @@ object Notifier {
         }
     }
 
+    /** Remove account-specific notification state before sign-out/account switching. */
+    @Synchronized fun clearAccountData(context: Context) {
+        val scheduler = context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as? JobScheduler
+        scheduler?.cancel(JOB_ID)
+        prefs(context).edit()
+            .putBoolean("enabled", false)
+            .remove("follow")
+            .remove("snaps")
+            .remove("widget")
+            .remove("last")
+            .remove("err")
+            .apply()
+        NextWidget.refresh(context)
+    }
+
     fun error(context: Context, throwable: Throwable) {
         runCatching { prefs(context).edit().putString("err", "${throwable.javaClass.simpleName}: ${throwable.message}").apply() }
     }
