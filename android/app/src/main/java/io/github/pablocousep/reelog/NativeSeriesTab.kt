@@ -30,6 +30,9 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import org.json.JSONArray
 import org.json.JSONObject
+import androidx.compose.ui.graphics.Color
+
+private val SeriesMuted = Color(0xFF9298A3)
 
 @Composable
 internal fun NativeSeriesTab(
@@ -69,7 +72,7 @@ internal fun NativeSeriesTab(
         if (mode == "Siguiendo") {
             Text("Mis series · ${sorted.size}", fontWeight = FontWeight.Bold, fontSize = 19.sp)
             if (sorted.isEmpty()) {
-                Text("Todavía no sigues ninguna serie. Añade una desde Explorar y aparecerá aquí.", color = Muted)
+                Text("Todavía no sigues ninguna serie. Añade una desde Explorar y aparecerá aquí.", color = SeriesMuted)
             }
             sorted.forEach { key ->
                 val item = items.optJSONObject(key) ?: JSONObject()
@@ -95,23 +98,23 @@ internal fun NativeSeriesTab(
                                 isPending -> "En tu lista de pendientes"
                                 else -> "En seguimiento"
                             },
-                            color = Muted, fontSize = 12.sp
+                            color = SeriesMuted, fontSize = 12.sp
                         )
                         Text(
                             "$episodeCount episodios registrados" +
                                 if (isFavorite) " · Favorita" else "",
-                            color = Muted, fontSize = 11.sp
+                            color = SeriesMuted, fontSize = 11.sp
                         )
                     }
-                    Text("›", color = Muted, fontSize = 23.sp)
+                    Text("›", color = SeriesMuted, fontSize = 23.sp)
                 }
             }
         } else {
             Text("Próximos episodios", fontWeight = FontWeight.Bold, fontSize = 19.sp)
             if (upcomingBusy) CircularProgressIndicator()
-            if (upcomingError != null) Text(upcomingError, color = Muted)
+            if (upcomingError != null) Text(upcomingError, color = SeriesMuted)
             if (!upcomingBusy && upcoming.isEmpty() && upcomingError == null) {
-                Text("No hay próximos episodios anunciados para tus series.", color = Muted)
+                Text("No hay próximos episodios anunciados para tus series.", color = SeriesMuted)
             }
             upcoming.forEach { event ->
                 Row(
@@ -126,10 +129,10 @@ internal fun NativeSeriesTab(
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(event.media.title, fontWeight = FontWeight.SemiBold)
-                        Text(event.detail ?: event.label, color = Muted, fontSize = 12.sp)
-                        Text(event.date, color = Muted, fontSize = 11.sp)
+                        Text(event.detail.ifBlank { event.label }, color = SeriesMuted, fontSize = 12.sp)
+                        Text(event.date, color = SeriesMuted, fontSize = 11.sp)
                     }
-                    Text("›", color = Muted, fontSize = 23.sp)
+                    Text("›", color = SeriesMuted, fontSize = 23.sp)
                 }
             }
         }
