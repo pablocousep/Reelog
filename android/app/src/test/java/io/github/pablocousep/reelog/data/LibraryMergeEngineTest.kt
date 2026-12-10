@@ -107,6 +107,22 @@ class LibraryMergeEngineTest {
         assertEquals("C", tiers.optString("m4"))
     }
 
+    @Test fun localReorderingDoesNotResurrectAnItemRemovedInTheCloud() {
+        val base = JSONObject().put("lists", JSONArray().put(
+            JSONObject().put("id", "l1").put("items", JSONArray(listOf("m1", "m2", "m3")))
+        ))
+        val local = JSONObject().put("lists", JSONArray().put(
+            JSONObject().put("id", "l1").put("items", JSONArray(listOf("m2", "m1", "m3")))
+        ))
+        val cloud = JSONObject().put("lists", JSONArray().put(
+            JSONObject().put("id", "l1").put("items", JSONArray(listOf("m1", "m3")))
+        ))
+
+        val merged = LibraryMergeEngine.merge(local, cloud, base)
+        val items = merged.optJSONArray("lists")!!.optJSONObject(0)!!.optJSONArray("items")!!
+        assertEquals(listOf("m1", "m3"), (0 until items.length()).map { items.optString(it) })
+    }
+
     @Test fun listMergeAppliesLocalRemovalWithoutDroppingCloudOnlyMembers() {
         val base = JSONObject().put("lists", JSONArray().put(
             JSONObject().put("id", "l1").put("items", JSONArray(listOf("m1", "m2", "m3")))

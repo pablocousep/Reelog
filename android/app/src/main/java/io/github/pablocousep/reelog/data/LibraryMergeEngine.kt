@@ -161,7 +161,6 @@ object LibraryMergeEngine {
         val cloudValues = (0 until cloud.length()).map { cloud.optString(it) }.filter { it.isNotBlank() }.distinct()
         val baseSet = baseValues.toSet()
         val localSet = localValues.toSet()
-        val cloudSet = cloudValues.toSet()
         val merged = cloudValues.filterNot { it in baseSet && it !in localSet }.toMutableList()
         val baseOrderKeptLocally = baseValues.filter { it in localSet }
         val localBaseOrder = localValues.filter { it in baseSet }
@@ -169,7 +168,8 @@ object LibraryMergeEngine {
 
         if (localReordered) {
             val cloudOnly = cloudValues.filter { it !in baseSet && it !in localSet }
-            return JSONArray((localValues + cloudOnly).distinct())
+            val locallyOrderedSurvivors = localValues.filter { it !in baseSet || it in merged }
+            return JSONArray((locallyOrderedSurvivors + cloudOnly).distinct())
         }
 
         localValues.filter { it !in baseSet && it !in merged }.forEach { added ->
