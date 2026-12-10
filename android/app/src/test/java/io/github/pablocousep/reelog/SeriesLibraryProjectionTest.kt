@@ -11,7 +11,7 @@ class SeriesLibraryProjectionTest {
         val data = JSONObject()
             .put("watchlist", JSONArray(listOf("t10", "m20")))
             .put("watched", JSONArray(listOf("t10", "t11")))
-            .put("favorites", JSONArray(listOf("t12", "m21")))
+            .put("favorites", JSONArray(listOf("t10", "t12", "m21")))
             .put("eps", JSONObject().put("t13", 3))
             .put("items", JSONObject()
                 .put("t10", JSONObject().put("title", "Alpha"))
@@ -20,12 +20,13 @@ class SeriesLibraryProjectionTest {
                 .put("t13", JSONObject().put("title", "Delta")))
 
         val entries = SeriesLibraryProjection.entries(data)
-        assertEquals(setOf("t10", "t11", "t12", "t13"), entries.map { it.key }.toSet())
-        assertEquals(4, entries.size)
+        assertEquals(setOf("t10", "t13"), entries.map { it.key }.toSet())
+        assertEquals(2, entries.size)
         assertTrue(entries.first { it.key == "t10" }.pending)
         assertTrue(entries.first { it.key == "t10" }.watched)
-        assertTrue(entries.first { it.key == "t12" }.favorite)
+        assertTrue(entries.first { it.key == "t10" }.favorite)
         assertEquals(3, entries.first { it.key == "t13" }.episodeCount)
+        assertFalse(entries.any { it.key == "t11" || it.key == "t12" })
         assertFalse(entries.any { it.key.startsWith("m") })
     }
 
