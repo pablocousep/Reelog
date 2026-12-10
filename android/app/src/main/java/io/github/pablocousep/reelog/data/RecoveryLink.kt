@@ -31,7 +31,9 @@ data class RecoveryLink(
             return RecoveryLink(access, refresh, expiresAt)
         }
 
+        // URLDecoder treats a literal '+' as a space, but URI fragments use
+        // percent-encoding semantics. Preserve plus signs unless they are %2B.
         private fun decode(value: String): String =
-            runCatching { URLDecoder.decode(value, "UTF-8") }.getOrDefault(value)
+            runCatching { URLDecoder.decode(value.replace("+", "%2B"), "UTF-8") }.getOrDefault(value)
     }
 }
