@@ -657,8 +657,18 @@ private fun ReelogRoot(
             },
             onExportBackup = { library.exportBackup() },
             onRememberMetadata = { key, details ->
+                val before = library.local().toString()
                 library.rememberMetadata(key, details)
-                data = library.local()
+                val updated = library.local()
+                data = updated
+                if (updated.toString() != before) {
+                    // Runtime/genre enrichment is part of the shared library snapshot,
+                    // not a device-only statistics cache.
+                    scope.launch {
+                        try { data = library.sync() }
+                        catch (_: Exception) { data = library.local() }
+                    }
+                }
             }
         )
     }
