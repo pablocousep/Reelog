@@ -6,6 +6,7 @@ import android.provider.OpenableColumns
 import android.os.Build
 import android.Manifest
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.lifecycleScope
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -186,6 +187,8 @@ class ReelogActivity : ComponentActivity() {
     private var updateState by mutableStateOf<org.json.JSONObject?>(null)
     private var deepLinkOpen by mutableStateOf<String?>(null)
     private var deepLinkSearch by mutableStateOf(false)
+    private var passwordRecovery by mutableStateOf(false)
+    private var recoveryMessage by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -195,6 +198,7 @@ class ReelogActivity : ComponentActivity() {
         social = SocialRepository(supabase)
         deepLinkOpen = intent.getStringExtra("open")
         deepLinkSearch = intent.getStringExtra("search") != null
+        handleAuthIntent(intent)
         updater = Updater(this, object : Updater.Listener {
             override fun onUpdateState(json: String) {
                 runOnUiThread { updateState = runCatching { org.json.JSONObject(json) }.getOrNull() }
@@ -208,7 +212,9 @@ class ReelogActivity : ComponentActivity() {
                 background = Bg, surface = Panel, primary = Accent,
                 onBackground = Color.White, onSurface = Color.White
             )) {
-                ReelogRoot(supabase, library, catalog, social, updateState, { updater.check(true) }, { updater.install() }, deepLinkOpen, deepLinkSearch, { googleSignIn() })
+                ReelogRoot(supabase, library, catalog, social, updateState, { updater.check(true) }, { updater.install() },
+                    deepLinkOpen, deepLinkSearch, { googleSignIn() }, passwordRecovery, recoveryMessage,
+                    { passwordRecovery = false; recoveryMessage = null })
             }
         }
     }
@@ -217,9 +223,24 @@ class ReelogActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         if (intent.action == Updater.ACTION_STATUS) updater.onStatus(intent)
+        handleAuthIntent(intent)
         intent.getStringExtra("open")?.let { deepLinkOpen = it }
         if (intent.getStringExtra("search") != null) deepLinkSearch = true
     }
+    private fun handleAuthIntent(intent: Intent) {
+        val link = io.github.pablocousep.reelog.data.RecoveryLink.parse(intent.dataString) ?: return
+        lifecycleScope.launch {
+            try {
+                supabase.restoreRecoverySession(link.accessToken, link.refreshToken, link.expiresAt)
+                recoveryMessage = null
+                passwordRecovery = true
+            } catch (failure: Exception) {
+                passwordRecovery = false
+                recoveryMessage = failure.message ?: "El enlace ha caducado. Solicita uno nuevo."
+            }
+        }
+    }
+
     private suspend fun googleSignIn(): SupabaseClient.Session {
         val rawNonce = ByteArray(32).also { SecureRandom().nextBytes(it) }
         val nonce = Base64.encodeToString(rawNonce, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
@@ -242,7 +263,8 @@ class ReelogActivity : ComponentActivity() {
 private fun ReelogRoot(
     supabase: SupabaseClient, library: LibraryStore, catalog: TmdbRepository,
     social: SocialRepository, updateState: org.json.JSONObject?, onCheckUpdate: () -> Unit, onInstallUpdate: () -> Unit,
-    initialOpen: String?, initialSearch: Boolean, googleLogin: suspend () -> SupabaseClient.Session
+    initialOpen: String?, initialSearch: Boolean, googleLogin: suspend () -> SupabaseClient.Session,
+    passwordRecovery: Boolean, recoveryMessage: String?, onRecoveryComplete: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -251,6 +273,10 @@ private fun ReelogRoot(
     var activeCheckIn by remember(session?.userId) { mutableStateOf(library.activeCheckIn()) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(passwordRecovery) {
+        if (passwordRecovery) session = supabase.session()
+    }
 
     LaunchedEffect(session?.userId) {
         if (session != null) {
@@ -264,8 +290,29 @@ private fun ReelogRoot(
         }
     }
 
-    if (session == null) {
-        NativeLoginScreen(busy, message,
+    if (passwordRecovery && session != null) {
+        NativePasswordRecoveryScreen(
+            busy = busy,
+            message = message ?: recoveryMessage,
+            onSave = { password -> scope.launch {
+                busy = true
+                message = null
+                try {
+                    supabase.updatePassword(password)
+                    message = "Contraseña actualizada correctamente."
+                    onRecoveryComplete()
+                } catch (e: Exception) {
+                    message = e.message ?: "No se pudo actualizar la contraseña."
+                } finally { busy = false }
+            } },
+            onCancel = {
+                supabase.signOut()
+                session = null
+                onRecoveryComplete()
+            }
+        )
+    } else if (session == null) {
+        NativeLoginScreen(busy, message ?: recoveryMessage,
             onLogin = { email, password -> scope.launch {
                 busy = true; message = null
                 try { session = supabase.signIn(email.trim(), password) }
@@ -280,6 +327,16 @@ private fun ReelogRoot(
                     else message = "Cuenta creada. Revisa tu correo para confirmar el registro."
                 } catch (e: Exception) { message = e.message ?: "No se pudo crear la cuenta." }
                 finally { busy = false }
+            } },
+            onForgot = { email -> scope.launch {
+                busy = true
+                message = null
+                try {
+                    supabase.sendPasswordRecovery(email, "reelog://auth")
+                    message = "Si existe una cuenta con ese correo, recibirás un enlace para cambiar la contraseña."
+                } catch (e: Exception) {
+                    message = e.message ?: "No se pudo enviar el enlace de recuperación."
+                } finally { busy = false }
             } },
             onGoogle = { scope.launch {
                 busy = true; message = null
@@ -570,7 +627,7 @@ private fun ReelogRoot(
 @Composable
 private fun NativeLoginScreen(
     busy: Boolean, message: String?, onLogin: (String, String) -> Unit,
-    onSignUp: (String, String) -> Unit, onGoogle: () -> Unit
+    onSignUp: (String, String) -> Unit, onForgot: (String) -> Unit, onGoogle: () -> Unit
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -597,6 +654,13 @@ private fun NativeLoginScreen(
                 enabled = !busy && email.contains("@") && password.length >= 6,
                 modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) {
                 Text(if (busy) "Conectando…" else if (createAccount) "Crear cuenta" else "Iniciar sesión")
+            }
+            if (!createAccount) {
+                TextButton(
+                    onClick = { onForgot(email.trim()) },
+                    enabled = !busy && email.contains("@"),
+                    modifier = Modifier.align(Alignment.End)
+                ) { Text("¿Has olvidado la contraseña?") }
             }
             Spacer(Modifier.height(10.dp))
             OutlinedButton(onClick = onGoogle, enabled = !busy,
@@ -1756,6 +1820,62 @@ private fun NativeSettingsTab(
                 }) { Text("Cancelar") }
             }
         )
+    }
+}
+
+@Composable
+private fun NativePasswordRecoveryScreen(
+    busy: Boolean,
+    message: String?,
+    onSave: (String) -> Unit,
+    onCancel: () -> Unit
+) {
+    var password by remember { mutableStateOf("") }
+    var confirmation by remember { mutableStateOf("") }
+    var validation by remember { mutableStateOf<String?>(null) }
+    Surface(Modifier.fillMaxSize(), color = Bg) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 26.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Spacer(Modifier.height(90.dp))
+            Text("ree", fontSize = 42.sp, fontWeight = FontWeight.Black)
+            Spacer(Modifier.height(36.dp))
+            Text("Contraseña nueva", fontSize = 27.sp, fontWeight = FontWeight.Bold)
+            Text("Elige una contraseña nueva para tu cuenta.", color = Muted)
+            Spacer(Modifier.height(24.dp))
+            OutlinedTextField(
+                value = password, onValueChange = { password = it; validation = null },
+                modifier = Modifier.fillMaxWidth(), label = { Text("Nueva contraseña") },
+                singleLine = true, visualTransformation = PasswordVisualTransformation()
+            )
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = confirmation, onValueChange = { confirmation = it; validation = null },
+                modifier = Modifier.fillMaxWidth(), label = { Text("Repite la contraseña") },
+                singleLine = true, visualTransformation = PasswordVisualTransformation()
+            )
+            if (validation != null) Text(validation!!, color = Color(0xFFFF8B80))
+            if (message != null) Text(message, color = Muted)
+            Spacer(Modifier.height(18.dp))
+            Button(
+                onClick = {
+                    validation = when {
+                        password.length < 6 -> "La contraseña debe tener al menos 6 caracteres."
+                        password != confirmation -> "Las contraseñas no coinciden."
+                        else -> null
+                    }
+                    if (validation == null) onSave(password)
+                },
+                enabled = !busy && password.length >= 6 && confirmation.length >= 6,
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = RoundedCornerShape(16.dp)
+            ) { Text(if (busy) "Guardando…" else "Guardar contraseña") }
+            TextButton(onClick = onCancel, enabled = !busy, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Text("Cancelar")
+            }
+            Spacer(Modifier.height(80.dp))
+        }
     }
 }
 
