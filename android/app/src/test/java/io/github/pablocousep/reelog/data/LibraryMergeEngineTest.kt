@@ -17,6 +17,30 @@ class LibraryMergeEngineTest {
             .associateBy { it.optString("id") }
     }
 
+
+    @Test fun firstLoginCombinesGuestLibraryWithoutOverwritingAccountConflicts() {
+        val guest = JSONObject()
+            .put("watchlist", JSONArray(listOf("m1", "m2")))
+            .put("watched", JSONArray(listOf("t3")))
+            .put("ratings", JSONObject().put("m1", 2).put("m2", 4))
+            .put("diary", JSONArray().put(JSONObject().put("id", "guest-event").put("k", "m1").put("note", "local")))
+        val account = JSONObject()
+            .put("watchlist", JSONArray(listOf("m4")))
+            .put("watched", JSONArray(listOf("m1")))
+            .put("ratings", JSONObject().put("m1", 5).put("t9", 3))
+            .put("diary", JSONArray().put(JSONObject().put("id", "account-event").put("k", "t9").put("note", "cloud")))
+
+        val merged = LibraryMergeEngine.mergeGuestIntoAccount(guest, account)
+
+        assertEquals(setOf("m2", "m4"), ids(merged.optJSONArray("watchlist")))
+        assertEquals(setOf("m1", "t3"), ids(merged.optJSONArray("watched")))
+        val ratings = merged.optJSONObject("ratings")!!
+        assertEquals(5, ratings.optInt("m1"))
+        assertEquals(4, ratings.optInt("m2"))
+        assertEquals(3, ratings.optInt("t9"))
+        assertEquals(setOf("guest-event", "account-event"), objects(merged.optJSONArray("diary")).keys)
+    }
+
     @Test fun mergesSetAdditionsAndRemovalsWithCloudOnlyChanges() {
         val base = JSONObject()
             .put("watchlist", JSONArray(listOf("m1")))
