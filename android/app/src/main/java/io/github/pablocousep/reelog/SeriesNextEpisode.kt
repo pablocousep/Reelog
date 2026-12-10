@@ -10,11 +10,11 @@ internal object SeriesNextEpisode {
     fun find(
         seasons: JSONArray?,
         watchedEpisodes: JSONObject,
-        lastAiredSeason: Int? = null,
-        lastAiredEpisode: Int? = null
+        lastAiredSeason: Int?,
+        lastAiredEpisode: Int?
     ): NextSeriesEpisode? {
-        if (seasons == null) return null
-        val hasAirBoundary = lastAiredSeason != null && lastAiredEpisode != null
+        if (seasons == null || lastAiredSeason == null || lastAiredEpisode == null || lastAiredEpisode <= 0) return null
+        val hasAirBoundary = true
         val orderedSeasons = (0 until seasons.length()).sortedBy { index ->
             seasons.optJSONObject(index)?.optInt("season_number", Int.MAX_VALUE) ?: Int.MAX_VALUE
         }
