@@ -11,6 +11,13 @@ import org.json.JSONObject
  * devices changed the same key, the explicit local change wins.
  */
 object LibraryMergeEngine {
+    /**
+     * First-login merge: retain the existing account snapshot on key conflicts while
+     * adding everything that was created locally before the user signed in.
+     */
+    fun mergeGuestIntoAccount(guest: JSONObject, account: JSONObject): JSONObject =
+        merge(account, guest, JSONObject())
+
     fun merge(local: JSONObject, cloud: JSONObject, base: JSONObject): JSONObject {
         val result = JSONObject(cloud.toString())
 
