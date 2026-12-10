@@ -23,11 +23,23 @@ import java.util.Locale
 
 /** Avisos de episodios, temporadas y estrenos, ejecutados por JobScheduler. */
 object Notifier {
+    data class NewsItem(
+        val id: String,
+        val mediaKey: String,
+        val title: String,
+        val message: String,
+        val posterPath: String,
+        val createdAt: Long,
+        val read: Boolean
+    )
+
     const val PREFS = "reelog_notif"
     const val CHANNEL = "novedades"
     const val JOB_ID = 4242
     const val PERIOD = 4L * 60 * 60 * 1000
     private const val MAX_ITEMS = 60
+    private const val MAX_NEWS = 100
+    private const val NEWS_KEY = "news"
     private val months = arrayOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
     private val accountGeneration = NotificationGeneration()
     private val notificationLock = Any()
@@ -76,12 +88,92 @@ object Notifier {
             .remove("widget")
             .remove("last")
             .remove("err")
+            .remove(NEWS_KEY)
             .apply()
         NextWidget.refresh(context)
     }
 
     fun error(context: Context, throwable: Throwable) {
         runCatching { prefs(context).edit().putString("err", "${throwable.javaClass.simpleName}: ${throwable.message}").apply() }
+    }
+
+    /** Runs the same novelty scan as the scheduled job, respecting its cooldown. */
+    fun checkIfDue(context: Context, force: Boolean = false): Int {
+        val p = prefs(context)
+        if (!p.getBoolean("enabled", false)) return 0
+        val last = p.getLong("last", 0L)
+        if (!force && System.currentTimeMillis() - last < PERIOD) return 0
+        return check(context)
+    }
+
+    /** In-app novelty history, newest first. */
+    fun news(context: Context): List<NewsItem> = synchronized(notificationLock) {
+        val rows = runCatching {
+            JSONArray(prefs(context).getString(NEWS_KEY, "[]") ?: "[]")
+        }.getOrDefault(JSONArray())
+        buildList {
+            for (index in 0 until rows.length()) {
+                val row = rows.optJSONObject(index) ?: continue
+                val id = row.optString("id")
+                val mediaKey = row.optString("k")
+                if (id.isBlank() || !mediaKey.matches(Regex("[mt]\\d+"))) continue
+                add(
+                    NewsItem(
+                        id = id,
+                        mediaKey = mediaKey,
+                        title = row.optString("title").ifBlank { "Reelog" },
+                        message = row.optString("message"),
+                        posterPath = row.optString("poster"),
+                        createdAt = row.optLong("createdAt"),
+                        read = row.optBoolean("read", false)
+                    )
+                )
+            }
+        }.sortedByDescending { it.createdAt }
+    }
+
+    fun markNewsRead(context: Context, id: String? = null) {
+        synchronized(notificationLock) {
+            val p = prefs(context)
+            val rows = runCatching {
+                JSONArray(p.getString(NEWS_KEY, "[]") ?: "[]")
+            }.getOrDefault(JSONArray())
+            for (index in 0 until rows.length()) {
+                val row = rows.optJSONObject(index) ?: continue
+                if (id == null || row.optString("id") == id) row.put("read", true)
+            }
+            p.edit().putString(NEWS_KEY, rows.toString()).apply()
+        }
+    }
+
+    private fun recordNews(
+        context: Context,
+        mediaKey: String,
+        title: String,
+        message: String,
+        posterPath: String
+    ) {
+        val p = prefs(context)
+        val rows = runCatching {
+            JSONArray(p.getString(NEWS_KEY, "[]") ?: "[]")
+        }.getOrDefault(JSONArray())
+        val createdAt = System.currentTimeMillis()
+        rows.put(
+            JSONObject()
+                .put("id", "$mediaKey:$createdAt:${message.hashCode()}")
+                .put("k", mediaKey)
+                .put("title", title)
+                .put("message", message)
+                .put("poster", posterPath)
+                .put("createdAt", createdAt)
+                .put("read", false)
+        )
+        val trimmed = JSONArray()
+        val start = (rows.length() - MAX_NEWS).coerceAtLeast(0)
+        for (index in start until rows.length()) {
+            rows.optJSONObject(index)?.let(trimmed::put)
+        }
+        p.edit().putString(NEWS_KEY, trimmed.toString()).apply()
     }
 
     @Synchronized fun check(context: Context): Int {
@@ -115,14 +207,21 @@ object Notifier {
                 val snapshot = if (tv) diffSeries(details, old, messages) else diffMovie(details, old, messages)
                 if (includeProviders) diffProviders(details, old, snapshot, providers, messages)
                 next.put(key, snapshot)
-                if (messages.isNotEmpty() && permitted(context)) {
-                    val posted = synchronized(notificationLock) {
+                if (messages.isNotEmpty()) {
+                    val message = messages.joinToString("\n")
+                    val saved = synchronized(notificationLock) {
                         if (accountGeneration.isCurrent(runGeneration) && p.getBoolean("enabled", false)) {
-                            notify(context, key, title, messages.joinToString("\n"), details.optString("poster_path"))
-                            true
+                            recordNews(
+                                context, key, title, message,
+                                details.optString("poster_path")
+                            )
+                            if (permitted(context)) {
+                                notify(context, key, title, message, details.optString("poster_path"))
+                                true
+                            } else false
                         } else false
                     }
-                    if (posted) shown++
+                    if (saved) shown++
                 }
             }
             if (!accountGeneration.isCurrent(runGeneration) || !p.getBoolean("enabled", false)) return 0
