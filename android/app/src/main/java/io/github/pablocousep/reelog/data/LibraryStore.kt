@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.delay
 
 /**
  * Modelo compatible con las claves que ya usa Reelog web.
@@ -76,34 +77,54 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
 
     suspend fun sync(): JSONObject = withContext(Dispatchers.IO) {
         syncMutex.withLock {
-        val remote = supabase.loadLibrary()
-        val cloudData = remote.optJSONObject("data") ?: JSONObject()
-        revision = if (remote.isNull("rev")) null else remote.optLong("rev")
-        val localBeforeSync = local()
-        val base = try { JSONObject(prefs.getString(scoped("synced_library"), "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
-        val dirty = prefs.getBoolean(scoped("dirty"), false)
-        val merged = if (dirty && localBeforeSync.length() > 0) {
-            LibraryMergeEngine.merge(localBeforeSync, cloudData, base)
-        } else {
-            JSONObject(cloudData.toString()).also { LibraryMergeEngine.normalizeCollections(it) }
-        }
-        val changed = merged.toString() != cloudData.toString()
-        if (changed) revision = supabase.saveLibrary(merged, revision)
-        synchronized(localLock) {
-            val currentLocal = try { JSONObject(prefs.getString(scoped("library"), "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
-            val changedDuringSync = currentLocal.toString() != localBeforeSync.toString()
-            if (!changedDuringSync) {
-                prefs.edit().putString(scoped("library"), merged.toString())
-                    .putBoolean(scoped("dirty"), false)
-                    .putString(scoped("synced_library"), merged.toString()).apply()
-            } else {
-                // Keep edits made while the network request was in flight. The merged
-                // cloud snapshot becomes the next three-way merge base.
-                prefs.edit().putBoolean(scoped("dirty"), true)
-                    .putString(scoped("synced_library"), merged.toString()).apply()
+            var lastConflict: Exception? = null
+            for (attempt in 0 until LibrarySyncRetryPolicy.MAX_ATTEMPTS) {
+                // Reload the cloud snapshot after every revision conflict. The original
+                // local snapshot and synced base remain intact, so the next three-way
+                // merge can incorporate edits made by the other device.
+                val remote = supabase.loadLibrary()
+                val cloudData = remote.optJSONObject("data") ?: JSONObject()
+                revision = if (remote.isNull("rev")) null else remote.optLong("rev")
+                val localBeforeSync = local()
+                val base = try {
+                    JSONObject(prefs.getString(scoped("synced_library"), "{}") ?: "{}")
+                } catch (_: Exception) { JSONObject() }
+                val dirty = prefs.getBoolean(scoped("dirty"), false)
+                val merged = if (dirty && localBeforeSync.length() > 0) {
+                    LibraryMergeEngine.merge(localBeforeSync, cloudData, base)
+                } else {
+                    JSONObject(cloudData.toString()).also { LibraryMergeEngine.normalizeCollections(it) }
+                }
+                val changed = merged.toString() != cloudData.toString()
+                if (changed) {
+                    try {
+                        revision = supabase.saveLibrary(merged, revision)
+                    } catch (e: Exception) {
+                        if (!LibrarySyncRetryPolicy.shouldRetry(e, attempt)) throw e
+                        lastConflict = e
+                        delay(LibrarySyncRetryPolicy.backoffMillis(attempt))
+                        continue
+                    }
+                }
+                synchronized(localLock) {
+                    val currentLocal = try {
+                        JSONObject(prefs.getString(scoped("library"), "{}") ?: "{}")
+                    } catch (_: Exception) { JSONObject() }
+                    val changedDuringSync = currentLocal.toString() != localBeforeSync.toString()
+                    if (!changedDuringSync) {
+                        prefs.edit().putString(scoped("library"), merged.toString())
+                            .putBoolean(scoped("dirty"), false)
+                            .putString(scoped("synced_library"), merged.toString()).apply()
+                    } else {
+                        // Keep edits made while the network request was in flight. The merged
+                        // cloud snapshot becomes the next three-way merge base.
+                        prefs.edit().putBoolean(scoped("dirty"), true)
+                            .putString(scoped("synced_library"), merged.toString()).apply()
+                    }
+                }
+                return@withLock merged
             }
-        }
-        merged
+            throw lastConflict ?: IllegalStateException("No se pudo sincronizar la biblioteca tras varios intentos.")
         }
     }
 

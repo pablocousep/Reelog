@@ -66,7 +66,8 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] Ajustes nativos: enlaces a política de privacidad y condiciones, y eliminación de cuenta con confirmación escrita mediante `delete_my_account`.
 - [ ] Validar en dispositivos reales permisos, instalación/actualización y flujos de sistema.
 - [x] Pruebas unitarias del merge de tres vías: colecciones, valoraciones/episodios, preferencias, orden del Inicio, diario, listas y eventos; los cambios remotos independientes se conservan y gana el cambio local en conflictos de la misma clave.
-- [ ] Pruebas de sincronización concurrente y resolución de conflictos entre dispositivos/solicitudes reales.
+- [x] Reintentos automáticos acotados para conflictos de revisión, recargando el estado remoto y volviendo a ejecutar el merge; no se reintentan errores de red/autenticación.
+- [ ] Validar carreras reales con dos dispositivos y cambios simultáneos en Supabase.
 - [ ] Paridad funcional, pruebas en dispositivo y publicación.
 
 ## Seguridad y datos
