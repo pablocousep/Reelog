@@ -32,6 +32,7 @@ import org.json.JSONObject
 import androidx.compose.ui.graphics.Color
 
 private val SeriesMuted = Color(0xFF9298A3)
+private val SeriesPanel = Color(0xFF15171B)
 
 @Composable
 internal fun NativeSeriesTab(
@@ -66,7 +67,7 @@ internal fun NativeSeriesTab(
                 val isWatched = item.watched
                 val isFavorite = item.favorite
                 Row(
-                    Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp))
+                    Modifier.fillMaxWidth().background(SeriesPanel, RoundedCornerShape(14.dp))
                         .clickable { onOpenKey(key) }.padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {

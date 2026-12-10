@@ -112,7 +112,7 @@ private fun NativeDiaryEntryDialog(
     )
 }
 
-private data class NativeCalendarEvent(
+internal data class NativeCalendarEvent(
     val date: String,
     val media: MediaTitle,
     val label: String,
