@@ -23,7 +23,7 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] Biblioteca: pendientes, vistas, favoritos y valoraciones de 1 a 5 estrellas.
 - [x] Seguimiento inicial de episodios y fechas de visionado.
 - [x] Creación, visualización, adición y eliminación de listas personalizadas.
-- [x] Edición de notas y fechas del diario, filtros de biblioteca y vista de visionados recientes.
+- [x] Edición de fecha y nota del último registro del diario sin reescribir visionados históricos; admite varios visionados por título.
 - [x] Copia de seguridad JSON: importación combinada y exportación desde Ajustes.
 - [x] Notificaciones nativas de episodios, temporadas y estrenos, con activación opcional.
 - [x] Widget de episodios alimentado por la biblioteca.
@@ -47,7 +47,8 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [ ] Validar los formatos con exportaciones reales de Simkl, SeriesGuide y Moviebase.
 - [ ] Exportación avanzada de datos e imágenes (la copia JSON ya está disponible).
 - [x] Tier Lists S/A/B/C/D con clasificación por título y reordenación manual accesible.
-- [ ] Tier Lists: arrastre táctil y exportación PNG.
+- [x] Exportación de tier lists a PNG en la galería (límite actual de 120 títulos por imagen).
+- [ ] Tier Lists: arrastre táctil para ordenar y asignar niveles.
 - [ ] Validar notificaciones, widget y actualizador en dispositivos reales y revisar todos los estados de permisos/instalación.
 - [ ] Migrar y probar el resto de ajustes, enlaces, permisos y flujos de sistema.
 - [ ] Pruebas de sincronización concurrente y resolución de conflictos.

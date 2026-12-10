@@ -180,12 +180,11 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         dates.put(mediaKey, normalized)
         data.put("watchedAt", dates)
         val diary = data.optJSONArray("diary") ?: JSONArray()
-        var found = false
-        for (i in 0 until diary.length()) {
-            val entry = diary.optJSONObject(i) ?: continue
-            if (entry.optString("k") == mediaKey) { entry.put("d", normalized); found = true }
-        }
-        if (!found) diary.put(JSONObject().put("id", "v-" + mediaKey).put("k", mediaKey)
+        val latestEntry = (0 until diary.length()).mapNotNull { diary.optJSONObject(it) }
+            .filter { it.optString("k") == mediaKey }
+            .maxByOrNull { it.optString("d") }
+        if (latestEntry != null) latestEntry.put("d", normalized)
+        else diary.put(JSONObject().put("id", "v-" + mediaKey).put("k", mediaKey)
             .put("d", normalized).put("r", data.optJSONObject("ratings")?.optInt(mediaKey) ?: 0).put("note", ""))
         data.put("diary", diary)
         saveLocal(data)
@@ -223,12 +222,11 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         val data = local()
         val diary = data.optJSONArray("diary") ?: JSONArray()
         val clean = note.trim().take(2000)
-        var updated = false
-        for (i in 0 until diary.length()) {
-            val entry = diary.optJSONObject(i) ?: continue
-            if (entry.optString("k") == mediaKey) { entry.put("note", clean); updated = true }
-        }
-        if (!updated && clean.isNotBlank()) {
+        val latestEntry = (0 until diary.length()).mapNotNull { diary.optJSONObject(it) }
+            .filter { it.optString("k") == mediaKey }
+            .maxByOrNull { it.optString("d") }
+        if (latestEntry != null) latestEntry.put("note", clean)
+        else if (clean.isNotBlank()) {
             val date = data.optJSONObject("watchedAt")?.optString(mediaKey).orEmpty().ifBlank { java.time.LocalDate.now().toString() }
             diary.put(JSONObject().put("id", "v-" + mediaKey).put("k", mediaKey).put("d", date)
                 .put("r", data.optJSONObject("ratings")?.optInt(mediaKey) ?: 0).put("note", clean))

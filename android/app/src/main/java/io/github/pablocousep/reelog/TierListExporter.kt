@@ -14,6 +14,7 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import org.json.JSONObject
+import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.max
 
@@ -45,6 +46,7 @@ internal object TierListExporter {
             val kind = if (key.startsWith("t")) "Serie" else "Película"
             Entry(key, title, kind)
         }
+        require(entries.size <= 120) { "La exportación PNG admite hasta 120 títulos por imagen." }
         val grouped = rows.associate { (tier, _) ->
             tier to entries.filter { assigned.optString(it.key).let { value -> value == tier } }
         }
@@ -62,7 +64,7 @@ internal object TierListExporter {
             val lines = max(1, ceil(count.toDouble() / columns).toInt())
             max(150f, lines * (cardHeight + rowGap) + 24f)
         }
-        val height = (190f + rowHeights.sum() + margin).toInt().coerceAtMost(24000)
+        val height = (260f + rowHeights.sum() + rowGap * rows.size + margin).toInt().coerceAtMost(24000)
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         canvas.drawColor(0xFF08090B.toInt())
@@ -161,7 +163,7 @@ internal object TierListExporter {
         require(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             "Guardar PNG en la galería requiere Android 10 o superior."
         }
-        val safeName = listName.trim().lowercase()
+        val safeName = listName.trim().lowercase(Locale.ROOT)
             .replace(Regex("[^a-z0-9]+"), "-").trim('-')
             .ifBlank { "tier-list" }
         val values = ContentValues().apply {

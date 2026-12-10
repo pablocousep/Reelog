@@ -498,14 +498,16 @@ private fun NativeMainScreen(
     var diaryDate by remember(selectedMedia?.key) {
         mutableStateOf((data.optJSONArray("diary") ?: org.json.JSONArray()).let { entries ->
             (0 until entries.length()).mapNotNull { entries.optJSONObject(it) }
-                .firstOrNull { it.optString("k") == selectedMedia?.key }?.optString("d")
+                .filter { it.optString("k") == selectedMedia?.key }
+                .maxByOrNull { it.optString("d") }?.optString("d")
                 ?: data.optJSONObject("watchedAt")?.optString(selectedMedia?.key).orEmpty()
         })
     }
     var diaryNote by remember(selectedMedia?.key) {
         mutableStateOf((data.optJSONArray("diary") ?: org.json.JSONArray()).let { entries ->
             (0 until entries.length()).mapNotNull { entries.optJSONObject(it) }
-                .firstOrNull { it.optString("k") == selectedMedia?.key }?.optString("note").orEmpty()
+                .filter { it.optString("k") == selectedMedia?.key }
+                .maxByOrNull { it.optString("d") }?.optString("note").orEmpty()
         })
     }
     var seasonEpisodes by remember { mutableStateOf<org.json.JSONArray?>(null) }
@@ -760,9 +762,10 @@ private fun NativeMainScreen(
                         }
                         Text("Diario reciente", fontWeight = FontWeight.Bold, fontSize = 20.sp)
                         val diary = data.optJSONArray("diary") ?: org.json.JSONArray()
-                        if (diary.length() == 0) Text("Tus visionados aparecerán aquí.", color = Muted)
-                        for (i in 0 until minOf(diary.length(), 8)) {
-                            val entry = diary.optJSONObject(i) ?: continue
+                        val recentDiary = (0 until diary.length()).mapNotNull { diary.optJSONObject(it) }
+                            .sortedByDescending { it.optString("d") }
+                        if (recentDiary.isEmpty()) Text("Tus visionados aparecerán aquí.", color = Muted)
+                        recentDiary.take(8).forEach { entry ->
                             val item = data.optJSONObject("items")?.optJSONObject(entry.optString("k"))
                             if (item == null) continue
                             Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
