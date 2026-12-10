@@ -124,6 +124,7 @@ object ExternalImportParser {
             }
             i++
         }
+        require(!quoted) { "El CSV contiene un campo entre comillas sin cerrar." }
         if (field.isNotEmpty() || row.isNotEmpty()) { row.add(field.toString()); rows.add(row) }
         if (rows.size < 2) return emptyList()
         val headers = rows.first().map { it.trim().lowercase(Locale.ROOT) }
