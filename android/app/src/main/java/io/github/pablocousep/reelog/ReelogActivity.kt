@@ -298,6 +298,26 @@ private fun ReelogRoot(
                 finally { busy = false }
             } },
             onSignOut = { supabase.signOut(); session = null; message = null },
+            onDeleteAccount = {
+                scope.launch {
+                    busy = true
+                    message = null
+                    try {
+                        supabase.request("/rest/v1/rpc/delete_my_account", method = "POST", body = org.json.JSONObject())
+                        library.clearCurrentAccountLocalData()
+                        library.saveActiveCheckIn(null)
+                        supabase.signOut()
+                        session = null
+                        activeCheckIn = null
+                        data = org.json.JSONObject()
+                        message = null
+                    } catch (e: Exception) {
+                        message = e.message ?: "No se pudo eliminar la cuenta."
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
             onSaveActiveCheckIn = { current ->
                 library.saveActiveCheckIn(current)
                 activeCheckIn = current?.let { org.json.JSONObject(it.toString()) }
@@ -1501,12 +1521,23 @@ private fun NativeSettingsTab(
     onRequestNotificationPermission: () -> Unit,
     onCheckUpdate: () -> Unit,
     onInstallUpdate: () -> Unit,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    onDeleteAccount: () -> Unit
 ) {
     val context = LocalContext.current
     val savedProviderKey = data.optJSONObject("prefs")?.optJSONArray("myProv")?.toString().orEmpty()
     var selectedProviderIds by remember(savedProviderKey) {
         mutableStateOf(ProviderPreferences.ids(data).toSet())
+    }
+    var showDeleteAccountDialog by remember { mutableStateOf(false) }
+    var deleteAccountConfirmation by remember { mutableStateOf("") }
+    fun openLegalDocument(path: String) {
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW,
+                android.net.Uri.parse("https://reelog.netlify.app/$path")))
+        }.onFailure {
+            android.widget.Toast.makeText(context, "No se pudo abrir el enlace.", android.widget.Toast.LENGTH_SHORT).show()
+        }
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(session.email ?: "Cuenta conectada", color = Muted)
@@ -1618,6 +1649,55 @@ private fun NativeSettingsTab(
             if (state == "ready") OutlinedButton(onClick = onInstallUpdate, modifier = Modifier.fillMaxWidth()) { Text("Instalar actualización") }
         }
         OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Cerrar sesión") }
+        Text("Información legal y cuenta", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+        OutlinedButton(onClick = { openLegalDocument("privacidad.html") }, modifier = Modifier.fillMaxWidth()) {
+            Text("Política de privacidad")
+        }
+        OutlinedButton(onClick = { openLegalDocument("condiciones.html") }, modifier = Modifier.fillMaxWidth()) {
+            Text("Condiciones de uso")
+        }
+        OutlinedButton(
+            onClick = { deleteAccountConfirmation = ""; showDeleteAccountDialog = true },
+            enabled = !syncing,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Eliminar mi cuenta", color = Color(0xFFFF8B80)) }
+        if (showDeleteAccountDialog) AlertDialog(
+            onDismissRequest = {
+                showDeleteAccountDialog = false
+                deleteAccountConfirmation = ""
+            },
+            title = { Text("Eliminar cuenta definitivamente") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Se eliminarán tu cuenta, biblioteca sincronizada, perfil social y datos asociados. Esta acción no se puede deshacer.",
+                        color = Color(0xFFFF8B80))
+                    Text("Escribe ELIMINAR para confirmar.", color = Muted, fontSize = 12.sp)
+                    OutlinedTextField(
+                        value = deleteAccountConfirmation,
+                        onValueChange = { deleteAccountConfirmation = it.take(20) },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text("Confirmación") }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = deleteAccountConfirmation.trim() == "ELIMINAR" && !syncing,
+                    onClick = {
+                        showDeleteAccountDialog = false
+                        deleteAccountConfirmation = ""
+                        onDeleteAccount()
+                    }
+                ) { Text("Eliminar cuenta definitivamente", color = Color(0xFFFF8B80)) }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showDeleteAccountDialog = false
+                    deleteAccountConfirmation = ""
+                }) { Text("Cancelar") }
+            }
+        )
     }
 }
 
@@ -1628,6 +1708,7 @@ private fun NativeMainScreen(
     updateState: org.json.JSONObject?, onCheckUpdate: () -> Unit, onInstallUpdate: () -> Unit,
     initialOpen: String?, initialSearch: Boolean,
     onRefresh: () -> Unit, onSignOut: () -> Unit,
+    onDeleteAccount: () -> Unit,
     onSaveActiveCheckIn: (org.json.JSONObject?) -> Unit,
     onLibraryAction: (MediaTitle, String, Boolean) -> Unit,
     onRate: (MediaTitle, Int) -> Unit,
@@ -2433,7 +2514,8 @@ if (selected == "Inicio") {
                     },
                     onCheckUpdate = onCheckUpdate,
                     onInstallUpdate = onInstallUpdate,
-                    onSignOut = onSignOut
+                    onSignOut = onSignOut,
+                    onDeleteAccount = onDeleteAccount
                 )
                 else -> Text("Esta sección está pendiente de migración nativa. Tu cuenta y biblioteca siguen conectadas.",
                     color = Muted, lineHeight = 22.sp)

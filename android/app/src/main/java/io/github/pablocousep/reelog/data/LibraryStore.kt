@@ -56,6 +56,17 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         editor.apply()
     }
 
+    /** Removes this authenticated user's cached library only after the remote account deletion succeeds. */
+    fun clearCurrentAccountLocalData() = synchronized(localLock) {
+        val uid = supabase.session()?.userId ?: error("No hay una cuenta activa.")
+        val editor = prefs.edit()
+        listOf("library", "dirty", "synced_library", "active_checkin").forEach { key ->
+            editor.remove("$uid:$key")
+        }
+        editor.apply()
+        revision = null
+    }
+
     fun counts(data: JSONObject = local()): Map<String, Int> = mapOf(
         "Pendientes" to data.optJSONArray("watchlist").lengthOrZero(),
         "Vistas" to data.optJSONArray("watched").lengthOrZero(),

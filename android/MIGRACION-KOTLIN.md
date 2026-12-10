@@ -48,7 +48,7 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] Estadísticas nativas de biblioteca con películas, series, episodios, valoraciones, días activos y actividad mensual.
 - [x] Calendario visual por días con navegación mensual y detalle de visionados.
 - [x] Ficha pública nativa de amigos: avatar, nombre, usuario, contadores de biblioteca/episodios y diario reciente.
-- [ ] Ampliar controles de privacidad y presentación del perfil público.
+- [x] Privacidad social alineada con la web: perfiles y biblioteca de amigos sujetos a amistad aceptada y políticas RLS; la versión web no ofrece un selector de perfil público/privado.
 - [x] Importación voluntaria desde CSV/JSON genérico y ZIP con revisión previa; reconoce estructuras comunes de Letterboxd, IMDb, Trakt y exportaciones de seguimiento de series.
 - [x] Importar varias filas de visionado mantiene cada entrada del diario y la reimportación del mismo evento no duplica el registro.
 - [x] Importador JSON: reconocer exports separados de SeriesGuide (películas/series, temporadas, episodios, fechas epoch y favoritos) y Simkl (arrays movies/shows/anime, anime movies y estados básicos) con fixtures representativos.
@@ -62,7 +62,8 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] Check-in nativo persistente para películas y episodios con pausa, reanudación y finalización.
 - [x] Encuestas de episodio con reacción y MVP del reparto.
 - [ ] Validar notificaciones, widget, check-in y actualizador en dispositivos reales y revisar permisos/instalación.
-- [ ] Migrar y probar el resto de ajustes, enlaces, permisos y flujos de sistema.
+- [x] Ajustes nativos: enlaces a política de privacidad y condiciones, y eliminación de cuenta con confirmación escrita mediante `delete_my_account`.
+- [ ] Validar en dispositivos reales permisos, instalación/actualización y flujos de sistema.
 - [x] Pruebas unitarias del merge de tres vías: colecciones, valoraciones/episodios, preferencias, orden del Inicio, diario, listas y eventos; los cambios remotos independientes se conservan y gana el cambio local en conflictos de la misma clave.
 - [ ] Pruebas de sincronización concurrente y resolución de conflictos entre dispositivos/solicitudes reales.
 - [ ] Paridad funcional, pruebas en dispositivo y publicación.
@@ -71,4 +72,4 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 La app usa la clave publishable de Supabase (no la clave `service_role`). El acceso a filas debe seguir protegido por RLS. La migración no ejecuta borrados ni cambios de esquema.
 
 ## Estado de lanzamiento
-La rama `migration/kotlin-compose` ya arranca directamente en Compose y no contiene código Java ni WebView. Aún no se considera lista para distribución: faltan importadores externos, paridad de varias pantallas y validación en dispositivo. El CI del commit más reciente debe quedar en verde antes de considerar validada esta revisión. Se han añadido pruebas unitarias para cálculos de estadísticas y formatos de importación; los flujos que dependen de TMDB/Supabase todavía requieren pruebas funcionales en un dispositivo real. No se ha modificado `main` ni publicado una release.
+La rama `migration/kotlin-compose` ya arranca directamente en Compose y no contiene código Java ni WebView. La paridad funcional está avanzada y el CI del commit actual se está ejecutando; la rama no se considera lista para distribución hasta validar la aplicación en dispositivos reales y comprobar con exportaciones originales los formatos externos. No se ha modificado `main` ni publicado una release.
