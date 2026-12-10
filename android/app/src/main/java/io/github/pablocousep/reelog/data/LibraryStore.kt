@@ -405,9 +405,13 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         season: Int,
         episode: Int,
         watched: Boolean,
-        watchedDate: String? = null
+        watchedDate: String? = null,
+        totalEpisodes: Int? = null
     ) {
         require(mediaKey.matches(Regex("[mt]\\d+")) && season > 0 && episode > 0)
+        require(totalEpisodes == null || totalEpisodes in 1..10_000) {
+            "El total de episodios no es válido."
+        }
         val normalizedDate = if (watched) {
             val parsed = try {
                 java.time.LocalDate.parse(
@@ -433,6 +437,26 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         val activity = data.optJSONArray("activity") ?: JSONArray()
         activity.put(0, JSONObject().put("k", mediaKey).put("verb", "ep")
             .put("x", "T$season · E$episode").put("t", System.currentTimeMillis()))
+
+        // Match the web client: completing every announced episode also completes the series.
+        if (watched && totalEpisodes != null && progress.length() >= totalEpisodes) {
+            val watchedKeys = data.optJSONArray("watched").asStringSet()
+            val newlyCompleted = watchedKeys.add(mediaKey)
+            data.put("watched", JSONArray(watchedKeys))
+            val pendingKeys = data.optJSONArray("watchlist").asStringSet()
+            pendingKeys.remove(mediaKey)
+            data.put("watchlist", JSONArray(pendingKeys))
+            val dates = data.optJSONObject("watchedAt") ?: JSONObject()
+            val lastEpisodeDate = progress.keys().asSequence()
+                .mapNotNull { progress.optString(it).takeIf(String::isNotBlank) }
+                .maxOrNull() ?: normalizedDate.orEmpty()
+            dates.put(mediaKey, lastEpisodeDate)
+            data.put("watchedAt", dates)
+            if (newlyCompleted) {
+                activity.put(0, JSONObject().put("k", mediaKey).put("verb", "watched")
+                    .put("x", "").put("t", System.currentTimeMillis()))
+            }
+        }
         while (activity.length() > 50) activity.remove(activity.length() - 1)
         data.put("activity", activity)
         saveLocal(data)
