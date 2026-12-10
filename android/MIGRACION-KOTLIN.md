@@ -36,14 +36,17 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 
 ## Pendiente para paridad funcional
 - [x] Catálogo TMDB: paginación, búsqueda y filtros de tipo, año, nota mínima, orden y plataformas en España.
-- [ ] Biblioteca completa: varias entradas de diario por título, ordenación avanzada, reordenación manual y filtros adicionales.
-- [ ] Series: cálculo de progreso total/temporada, siguiente episodio real y calendario de emisión. La selección manual de episodios ya está implementada.
+- [x] Listas normales y tier lists S/A/B/C/D con orden manual mediante controles nativos.
+- [ ] Biblioteca completa: historial con varias entradas por título, arrastre libre y exportación PNG.
+- [x] Series: progreso total y por temporada, protección de títulos de episodios con escudo anti-spoilers y siguiente episodio anunciado cuando TMDB lo proporciona.
+- [ ] Calendario de emisión completo para todas las series seguidas.
 - [x] Estadísticas nativas de biblioteca con películas, series, episodios, valoraciones, días activos y actividad mensual.
 - [x] Calendario visual por días con navegación mensual y detalle de visionados.
 - [ ] Completar perfiles públicos de amigos, carga gestionada de fotos (actualmente se admite URL) y mejorar presentación de solicitudes.
 - [x] Importación voluntaria desde CSV/JSON genérico y ZIP con revisión previa; reconoce estructuras comunes de Letterboxd, IMDb, Trakt y exportaciones de seguimiento de series.\n- [ ] Ampliar y validar los formatos específicos de Simkl, SeriesGuide y Moviebase con archivos reales de cada servicio.
 - [ ] Exportación avanzada de datos e imágenes (la copia JSON ya está disponible).
-- [ ] Tier Lists con niveles S/A/B/C/D/F, reordenación táctil y exportación de imagen.
+- [x] Tier Lists S/A/B/C/D con clasificación por título y reordenación manual accesible.
+- [ ] Tier Lists: arrastre táctil y exportación PNG.
 - [ ] Validar notificaciones, widget y actualizador en dispositivos reales y revisar todos los estados de permisos/instalación.
 - [ ] Migrar y probar el resto de ajustes, enlaces, permisos y flujos de sistema.
 - [ ] Pruebas de sincronización concurrente y resolución de conflictos.

@@ -230,14 +230,84 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         saveLocal(data)
     }
     @Synchronized
-    fun createList(name: String) {
-        val clean = name.trim()
+    fun createList(name: String, tierList: Boolean = false) {
+        val clean = name.trim().take(60)
         require(clean.isNotEmpty()) { "Escribe un nombre para la lista." }
         val data = local()
         val lists = data.optJSONArray("lists") ?: JSONArray()
         val id = "l" + java.util.UUID.randomUUID().toString().replace("-", "").take(12)
-        lists.put(JSONObject().put("id", id).put("name", clean).put("items", JSONArray()))
+        val list = JSONObject().put("id", id).put("name", clean).put("items", JSONArray())
+        if (tierList) list.put("kind", "tier").put("tiers", JSONObject())
+        lists.put(list)
         data.put("lists", lists)
+        saveLocal(data)
+    }
+
+    /** Assigns a web-compatible S/A/B/C/D tier to a title in a custom tier list. */
+    @Synchronized
+    fun setTier(listId: String, mediaKey: String, tier: String) {
+        require(mediaKey.matches(Regex("[mt]\\d+"))) { "Título no válido." }
+        require(tier in setOf("", "S", "A", "B", "C", "D")) { "Nivel de tier list no válido." }
+        val data = local()
+        val lists = data.optJSONArray("lists") ?: JSONArray()
+        var found = false
+        for (i in 0 until lists.length()) {
+            val list = lists.optJSONObject(i) ?: continue
+            if (list.optString("id") != listId) continue
+            require(list.optString("kind") == "tier") { "Esta lista no es una tier list." }
+            val items = list.optJSONArray("items") ?: JSONArray()
+            require((0 until items.length()).any { items.optString(it) == mediaKey }) {
+                "El título no pertenece a esta tier list."
+            }
+            val tiers = list.optJSONObject("tiers") ?: JSONObject()
+            if (tier.isBlank()) tiers.remove(mediaKey) else tiers.put(mediaKey, tier)
+            list.put("tiers", tiers)
+            found = true
+            break
+        }
+        require(found) { "No se encontró la tier list." }
+        data.put("lists", lists)
+        saveLocal(data)
+    }
+
+    /** Reorders a list without losing unrecognised legacy metadata. */
+    @Synchronized
+    fun moveListItem(listId: String, mediaKey: String, delta: Int) {
+        require(delta == -1 || delta == 1) { "Movimiento no válido." }
+        val data = local()
+        val lists = data.optJSONArray("lists") ?: JSONArray()
+        var found = false
+        for (i in 0 until lists.length()) {
+            val list = lists.optJSONObject(i) ?: continue
+            if (list.optString("id") != listId) continue
+            val items = list.optJSONArray("items") ?: JSONArray()
+            val ordered = (0 until items.length()).map { items.optString(it) }.toMutableList()
+            val current = ordered.indexOf(mediaKey)
+            require(current >= 0) { "El título no pertenece a esta lista." }
+            val target = current + delta
+            if (target in ordered.indices) {
+                val value = ordered[current]
+                ordered[current] = ordered[target]
+                ordered[target] = value
+                list.put("items", JSONArray(ordered))
+                list.put("manual", true)
+            }
+            found = true
+            break
+        }
+        require(found) { "No se encontró la lista." }
+        data.put("lists", lists)
+        saveLocal(data)
+    }
+
+    /** Persists user preferences in the same JSON field used by the web app. */
+    @Synchronized
+    fun setPreference(key: String, value: Boolean) {
+        require(key in setOf("spoil", "epPoll")) { "Preferencia no válida." }
+        val data = local()
+        val prefs = data.optJSONObject("prefs") ?: JSONObject()
+        prefs.put(key, value)
+        data.put("prefs", prefs)
         saveLocal(data)
     }
 

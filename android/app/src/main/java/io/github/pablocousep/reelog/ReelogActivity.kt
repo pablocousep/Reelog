@@ -231,6 +231,34 @@ private fun ReelogRoot(
                     scope.launch { try { data = library.sync() } catch (_: Exception) { message = "Lista guardada localmente." } }
                 } catch (e: Exception) { message = e.message }
             },
+            onCreateTierList = { name ->
+                try {
+                    library.createList(name, tierList = true)
+                    data = library.local()
+                    scope.launch { try { data = library.sync() } catch (_: Exception) { message = "Tier list guardada localmente." } }
+                } catch (e: Exception) { message = e.message }
+            },
+            onSetTier = { listId, key, tier ->
+                try {
+                    library.setTier(listId, key, tier)
+                    data = library.local()
+                    scope.launch { try { data = library.sync() } catch (_: Exception) { message = "Clasificación guardada localmente." } }
+                } catch (e: Exception) { message = e.message }
+            },
+            onMoveListItem = { listId, key, delta ->
+                try {
+                    library.moveListItem(listId, key, delta)
+                    data = library.local()
+                    scope.launch { try { data = library.sync() } catch (_: Exception) { message = "Orden guardado localmente." } }
+                } catch (e: Exception) { message = e.message }
+            },
+            onSetPreference = { key, value ->
+                try {
+                    library.setPreference(key, value)
+                    data = library.local()
+                    scope.launch { try { data = library.sync() } catch (_: Exception) { message = "Preferencia guardada localmente." } }
+                } catch (e: Exception) { message = e.message }
+            },
             onAddToList = { listId, media ->
                 try {
                     library.addToList(listId, media)
@@ -347,6 +375,10 @@ private fun NativeMainScreen(
     onDiaryDate: (String, String) -> Unit,
     onEpisode: (String, Int, Int, Boolean) -> Unit,
     onCreateList: (String) -> Unit,
+    onCreateTierList: (String) -> Unit,
+    onSetTier: (String, String, String) -> Unit,
+    onMoveListItem: (String, String, Int) -> Unit,
+    onSetPreference: (String, Boolean) -> Unit,
     onAddToList: (String, MediaTitle) -> Unit,
     onDeleteList: (String) -> Unit,
     onImportBackup: (String, String) -> Unit,
@@ -714,7 +746,9 @@ private fun NativeMainScreen(
                         Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp),
                             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f).clickable { selectedListId = list.optString("id") }) {
-                                Text(list.optString("name")); Text("$count títulos · Abrir", color = Muted, fontSize = 12.sp)
+                                Text(list.optString("name"))
+                                Text((if (list.optString("kind") == "tier") "Tier list" else "Lista") + " · $count títulos · Abrir",
+                                    color = Muted, fontSize = 12.sp)
                             }
                             TextButton(onClick = { onDeleteList(list.optString("id")); if (selectedListId == list.optString("id")) selectedListId = null }) { Text("Eliminar") }
                         }
@@ -731,13 +765,38 @@ private fun NativeMainScreen(
                             for (i in 0 until listItems.length()) {
                                 val key = listItems.optString(i)
                                 val item = data.optJSONObject("items")?.optJSONObject(key) ?: continue
+                                val isTierList = activeList.optString("kind") == "tier"
+                                val assignedTier = activeList.optJSONObject("tiers")?.optString(key).orEmpty()
                                 Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
-                                    .clickable { scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } } }
                                     .padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                     AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null,
-                                        Modifier.width(44.dp).height(64.dp), contentScale = ContentScale.Crop)
+                                        Modifier.width(44.dp).height(64.dp).clickable {
+                                            scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } }
+                                        }, contentScale = ContentScale.Crop)
                                     Spacer(Modifier.width(10.dp))
-                                    Text(item.optString("title"), fontWeight = FontWeight.SemiBold)
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(item.optString("title"), fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.clickable {
+                                                scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } }
+                                            })
+                                        if (isTierList) {
+                                            Row(Modifier.horizontalScroll(rememberScrollState()),
+                                                horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                listOf("S", "A", "B", "C", "D", "—").forEach { tier ->
+                                                    val tierValue = if (tier == "—") "" else tier
+                                                    FilterChip(selected = assignedTier == tierValue,
+                                                        onClick = { onSetTier(listId, key, tierValue) },
+                                                        label = { Text(tier, fontSize = 10.sp) })
+                                                }
+                                            }
+                                        }
+                                    }
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        TextButton(onClick = { onMoveListItem(listId, key, -1) },
+                                            enabled = i > 0) { Text("↑") }
+                                        TextButton(onClick = { onMoveListItem(listId, key, 1) },
+                                            enabled = i < listItems.length() - 1) { Text("↓") }
+                                    }
                                 }
                             }
                         }
@@ -1145,6 +1204,30 @@ private fun NativeMainScreen(
                     OutlinedButton(onClick = { importLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "application/json", "text/plain", "*/*")) }, modifier = Modifier.fillMaxWidth()) { Text("Importar biblioteca (CSV / JSON)") }
                     Text("Importa exportaciones CSV o JSON de Letterboxd, IMDb, Trakt y formatos compatibles. También admite copias de Reelog. La importación se combina con tu biblioteca actual; no borra tus datos.",
                         color = Muted, lineHeight = 21.sp)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Escudo anti-spoilers", fontWeight = FontWeight.SemiBold)
+                            Text("Oculta los nombres de episodios que todavía no has visto.",
+                                color = Muted, fontSize = 12.sp)
+                        }
+                        Switch(
+                            checked = data.optJSONObject("prefs")?.optBoolean("spoil", false) == true,
+                            onCheckedChange = { onSetPreference("spoil", it) }
+                        )
+                    }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Valorar episodios", fontWeight = FontWeight.SemiBold)
+                            Text("Activa la preferencia sincronizada; la encuesta nativa por episodio aún está pendiente.",
+                                color = Muted, fontSize = 12.sp)
+                        }
+                        Switch(
+                            checked = data.optJSONObject("prefs")?.optBoolean("epPoll", false) == true,
+                            onCheckedChange = { onSetPreference("epPoll", it) }
+                        )
+                    }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(Modifier.weight(1f)) {
                             Text("Avisos de novedades", fontWeight = FontWeight.SemiBold)
@@ -1234,10 +1317,25 @@ private fun NativeMainScreen(
     }
     if (showListDialog) AlertDialog(
         onDismissRequest = { showListDialog = false },
-        title = { Text("Nueva lista") },
-        text = { OutlinedTextField(newListName, { newListName = it }, label = { Text("Nombre") }, singleLine = true) },
-        confirmButton = { TextButton(onClick = { onCreateList(newListName); newListName = ""; showListDialog = false },
-            enabled = newListName.isNotBlank()) { Text("Crear") } },
+        title = { Text("Crear una colección") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(newListName, { newListName = it.take(60) },
+                    label = { Text("Nombre") }, singleLine = true)
+                Text("Una lista normal agrupa títulos. Una tier list permite clasificarlos por niveles S, A, B, C y D.",
+                    color = Muted, fontSize = 12.sp)
+            }
+        },
+        confirmButton = {
+            Column(horizontalAlignment = Alignment.End) {
+                TextButton(onClick = {
+                    onCreateList(newListName); newListName = ""; showListDialog = false
+                }, enabled = newListName.isNotBlank()) { Text("Crear lista") }
+                TextButton(onClick = {
+                    onCreateTierList(newListName); newListName = ""; showListDialog = false
+                }, enabled = newListName.isNotBlank()) { Text("Crear tier list") }
+            }
+        },
         dismissButton = { TextButton(onClick = { showListDialog = false }) { Text("Cancelar") } }
     )
     selectedMedia?.let { media ->
@@ -1257,6 +1355,20 @@ private fun NativeMainScreen(
                 if (media.type == "tv") {
                     val seasons = mediaDetails?.optJSONArray("seasons")
                     if (seasons != null) {
+                        val seriesProgress = data.optJSONObject("eps")?.optJSONObject(media.key) ?: org.json.JSONObject()
+                        val watchedEpisodes = seriesProgress.length()
+                        var totalEpisodes = 0
+                        for (seasonIndex in 0 until seasons.length()) {
+                            totalEpisodes += seasons.optJSONObject(seasonIndex)?.optInt("episode_count") ?: 0
+                        }
+                        val overallProgress = if (totalEpisodes == 0) 0f
+                            else (watchedEpisodes.toFloat() / totalEpisodes).coerceIn(0f, 1f)
+                        Text("Progreso de la serie · $watchedEpisodes / $totalEpisodes episodios",
+                            color = Muted, fontSize = 12.sp)
+                        Box(Modifier.fillMaxWidth().height(8.dp).background(Panel, RoundedCornerShape(8.dp))) {
+                            Box(Modifier.fillMaxWidth(overallProgress).fillMaxHeight()
+                                .background(Accent, RoundedCornerShape(8.dp)))
+                        }
                         Text("Temporadas", fontWeight = FontWeight.SemiBold)
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             for (i in 0 until seasons.length()) {
@@ -1266,20 +1378,48 @@ private fun NativeMainScreen(
                             }
                         }
                         val episodes = seasonEpisodes
-                        if (episodes != null) for (i in 0 until episodes.length()) {
+                        if (episodes != null) {
+                            val seasonWatched = (0 until episodes.length()).count { episodeIndex ->
+                                val number = episodes.optJSONObject(episodeIndex)?.optInt("episode_number") ?: 0
+                                number > 0 && data.optJSONObject("eps")?.optJSONObject(media.key)?.has("${selectedSeason}x$number") == true
+                            }
+                            Text("Temporada $selectedSeason · $seasonWatched / ${episodes.length()} episodios vistos",
+                                color = Muted, fontSize = 12.sp)
+                            val fraction = if (episodes.length() == 0) 0f else seasonWatched.toFloat() / episodes.length()
+                            Box(Modifier.fillMaxWidth().height(6.dp).background(Panel, RoundedCornerShape(8.dp))) {
+                                Box(Modifier.fillMaxWidth(fraction).fillMaxHeight()
+                                    .background(Accent, RoundedCornerShape(8.dp)))
+                            }
+                            for (i in 0 until episodes.length()) {
                             val episode = episodes.optJSONObject(i) ?: continue
                             val number = episode.optInt("episode_number")
                             val episodeKey = "${selectedSeason}x${number}"
                             val watched = data.optJSONObject("eps")?.optJSONObject(media.key)?.has(episodeKey) == true
-                            Row(Modifier.fillMaxWidth().clickable { onEpisode(media.key, selectedSeason, number, !watched) }
-                                .padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                            val shield = data.optJSONObject("prefs")?.optBoolean("spoil", false) == true
+                            val episodeName = if (shield && !watched) "Episodio oculto"
+                                else episode.optString("name", "Episodio $number")
+                            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
                                 Checkbox(checked = watched, onCheckedChange = { onEpisode(media.key, selectedSeason, number, it) })
-                                Text("E$number · ${episode.optString("name", "Episodio $number")}", fontSize = 12.sp)
+                                Text("E$number · $episodeName", fontSize = 12.sp, modifier = Modifier.weight(1f)
+                                    .clickable { onEpisode(media.key, selectedSeason, number, !watched) })
                             }
+                        }
                         }
                     }
                 }
                 if (detailsBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (media.type == "tv") {
+                    val nextEpisode = mediaDetails?.optJSONObject("next_episode_to_air")
+                    if (nextEpisode != null && !nextEpisode.isNull("air_date")) {
+                        val shield = data.optJSONObject("prefs")?.optBoolean("spoil", false) == true
+                        val episodeTitle = if (shield) " · Episodio oculto"
+                            else nextEpisode.optString("name").takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
+                        Text("Próximo episodio: T${nextEpisode.optInt("season_number")} · E${nextEpisode.optInt("episode_number")}$episodeTitle",
+                            fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text("Fecha prevista: ${nextEpisode.optString("air_date")}", color = Muted, fontSize = 12.sp)
+                    }
+                }
                 val cast = mediaDetails?.optJSONObject("credits")?.optJSONArray("cast")
                 if (cast != null && cast.length() > 0) {
                     Text("Reparto", fontWeight = FontWeight.SemiBold)
