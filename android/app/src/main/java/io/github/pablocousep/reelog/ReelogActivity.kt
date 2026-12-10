@@ -35,6 +35,7 @@ import androidx.credentials.exceptions.GetCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import io.github.pablocousep.reelog.data.LibraryStore
+import io.github.pablocousep.reelog.data.LibraryAnalytics
 import io.github.pablocousep.reelog.data.SupabaseClient
 import io.github.pablocousep.reelog.data.TmdbRepository
 import io.github.pablocousep.reelog.data.MediaTitle
@@ -412,6 +413,12 @@ private fun NativeMainScreen(
     var catalogPage by remember { mutableIntStateOf(1) }
     var catalogHasMore by remember { mutableStateOf(true) }
     var catalogBusy by remember { mutableStateOf(false) }
+    var catalogType by remember { mutableStateOf("Todo") }
+    var catalogSort by remember { mutableStateOf("Popularidad") }
+    var catalogYear by remember { mutableStateOf("") }
+    var catalogMinRating by remember { mutableFloatStateOf(0f) }
+    var catalogProviders by remember { mutableStateOf<List<TmdbRepository.WatchProvider>>(emptyList()) }
+    var catalogProviderId by remember { mutableStateOf<Int?>(null) }
     var selectedMedia by remember { mutableStateOf<MediaTitle?>(null) }
     var selectedSeason by remember { mutableIntStateOf(1) }
     var diaryDate by remember(selectedMedia?.key) {
@@ -439,6 +446,12 @@ private fun NativeMainScreen(
     var profilePhoto by remember { mutableStateOf("") }
     var editingProfile by remember { mutableStateOf(false) }
     var socialNotice by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(selected) {
+        if (selected == "Explorar") {
+            try { catalogProviders = catalog.watchProviders() }
+            catch (e: Exception) { catalogError = e.message ?: "No se pudieron cargar las plataformas." }
+        }
+    }
     LaunchedEffect(selected, query) {
         if (selected == "Inicio" || selected == "Explorar" || selected == "Series") {
             // Debounce search input so typing quickly does not fire one TMDB request per character.
@@ -450,6 +463,10 @@ private fun NativeMainScreen(
                 val firstPage = when {
                     selected == "Series" -> catalog.popularSeries(1)
                     selected == "Explorar" && query.isNotBlank() -> catalog.search(query.trim(), 1)
+                    selected == "Explorar" -> catalog.discover(
+                        catalogType, catalogYear.toIntOrNull(), catalogMinRating.toDouble(),
+                        catalogSort, catalogProviderId, 1
+                    )
                     else -> catalog.trending(1)
                 }
                 titles = firstPage
@@ -529,13 +546,66 @@ private fun NativeMainScreen(
                     color = if (syncing) Muted else Color(0xFF75D69C))
             }
             Text(when(selected) { "Inicio" -> "Tu próxima historia."; "Explorar" -> "Explorar"
-                "Biblioteca" -> "Tu biblioteca"; "Series" -> "Mis series"; "Calendario" -> "Tu actividad"; "Social" -> "Tu comunidad"; else -> "Ajustes" },
+                "Biblioteca" -> "Tu biblioteca"; "Series" -> "Mis series"; "Calendario" -> "Tu actividad"; "Estadísticas" -> "Tus estadísticas"; "Social" -> "Tu comunidad"; else -> "Ajustes" },
                 fontSize = 28.sp, fontWeight = FontWeight.Bold)
             when (selected) {
                 "Inicio", "Explorar", "Series" -> {
-                    if (selected == "Explorar") OutlinedTextField(query, { query = it },
-                        Modifier.fillMaxWidth(), label = { Text("Buscar películas y series") }, singleLine = true)
-                    else Text(if (selected == "Series") "Descubre series y sigue tus temporadas." else "Descubre qué ver y guarda tus próximos títulos.", color = Muted)
+                    if (selected == "Explorar") {
+                        OutlinedTextField(query, { query = it },
+                            Modifier.fillMaxWidth(), label = { Text("Buscar películas y series") }, singleLine = true)
+                        Text("Filtros del catálogo", fontWeight = FontWeight.SemiBold)
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("Todo", "Películas", "Series").forEach { type ->
+                                FilterChip(selected = catalogType == type, onClick = { catalogType = type }, label = { Text(type) })
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(
+                                value = catalogYear, onValueChange = { catalogYear = it.filter(Char::isDigit).take(4) },
+                                modifier = Modifier.weight(1f), label = { Text("Año") }, singleLine = true
+                            )
+                            Column(Modifier.weight(2f)) {
+                                Text("Nota mínima " + String.format(java.util.Locale.US, "%.1f", catalogMinRating), color = Muted, fontSize = 12.sp)
+                                Slider(value = catalogMinRating, onValueChange = { catalogMinRating = it },
+                                    valueRange = 0f..9f, steps = 17)
+                            }
+                        }
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("Popularidad", "Mejor valoradas", "Más recientes").forEach { sort ->
+                                FilterChip(selected = catalogSort == sort, onClick = { catalogSort = sort }, label = { Text(sort) })
+                            }
+                        }
+                        Text("Plataformas en España", color = Muted, fontSize = 12.sp)
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FilterChip(selected = catalogProviderId == null, onClick = { catalogProviderId = null }, label = { Text("Todas") })
+                            catalogProviders.take(30).forEach { provider ->
+                                FilterChip(selected = catalogProviderId == provider.id,
+                                    onClick = { catalogProviderId = if (catalogProviderId == provider.id) null else provider.id },
+                                    label = { Text(provider.name) })
+                            }
+                        }
+                        if (query.isNotBlank()) {
+                            Text("La búsqueda por título se muestra sin aplicar los filtros de descubrimiento.",
+                                color = Muted, fontSize = 11.sp)
+                        } else {
+                            OutlinedButton(onClick = {
+                                scope.launch {
+                                    catalogBusy = true
+                                    catalogError = null
+                                    try {
+                                        val year = catalogYear.toIntOrNull()?.takeIf { it in 1870..2100 }
+                                        titles = catalog.discover(catalogType, year, catalogMinRating.toDouble(),
+                                            catalogSort, catalogProviderId, 1)
+                                        catalogPage = 1
+                                        catalogHasMore = titles.size >= 20
+                                    } catch (e: Exception) {
+                                        catalogError = e.message ?: "No se pudieron aplicar los filtros."
+                                    } finally { catalogBusy = false }
+                                }
+                            }, modifier = Modifier.fillMaxWidth()) { Text("Aplicar filtros") }
+                        }
+                    } else Text(if (selected == "Series") "Descubre series y sigue tus temporadas." else "Descubre qué ver y guarda tus próximos títulos.", color = Muted)
                     if (catalogBusy) CircularProgressIndicator()
                     if (catalogError != null) Text(catalogError!!, color = Color(0xFFFF8B80))
                     if (selected == "Series") {
@@ -587,6 +657,10 @@ private fun NativeMainScreen(
                                         val extra = when {
                                             selected == "Series" -> catalog.popularSeries(next)
                                             selected == "Explorar" && query.isNotBlank() -> catalog.search(query.trim(), next)
+                                            selected == "Explorar" -> catalog.discover(
+                                                catalogType, catalogYear.toIntOrNull(), catalogMinRating.toDouble(),
+                                                catalogSort, catalogProviderId, next
+                                            )
                                             else -> catalog.trending(next)
                                         }
                                         titles = titles + extra
@@ -606,6 +680,9 @@ private fun NativeMainScreen(
                         counts.forEach { (label, count) ->
                             Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(16.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween) { Text(label); Text(count.toString()) }
+                        }
+                        OutlinedButton(onClick = { selected = "Estadísticas" }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Ver estadísticas completas")
                         }
                         Text("Diario reciente", fontWeight = FontWeight.Bold, fontSize = 20.sp)
                         val diary = data.optJSONArray("diary") ?: org.json.JSONArray()
@@ -770,7 +847,7 @@ private fun NativeMainScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     if (date != null) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text(date.dayOfMonth.toString(), color = if (isSelected) Color.White else Color.White, fontWeight = if (isSelected || hasEntries) FontWeight.Bold else FontWeight.Normal, fontSize = 13.sp)
+                                        Text(date.dayOfMonth.toString(), color = Color.White, fontWeight = if (isSelected || hasEntries) FontWeight.Bold else FontWeight.Normal, fontSize = 13.sp)
                                         Box(Modifier.size(4.dp).background(if (hasEntries) Accent else Color.Transparent, RoundedCornerShape(50)))
                                     }
                                 }
@@ -809,6 +886,70 @@ private fun NativeMainScreen(
                             if (entry.optInt("r") > 0) Text("★ ${entry.optInt("r")}", color = Color(0xFFFFD166))
                         }
                     }
+                }
+                "Estadísticas" -> {
+                    val analytics = remember(data.toString()) { LibraryAnalytics.from(data) }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text("Resumen de tu actividad", color = Muted)
+                        TextButton(onClick = { selected = "Inicio" }) { Text("Volver") }
+                    }
+                    val metricRows = listOf(
+                        listOf("Películas vistas" to analytics.moviesWatched, "Series vistas" to analytics.seriesWatched),
+                        listOf("Pendientes" to analytics.watchlist, "Favoritos" to analytics.favorites),
+                        listOf("Episodios vistos" to analytics.episodesWatched, "Días activos" to analytics.activeDays)
+                    )
+                    metricRows.forEach { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            row.forEach { (label, value) ->
+                                Column(Modifier.weight(1f).background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {
+                                    Text(value.toString(), fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                                    Text(label, color = Muted, fontSize = 12.sp)
+                                }
+                            }
+                        }
+                    }
+                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Valoraciones", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                        val averageLabel = analytics.averageRating?.let {
+                            "Media: " + String.format(java.util.Locale.getDefault(), "%.1f", it) +
+                                " / 5 · " + analytics.ratedTitles + " títulos"
+                        } ?: "Todavía no has valorado ningún título."
+                        Text(averageLabel, color = Muted, fontSize = 13.sp)
+                        for (score in 5 downTo 1) {
+                            val count = analytics.ratingDistribution[score] ?: 0
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("$score ★", color = Color(0xFFFFD166), modifier = Modifier.width(42.dp))
+                                Box(Modifier.weight(1f).height(8.dp).background(Bg, RoundedCornerShape(8.dp))) {
+                                    val fraction = if (analytics.ratedTitles == 0) 0f else count.toFloat() / analytics.ratedTitles
+                                    Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(Accent, RoundedCornerShape(8.dp)))
+                                }
+                                Text(count.toString(), color = Muted, modifier = Modifier.width(28.dp))
+                            }
+                        }
+                    }
+                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Text("Actividad de los últimos 12 meses", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                        val maxMonthly = maxOf(1, analytics.monthly.maxOfOrNull { it.count } ?: 0)
+                        analytics.monthly.forEach { month ->
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(month.label, color = Muted, fontSize = 11.sp, modifier = Modifier.width(62.dp))
+                                Box(Modifier.weight(1f).height(9.dp).background(Bg, RoundedCornerShape(8.dp))) {
+                                    Box(Modifier.fillMaxWidth(month.count.toFloat() / maxMonthly).fillMaxHeight()
+                                        .background(Accent, RoundedCornerShape(8.dp)))
+                                }
+                                Text(month.count.toString(), fontSize = 11.sp, modifier = Modifier.width(24.dp))
+                            }
+                        }
+                    }
+                    Text(analytics.totalWatched.toString() + " títulos marcados como vistos · " +
+                        analytics.diaryEntries + " registros en el diario.", color = Muted, fontSize = 12.sp)
+                    Text("Las horas de reproducción y los géneros no se estiman: solo aparecerán cuando esos metadatos estén guardados en la biblioteca.",
+                        color = Muted, fontSize = 11.sp)
                 }
                 "Social" -> {
                     Text("Encuentra amigos y comparte lo que estás viendo.", color = Muted)

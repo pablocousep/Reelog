@@ -35,13 +35,15 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] El flujo inicial no pregunta por la aplicación anterior ni fuerza importación.
 
 ## Pendiente para paridad funcional
-- [ ] Catálogo TMDB: filtros avanzados, paginación y créditos completos.
-- [ ] Biblioteca completa: varias entradas de diario por título, ordenación avanzada y filtros adicionales.
-- [ ] Series: cálculo de progreso total/temporada, siguiente episodio real y calendario de emisión.
-- [ ] Inicio configurable, estadísticas anuales/mensuales completas y calendario visual por días.
-- [ ] Completar perfil con foto, mejorar presentación de solicitudes y perfiles públicos de amigos.
+- [x] Catálogo TMDB: paginación, búsqueda y filtros de tipo, año, nota mínima, orden y plataformas en España.
+- [ ] Biblioteca completa: varias entradas de diario por título, ordenación avanzada, reordenación manual y filtros adicionales.
+- [ ] Series: cálculo de progreso total/temporada, siguiente episodio real y calendario de emisión. La selección manual de episodios ya está implementada.
+- [x] Estadísticas nativas de biblioteca con películas, series, episodios, valoraciones, días activos y actividad mensual.
+- [x] Calendario visual por días con navegación mensual y detalle de visionados.
+- [ ] Completar perfiles públicos de amigos, carga gestionada de fotos (actualmente se admite URL) y mejorar presentación de solicitudes.
 - [x] Importación voluntaria desde CSV/JSON genérico y ZIP con revisión previa; reconoce estructuras comunes de Letterboxd, IMDb, Trakt y exportaciones de seguimiento de series.\n- [ ] Ampliar y validar los formatos específicos de Simkl, SeriesGuide y Moviebase con archivos reales de cada servicio.
 - [ ] Exportación avanzada de datos e imágenes (la copia JSON ya está disponible).
+- [ ] Tier Lists con niveles S/A/B/C/D/F, reordenación táctil y exportación de imagen.
 - [ ] Validar notificaciones, widget y actualizador en dispositivos reales y revisar todos los estados de permisos/instalación.
 - [ ] Migrar y probar el resto de ajustes, enlaces, permisos y flujos de sistema.
 - [ ] Pruebas de sincronización concurrente y resolución de conflictos.
@@ -51,4 +53,4 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 La app usa la clave publishable de Supabase (no la clave `service_role`). El acceso a filas debe seguir protegido por RLS. La migración no ejecuta borrados ni cambios de esquema.
 
 ## Estado de lanzamiento
-La rama `migration/kotlin-compose` ya arranca directamente en Compose y no contiene código Java ni WebView. Aún no se considera lista para distribución: faltan importadores externos, paridad de varias pantallas y validación en dispositivo. La compilación de `assembleGithubDebug`, `assemblePlayDebug` y las tareas unitarias terminó correctamente en CI para el commit `4da130a`. Se generó el artefacto `reelog-native-debug-apks` para pruebas manuales. La rama sigue en validación funcional; no se ha modificado `main` ni publicado una release.
+La rama `migration/kotlin-compose` ya arranca directamente en Compose y no contiene código Java ni WebView. Aún no se considera lista para distribución: faltan importadores externos, paridad de varias pantallas y validación en dispositivo. El último commit anterior a este bloque de trabajo es `60a5a84`. Sus workflows de compilación y tests estaban en ejecución al preparar estas mejoras; el resultado y los APK de este commit deben comprobarse en GitHub Actions antes de considerar validada la rama. No se ha modificado `main` ni publicado una release.
