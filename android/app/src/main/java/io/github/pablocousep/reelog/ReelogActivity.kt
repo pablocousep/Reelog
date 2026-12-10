@@ -1301,6 +1301,139 @@ private fun isSupportedProfilePhoto(photo: String): Boolean =
         Regex("^https://[a-z0-9-]+\\.googleusercontent\\.com/").containsMatchIn(photo)
 
 @Composable
+private fun NativeMoviesTab(
+    data: org.json.JSONObject,
+    upcoming: List<NativeCalendarEvent>,
+    upcomingBusy: Boolean,
+    upcomingError: String?,
+    onOpenKey: (String) -> Unit
+) {
+    var mode by remember { mutableStateOf("Mis películas") }
+    val watchlist = data.optJSONArray("watchlist") ?: org.json.JSONArray()
+    val watched = data.optJSONArray("watched") ?: org.json.JSONArray()
+    val items = data.optJSONObject("items") ?: org.json.JSONObject()
+    val watchedAt = data.optJSONObject("watchedAt") ?: org.json.JSONObject()
+    fun movieKeys(source: org.json.JSONArray): List<String> =
+        (0 until source.length()).map { source.optString(it) }.filter { it.startsWith("m") }.distinct()
+    val pending = movieKeys(watchlist)
+    val seen = movieKeys(watched).sortedByDescending { watchedAt.optString(it) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Mis películas", "Calendario").forEach { tab ->
+                FilterChip(selected = mode == tab, onClick = { mode = tab }, label = { Text(tab) })
+            }
+        }
+        if (mode == "Mis películas") {
+            Text("Pendientes · ${pending.size}", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            if (pending.isEmpty()) Text("No tienes películas pendientes.", color = Muted)
+            pending.forEach { key ->
+                val item = items.optJSONObject(key) ?: org.json.JSONObject()
+                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+                    .clickable { onOpenKey(key) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null,
+                        Modifier.width(48.dp).height(70.dp), contentScale = ContentScale.Crop)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(item.optString("title").ifBlank { key }, fontWeight = FontWeight.SemiBold)
+                        Text(item.optString("year").ifBlank { item.optString("date").take(4) },
+                            color = Muted, fontSize = 12.sp)
+                        Text("Pendiente de ver", color = Muted, fontSize = 12.sp)
+                    }
+                    Text("›", color = Muted, fontSize = 24.sp)
+                }
+            }
+            Text("Vistas recientemente · ${seen.size}", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            if (seen.isEmpty()) Text("Todavía no has marcado películas como vistas.", color = Muted)
+            seen.take(30).forEach { key ->
+                val item = items.optJSONObject(key) ?: org.json.JSONObject()
+                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+                    .clickable { onOpenKey(key) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null,
+                        Modifier.width(48.dp).height(70.dp), contentScale = ContentScale.Crop)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(item.optString("title").ifBlank { key }, fontWeight = FontWeight.SemiBold)
+                        Text(watchedAt.optString(key).ifBlank { "Vista" }, color = Muted, fontSize = 12.sp)
+                    }
+                    Text("›", color = Muted, fontSize = 24.sp)
+                }
+            }
+        } else {
+            Text("Próximos estrenos de cine", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            if (upcomingBusy) CircularProgressIndicator()
+            if (upcomingError != null) Text(upcomingError, color = Muted)
+            if (!upcomingBusy && upcoming.isEmpty() && upcomingError == null)
+                Text("No hay estrenos próximos disponibles.", color = Muted)
+            upcoming.forEach { event ->
+                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+                    .clickable { onOpenKey(event.media.key) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    AsyncImage(event.media.posterUrl, event.media.title, Modifier.width(48.dp).height(70.dp),
+                        contentScale = ContentScale.Crop)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(event.media.title, fontWeight = FontWeight.SemiBold)
+                        Text(event.label, color = Muted, fontSize = 12.sp)
+                    }
+                    Text(event.date, color = Muted, fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativeActivityTab(
+    data: org.json.JSONObject,
+    onOpenKey: (String) -> Unit
+) {
+    val activity = data.optJSONArray("activity") ?: org.json.JSONArray()
+    val items = data.optJSONObject("items") ?: org.json.JSONObject()
+    val verbs = mapOf(
+        "watched" to "Marcaste como vista",
+        "unwatched" to "Quitaste de vistas",
+        "rated" to "Cambiaste la valoración de",
+        "ep" to "Viste un episodio de",
+        "fav" to "Añadiste a favoritos",
+        "unfav" to "Quitaste de favoritos",
+        "added" to "Añadiste a pendientes",
+        "removed" to "Quitaste de pendientes"
+    )
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Tu actividad", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+        Text("Tus últimos movimientos en Reelog.", color = Muted, fontSize = 12.sp)
+        if (activity.length() == 0) {
+            Text("Todavía no hay actividad. Cuando añadas películas, marques episodios o valores títulos, aparecerá aquí.",
+                color = Muted)
+        }
+        for (i in 0 until activity.length()) {
+            val event = activity.optJSONObject(i) ?: continue
+            val key = event.optString("k")
+            val item = items.optJSONObject(key)
+            val title = item?.optString("title").orEmpty().ifBlank { key.ifBlank { "Título" } }
+            val verb = verbs[event.optString("verb")] ?: "Actualizaste"
+            val timestamp = event.optLong("t")
+            val date = if (timestamp > 0) runCatching {
+                java.text.SimpleDateFormat("d MMM yyyy · HH:mm", java.util.Locale("es", "ES"))
+                    .format(java.util.Date(timestamp))
+            }.getOrDefault("") else ""
+            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+                .clickable(enabled = key.matches(Regex("[mt]\\d+"))) { onOpenKey(key) }
+                .padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                AsyncImage(item?.optString("poster")?.takeIf { it.isNotBlank() }, null,
+                    Modifier.width(42.dp).height(62.dp), contentScale = ContentScale.Crop)
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text(verb, color = Muted, fontSize = 12.sp)
+                    if (date.isNotBlank()) Text(date, color = Muted, fontSize = 11.sp)
+                }
+                Text("›", color = Muted, fontSize = 22.sp)
+            }
+        }
+    }
+}
+
+@Composable
 private fun NativeSocialTab(
     session: SupabaseClient.Session,
     social: SocialRepository,
