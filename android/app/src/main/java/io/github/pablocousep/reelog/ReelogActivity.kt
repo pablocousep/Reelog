@@ -2521,17 +2521,19 @@ private fun NativeMainScreen(
                     icon = { Text(when(tab) { "Inicio" -> "⌂"; "Series" -> "▣"; "Películas" -> "▤"; "Actividad" -> "◷"; else -> "▥" }, fontSize = 20.sp) },
                     label = { Text(tab, maxLines = 1) })
             }
-            Box {
-                NavigationBarItem(selected in setOf("Explorar", "Calendario", "Social", "Ajustes"),
-                    { showMoreMenu = true },
-                    icon = { Text("•••", fontSize = 18.sp) },
-                    label = { Text("Más") })
-                DropdownMenu(expanded = showMoreMenu, onDismissRequest = { showMoreMenu = false }) {
-                    listOf("Explorar", "Calendario", "Social", "Ajustes").forEach { tab ->
-                        DropdownMenuItem(text = { Text(tab) }, onClick = { selected = tab; showMoreMenu = false })
+            NavigationBarItem(selected in setOf("Explorar", "Calendario", "Social", "Ajustes"),
+                { showMoreMenu = true },
+                icon = {
+                    Box {
+                        Text("•••", fontSize = 18.sp)
+                        DropdownMenu(expanded = showMoreMenu, onDismissRequest = { showMoreMenu = false }) {
+                            listOf("Explorar", "Calendario", "Social", "Ajustes").forEach { tab ->
+                                DropdownMenuItem(text = { Text(tab) }, onClick = { selected = tab; showMoreMenu = false })
+                            }
+                        }
                     }
-                }
-            }
+                },
+                label = { Text("Más") })
         }
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
@@ -2544,7 +2546,8 @@ private fun NativeMainScreen(
                     color = if (syncing) Muted else Color(0xFF75D69C))
             }
             Text(when(selected) { "Inicio" -> "Tu próxima historia."; "Explorar" -> "Explorar"
-                "Biblioteca" -> "Tu biblioteca"; "Series" -> "Mis series"; "Calendario" -> "Tu actividad"; "Estadísticas" -> "Tus estadísticas"; "Social" -> "Tu comunidad"; else -> "Ajustes" },
+                "Biblioteca" -> "Tu biblioteca"; "Series" -> "Mis series"; "Películas" -> "Mis películas"
+                "Actividad" -> "Tu actividad"; "Calendario" -> "Calendario"; "Estadísticas" -> "Tus estadísticas"; "Social" -> "Tu comunidad"; else -> "Ajustes" },
                 fontSize = 28.sp, fontWeight = FontWeight.Bold)
             if (activeCheckIn != null) {
                 val timer = activeCheckIn
