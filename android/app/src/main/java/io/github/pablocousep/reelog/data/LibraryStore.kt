@@ -5,6 +5,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Modelo compatible con las claves que ya usa Reelog web.
@@ -13,6 +15,7 @@ import kotlinx.coroutines.withContext
 class LibraryStore(context: Context, private val supabase: SupabaseClient) {
     private val prefs = context.getSharedPreferences("reelog_native_library", Context.MODE_PRIVATE)
     private var revision: Long? = null
+    private val syncMutex = Mutex()
     private fun scoped(key: String): String {
         val uid = supabase.session()?.userId ?: return "signed_out:$key"
         return "$uid:$key"
@@ -45,6 +48,7 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
     )
 
     suspend fun sync(): JSONObject = withContext(Dispatchers.IO) {
+        syncMutex.withLock {
         val remote = supabase.loadLibrary()
         val cloudData = remote.optJSONObject("data") ?: JSONObject()
         revision = if (remote.isNull("rev")) null else remote.optLong("rev")
@@ -59,6 +63,7 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         prefs.edit().putBoolean(scoped("dirty"), false)
             .putString(scoped("synced_library"), merged.toString()).apply()
         merged
+        }
     }
 
     fun setMembership(media: MediaTitle, collection: String, enabled: Boolean) {
