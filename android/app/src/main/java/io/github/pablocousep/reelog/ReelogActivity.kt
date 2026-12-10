@@ -400,6 +400,7 @@ private fun NativeMainScreen(
     }
     var selected by remember { mutableStateOf(if (initialSearch) "Explorar" else "Inicio") }
     var calendarMonth by remember { mutableStateOf(java.time.YearMonth.now()) }
+    var selectedCalendarDay by remember { mutableStateOf<String?>(null) }
     var showListDialog by remember { mutableStateOf(false) }
     var selectedListId by remember { mutableStateOf<String?>(null) }
     var libraryFilter by remember { mutableStateOf("Todo") }
@@ -736,17 +737,54 @@ private fun NativeMainScreen(
                 }
                 "Calendario" -> {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        TextButton(onClick = { calendarMonth = calendarMonth.minusMonths(1) }) { Text("‹") }
+                        TextButton(onClick = { calendarMonth = calendarMonth.minusMonths(1); selectedCalendarDay = null }) { Text("‹") }
                         Text(calendarMonth.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale("es", "ES")).replaceFirstChar { it.uppercase() } + " " + calendarMonth.year,
                             fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        TextButton(onClick = { calendarMonth = calendarMonth.plusMonths(1) }) { Text("›") }
+                        TextButton(onClick = { calendarMonth = calendarMonth.plusMonths(1); selectedCalendarDay = null }) { Text("›") }
                     }
                     val diary = data.optJSONArray("diary") ?: org.json.JSONArray()
-                    val entries = (0 until diary.length()).mapNotNull { diary.optJSONObject(it) }
+                    val allMonthEntries = (0 until diary.length()).mapNotNull { diary.optJSONObject(it) }
                         .filter { it.optString("d").take(7) == calendarMonth.toString() }
+                    val activeDays = allMonthEntries.map { it.optString("d").take(10) }.filter { it.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) }.toSet()
+                    val firstOffset = calendarMonth.atDay(1).dayOfWeek.value - 1
+                    val totalCells = ((firstOffset + calendarMonth.lengthOfMonth() + 6) / 7) * 7
+                    val cells = (0 until totalCells).map { index ->
+                        val day = index - firstOffset + 1
+                        if (day in 1..calendarMonth.lengthOfMonth()) calendarMonth.atDay(day) else null
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        listOf("L", "M", "X", "J", "V", "S", "D").forEach { label ->
+                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Text(label, color = Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+                        }
+                    }
+                    cells.chunked(7).forEach { week ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            week.forEach { date ->
+                                val dateKey = date?.toString()
+                                val isSelected = dateKey != null && dateKey == selectedCalendarDay
+                                val hasEntries = dateKey != null && dateKey in activeDays
+                                Box(
+                                    Modifier.weight(1f).aspectRatio(1f).padding(2.dp)
+                                        .background(if (isSelected) Accent.copy(alpha = 0.28f) else if (hasEntries) Accent.copy(alpha = 0.13f) else Panel, RoundedCornerShape(10.dp))
+                                        .clickable(enabled = date != null) { selectedCalendarDay = if (isSelected) null else dateKey },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (date != null) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(date.dayOfMonth.toString(), color = if (isSelected) Color.White else Color.White, fontWeight = if (isSelected || hasEntries) FontWeight.Bold else FontWeight.Normal, fontSize = 13.sp)
+                                        Box(Modifier.size(4.dp).background(if (hasEntries) Accent else Color.Transparent, RoundedCornerShape(50)))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (selectedCalendarDay == null) "Todos los visionados del mes" else "Visionados del $selectedCalendarDay", color = Muted, fontSize = 13.sp)
+                        TextButton(onClick = { selectedCalendarDay = null }) { Text("Ver mes") }
+                    }
+                    val entries = allMonthEntries.filter { selectedCalendarDay == null || it.optString("d").take(10) == selectedCalendarDay }
                         .sortedByDescending { it.optString("d") }
                     val watched = data.optJSONArray("watched") ?: org.json.JSONArray()
-                    val days = entries.map { it.optString("d").take(10) }.distinct().size
+                    val days = activeDays.size
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         listOf("Visionados" to entries.size, "Días activos" to days, "Total vistas" to watched.length()).forEach { (label, value) ->
                             Column(Modifier.weight(1f).background(Panel, RoundedCornerShape(12.dp)).padding(12.dp)) {
@@ -755,7 +793,7 @@ private fun NativeMainScreen(
                             }
                         }
                     }
-                    if (entries.isEmpty()) Text("No hay visionados registrados este mes.", color = Muted)
+                    if (entries.isEmpty()) Text(if (selectedCalendarDay == null) "No hay visionados registrados este mes." else "No hay visionados en este día.", color = Muted)
                     entries.forEach { entry ->
                         val item = data.optJSONObject("items")?.optJSONObject(entry.optString("k"))
                         Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
