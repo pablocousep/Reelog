@@ -48,6 +48,7 @@ private val SeriesPanel = Color(0xFF15171B)
 private data class SeriesScreenMetadata(
     val key: String,
     val seasons: JSONArray,
+    val totalEpisodes: Int,
     val airedEpisodes: Int,
     val lastAiredSeason: Int?,
     val lastAiredEpisode: Int?
@@ -61,7 +62,7 @@ internal fun NativeSeriesTab(
     upcomingBusy: Boolean,
     upcomingError: String?,
     onOpenKey: (String) -> Unit,
-    onMarkNextEpisode: (String, Int, Int, String) -> Unit
+    onMarkNextEpisode: (String, Int, Int, String, Int) -> Unit
 ) {
     var mode by remember { mutableStateOf("Mis series") }
     val sorted = remember(data.toString()) { SeriesLibraryProjection.entries(data) }
@@ -105,7 +106,7 @@ internal fun NativeSeriesTab(
                                 }
                             }
                         } else total
-                            SeriesScreenMetadata(key, seasons, aired, lastSeason, lastEpisode)
+                            SeriesScreenMetadata(key, seasons, total, aired, lastSeason, lastEpisode)
                         } catch (e: CancellationException) {
                             throw e
                         } catch (_: Exception) {
@@ -267,7 +268,7 @@ internal fun NativeSeriesTab(
                         if (next == null) {
                             markDateError = "No quedan episodios emitidos pendientes de marcar."
                         } else {
-                            onMarkNextEpisode(key, next.season, next.episode, selectedDate.toString())
+                            onMarkNextEpisode(key, next.season, next.episode, selectedDate.toString(), summary.totalEpisodes)
                             selectedMarkKey = null
                             markDateError = null
                         }
