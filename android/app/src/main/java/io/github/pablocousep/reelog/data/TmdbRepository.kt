@@ -57,11 +57,13 @@ class TmdbRepository {
         minRating: Double,
         sort: String,
         providerId: Int?,
-        page: Int = 1
+        page: Int = 1,
+        maxRuntime: Int? = null
     ): List<MediaTitle> = withContext(Dispatchers.IO) {
         require(type in setOf("Todo", "Películas", "Series")) { "Tipo de catálogo no válido." }
         require(year == null || year in 1870..2100) { "Año no válido." }
         require(minRating in 0.0..10.0) { "La nota mínima debe estar entre 0 y 10." }
+        require(maxRuntime == null || maxRuntime in 1..400) { "La duración máxima no es válida." }
         require(page in 1..500) { "Página TMDB no válida." }
         val kinds = when (type) {
             "Películas" -> listOf("movie")
@@ -80,6 +82,7 @@ class TmdbRepository {
             )
             if (year != null) params[if (kind == "tv") "first_air_date_year" else "primary_release_year"] = year.toString()
             if (minRating > 0.0) params["vote_average.gte"] = minRating.toString()
+            if (maxRuntime != null) params["with_runtime.lte"] = maxRuntime.toString()
             if (providerId != null) {
                 params["with_watch_providers"] = providerId.toString()
                 params["watch_region"] = "ES"

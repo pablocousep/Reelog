@@ -36,7 +36,7 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] El flujo inicial no pregunta por la aplicación anterior ni fuerza importación.
 
 ## Pendiente para paridad funcional
-- [x] Catálogo TMDB: paginación, búsqueda y filtros de tipo, año, nota mínima, orden y plataformas en España.
+- [x] Catálogo TMDB: paginación, búsqueda y filtros de tipo, año, nota mínima, orden, duración máxima y plataformas en España.
 - [x] Listas normales y tier lists S/A/B/C/D con orden manual mediante controles nativos.
 - [ ] Biblioteca completa: historial con varias entradas por título, arrastre libre y exportación PNG.
 - [x] Series: progreso total y por temporada, protección de títulos de episodios con escudo anti-spoilers y siguiente episodio anunciado cuando TMDB lo proporciona.
@@ -50,7 +50,7 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [ ] Exportación avanzada de datos e imágenes (la copia JSON ya está disponible).
 - [x] Tier Lists S/A/B/C/D con clasificación por título y reordenación manual accesible.
 - [x] Exportación de tier lists a PNG en la galería (límite actual de 120 títulos por imagen).
-- [ ] Tier Lists: arrastre táctil para ordenar y asignar niveles.
+- [x] Reordenación táctil de listas con controles de accesibilidad por flechas.
 - [ ] Validar notificaciones, widget y actualizador en dispositivos reales y revisar todos los estados de permisos/instalación.
 - [ ] Migrar y probar el resto de ajustes, enlaces, permisos y flujos de sistema.
 - [ ] Pruebas de sincronización concurrente y resolución de conflictos.

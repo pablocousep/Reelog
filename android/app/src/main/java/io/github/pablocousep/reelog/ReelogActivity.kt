@@ -19,6 +19,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -691,6 +693,7 @@ private fun NativeMainScreen(
     var catalogSort by remember { mutableStateOf("Popularidad") }
     var catalogYear by remember { mutableStateOf("") }
     var catalogMinRating by remember { mutableFloatStateOf(0f) }
+    var catalogMaxRuntime by remember { mutableIntStateOf(0) }
     var catalogProviders by remember { mutableStateOf<List<WatchProvider>>(emptyList()) }
     var catalogProviderId by remember { mutableStateOf<Int?>(null) }
     var homeMovies by remember { mutableStateOf<List<MediaTitle>>(emptyList()) }
@@ -852,7 +855,7 @@ private fun NativeMainScreen(
                     selected == "Explorar" && query.isNotBlank() -> catalog.search(query.trim(), 1)
                     selected == "Explorar" -> catalog.discover(
                         catalogType, catalogYear.toIntOrNull(), catalogMinRating.toDouble(),
-                        catalogSort, catalogProviderId, 1
+                        catalogSort, catalogProviderId, 1, catalogMaxRuntime.takeIf { it > 0 }
                     )
                     else -> catalog.trending(1)
                 }
@@ -1014,6 +1017,15 @@ private fun NativeMainScreen(
                                 FilterChip(selected = catalogSort == sort, onClick = { catalogSort = sort }, label = { Text(sort) })
                             }
                         }
+                        Text(if (catalogType == "Series") "Duración máxima por episodio"
+                            else "Duración máxima", color = Muted, fontSize = 12.sp)
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf(0, 90, 120, 150, 180, 240).forEach { minutes ->
+                                FilterChip(selected = catalogMaxRuntime == minutes,
+                                    onClick = { catalogMaxRuntime = minutes },
+                                    label = { Text(if (minutes == 0) "Sin límite" else "≤ $minutes min") })
+                            }
+                        }
                         Text("Plataformas en España", color = Muted, fontSize = 12.sp)
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             FilterChip(selected = catalogProviderId == null, onClick = { catalogProviderId = null }, label = { Text("Todas") })
@@ -1034,7 +1046,7 @@ private fun NativeMainScreen(
                                     try {
                                         val year = catalogYear.toIntOrNull()?.takeIf { it in 1870..2100 }
                                         titles = catalog.discover(catalogType, year, catalogMinRating.toDouble(),
-                                            catalogSort, catalogProviderId, 1)
+                                            catalogSort, catalogProviderId, 1, catalogMaxRuntime.takeIf { it > 0 })
                                         catalogPage = 1
                                         catalogHasMore = titles.size >= 20
                                     } catch (e: Exception) {
@@ -1097,7 +1109,7 @@ private fun NativeMainScreen(
                                             selected == "Explorar" && query.isNotBlank() -> catalog.search(query.trim(), next)
                                             selected == "Explorar" -> catalog.discover(
                                                 catalogType, catalogYear.toIntOrNull(), catalogMinRating.toDouble(),
-                                                catalogSort, catalogProviderId, next
+                                                catalogSort, catalogProviderId, next, catalogMaxRuntime.takeIf { it > 0 }
                                             )
                                             else -> catalog.trending(next)
                                         }
@@ -1314,7 +1326,28 @@ private fun NativeMainScreen(
                                             }
                                         }
                                     }
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Column(
+                                        modifier = Modifier.pointerInput(listId, key) {
+                                            var dragDistance = 0f
+                                            detectDragGestures(
+                                                onDragStart = { dragDistance = 0f },
+                                                onDragEnd = { dragDistance = 0f },
+                                                onDragCancel = { dragDistance = 0f }
+                                            ) { change, amount ->
+                                                change.consume()
+                                                dragDistance += amount.y
+                                                if (dragDistance <= -36f) {
+                                                    onMoveListItem(listId, key, -1)
+                                                    dragDistance = 0f
+                                                } else if (dragDistance >= 36f) {
+                                                    onMoveListItem(listId, key, 1)
+                                                    dragDistance = 0f
+                                                }
+                                            }
+                                        },
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        Text("↕", color = Muted, fontSize = 13.sp)
                                         TextButton(onClick = { onMoveListItem(listId, key, -1) },
                                             enabled = i > 0) { Text("↑") }
                                         TextButton(onClick = { onMoveListItem(listId, key, 1) },
