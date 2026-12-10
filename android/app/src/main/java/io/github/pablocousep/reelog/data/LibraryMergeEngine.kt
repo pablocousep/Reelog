@@ -84,7 +84,12 @@ object LibraryMergeEngine {
             }
         }
         if (cloud.has("activity") || local.has("activity")) {
-            result.put("activity", JSONArray(activity.values.toList().takeLast(50).reversed()))
+            val ordered = activity.values.sortedWith(
+                compareByDescending<JSONObject> { it.optLong("t") }
+                    .thenBy { it.optString("k") }
+                    .thenBy { it.optString("verb") }
+            ).take(50)
+            result.put("activity", JSONArray(ordered))
         }
 
         normalizeCollections(result)

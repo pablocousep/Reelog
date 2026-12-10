@@ -177,4 +177,22 @@ class LibraryMergeEngineTest {
         )
         assertEquals(2, merged.optJSONArray("activity")?.length())
     }
+
+    @Test fun mergedActivityRemainsNewestFirstAndDeduplicatesEvents() {
+        val newest = JSONObject().put("k", "m4").put("verb", "watched").put("t", 40)
+        val middleCloud = JSONObject().put("k", "t2").put("verb", "fav").put("t", 20)
+        val middleLocal = JSONObject().put("k", "m3").put("verb", "ep").put("t", 30)
+        val oldest = JSONObject().put("k", "m1").put("verb", "added").put("t", 10)
+
+        val merged = LibraryMergeEngine.merge(
+            JSONObject().put("activity", JSONArray().put(middleLocal).put(oldest)),
+            JSONObject().put("activity", JSONArray().put(newest).put(middleCloud).put(newest)),
+            JSONObject()
+        )
+
+        val rows = merged.optJSONArray("activity")!!
+        assertEquals(4, rows.length())
+        assertEquals(listOf(40L, 30L, 20L, 10L),
+            (0 until rows.length()).map { rows.optJSONObject(it)!!.optLong("t") })
+    }
 }
