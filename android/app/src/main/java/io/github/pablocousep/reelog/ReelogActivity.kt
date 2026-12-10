@@ -939,7 +939,7 @@ private fun NativeMainScreen(
                         if (recentDiary.isEmpty()) Text("Tus visionados aparecerán aquí.", color = Muted)
                         recentDiary.take(8).forEach { entry ->
                             val item = data.optJSONObject("items")?.optJSONObject(entry.optString("k"))
-                            if (item == null) continue
+                            if (item == null) return@forEach
                             Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null, Modifier.width(42.dp).height(62.dp), contentScale = ContentScale.Crop)
                                 Spacer(Modifier.width(10.dp))
