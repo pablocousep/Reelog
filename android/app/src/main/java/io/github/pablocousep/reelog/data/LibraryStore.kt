@@ -434,6 +434,16 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
         saveLocal(data)
     }
 
+    /** Persists preferred Spanish streaming providers in the web-compatible prefs.myProv field. */
+    @Synchronized
+    fun setPreferredProviders(providerIds: List<Int>) {
+        val data = local()
+        val prefs = data.optJSONObject("prefs") ?: JSONObject()
+        prefs.put("myProv", ProviderPreferences.jsonArray(providerIds))
+        data.put("prefs", prefs)
+        saveLocal(data)
+    }
+
     /** Persists user preferences in the same JSON field used by the web app. */
     @Synchronized
     fun setPreference(key: String, value: Boolean) {
