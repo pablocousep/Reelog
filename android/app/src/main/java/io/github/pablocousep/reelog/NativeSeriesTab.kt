@@ -58,8 +58,8 @@ internal fun NativeSeriesTab(
             if (sorted.isEmpty()) {
                 Text("Todavía no sigues ninguna serie. Añade una desde Explorar y aparecerá aquí.", color = SeriesMuted)
             }
-            sorted.forEach { key ->
-                val item = sorted.first { it.key == key }
+            sorted.forEach { item ->
+                val key = item.key
                 val episodeCount = item.episodeCount
                 val isPending = item.pending
                 val isWatched = item.watched
