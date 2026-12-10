@@ -39,6 +39,7 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import io.github.pablocousep.reelog.data.LibraryStore
 import io.github.pablocousep.reelog.data.LibraryAnalytics
 import io.github.pablocousep.reelog.data.LibraryFilterEngine
+import io.github.pablocousep.reelog.data.LibraryCsvExporter
 import io.github.pablocousep.reelog.data.WatchProvider
 import io.github.pablocousep.reelog.data.SupabaseClient
 import io.github.pablocousep.reelog.data.TmdbRepository
@@ -1433,6 +1434,7 @@ private fun NativeSettingsTab(
     updateState: org.json.JSONObject?,
     onRefresh: () -> Unit,
     onExportCopy: () -> Unit,
+    onExportDiaryCsv: () -> Unit,
     onImportFile: () -> Unit,
     onSetPreference: (String, Boolean) -> Unit,
     onRequestNotificationPermission: () -> Unit,
@@ -1445,7 +1447,12 @@ private fun NativeSettingsTab(
         Text(session.email ?: "Cuenta conectada", color = Muted)
         Button(onClick = onRefresh, enabled = !syncing, modifier = Modifier.fillMaxWidth()) { Text("Sincronizar biblioteca") }
         OutlinedButton(onClick = onExportCopy, modifier = Modifier.fillMaxWidth()) { Text("Exportar copia de seguridad") }
+        OutlinedButton(onClick = onExportDiaryCsv, modifier = Modifier.fillMaxWidth()) {
+            Text("Exportar diario CSV")
+        }
         OutlinedButton(onClick = onImportFile, modifier = Modifier.fillMaxWidth()) { Text("Importar biblioteca (CSV / JSON)") }
+        Text("El CSV incluye fechas y valoraciones de visionados; la copia JSON conserva también notas, listas y preferencias.",
+            color = Muted, fontSize = 12.sp)
         Text("Importa exportaciones CSV o JSON de Letterboxd, IMDb, Trakt y formatos compatibles. También admite copias de Reelog. La importación se combina con tu biblioteca actual; no borra tus datos.",
             color = Muted, lineHeight = 21.sp)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -1605,8 +1612,17 @@ private fun NativeMainScreen(
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) try {
             context.contentResolver.openOutputStream(uri)?.use { it.write(onExportBackup().toByteArray(Charsets.UTF_8)) }
+                ?: error("No se pudo escribir la copia de seguridad.")
             catalogError = "Copia de seguridad exportada."
         } catch (e: Exception) { catalogError = e.message ?: "No se pudo exportar la copia." }
+    }
+    val diaryExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) try {
+            val csv = LibraryCsvExporter.diaryCsv(data)
+            context.contentResolver.openOutputStream(uri)?.use { it.write(csv.toByteArray(Charsets.UTF_8)) }
+                ?: error("No se pudo escribir el diario CSV.")
+            catalogError = "Diario CSV exportado."
+        } catch (e: Exception) { catalogError = e.message ?: "No se pudo exportar el diario." }
     }
     var selected by remember { mutableStateOf(if (initialSearch) "Explorar" else "Inicio") }
     var calendarMonth by remember { mutableStateOf(java.time.YearMonth.now()) }
@@ -2289,6 +2305,7 @@ if (selected == "Inicio") {
                     updateState = updateState,
                     onRefresh = onRefresh,
                     onExportCopy = { exportLauncher.launch("reelog-copia.json") },
+                    onExportDiaryCsv = { diaryExportLauncher.launch("reelog-diario.csv") },
                     onImportFile = {
                         importLauncher.launch(arrayOf(
                             "text/csv", "text/comma-separated-values", "application/json", "text/plain", "*/*"
