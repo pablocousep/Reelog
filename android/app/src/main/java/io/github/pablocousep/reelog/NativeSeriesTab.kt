@@ -47,7 +47,7 @@ internal fun NativeSeriesTab(
     onOpenKey: (String) -> Unit,
     onMarkNextEpisode: (String, String) -> Unit
 ) {
-    var mode by remember { mutableStateOf("Siguiendo") }
+    var mode by remember { mutableStateOf("Mis series") }
     val sorted = remember(data.toString()) { SeriesLibraryProjection.entries(data) }
     var selectedMarkKey by remember { mutableStateOf<String?>(null) }
     var markDateError by remember { mutableStateOf<String?>(null) }
@@ -64,13 +64,14 @@ internal fun NativeSeriesTab(
             Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            listOf("Siguiendo", "Próximos episodios").forEach { tab ->
+            listOf("Mis series", "Calendario").forEach { tab ->
                 FilterChip(selected = mode == tab, onClick = { mode = tab }, label = { Text(tab) })
             }
         }
 
-        if (mode == "Siguiendo") {
+        if (mode == "Mis series") {
             Text("Mis series · ${sorted.size}", fontWeight = FontWeight.Bold, fontSize = 19.sp)
+            if (sorted.isNotEmpty()) Text("Toca «Siguiente» para marcar el próximo episodio visto.", color = SeriesMuted, fontSize = 12.sp)
             if (sorted.isEmpty()) {
                 Text("Todavía no sigues ninguna serie. Añade una desde Explorar y aparecerá aquí.", color = SeriesMuted)
             }
@@ -109,12 +110,12 @@ internal fun NativeSeriesTab(
                     TextButton(
                         onClick = { selectedMarkKey = key; markDateError = null },
                         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
-                    ) { Text("Marcar", fontSize = 11.sp) }
+                    ) { Text("Siguiente", fontSize = 11.sp) }
                     Text("›", color = SeriesMuted, fontSize = 23.sp)
                 }
             }
         } else {
-            Text("Próximos episodios", fontWeight = FontWeight.Bold, fontSize = 19.sp)
+            Text("Calendario de series", fontWeight = FontWeight.Bold, fontSize = 19.sp)
             if (upcomingBusy) CircularProgressIndicator()
             if (upcomingError != null) Text(upcomingError, color = SeriesMuted)
             if (!upcomingBusy && upcoming.isEmpty() && upcomingError == null) {
