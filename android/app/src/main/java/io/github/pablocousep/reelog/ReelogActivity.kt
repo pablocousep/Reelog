@@ -119,6 +119,18 @@ internal data class NativeCalendarEvent(
     val detail: String = ""
 )
 
+private fun tmdbSeriesEpisodeTotal(details: org.json.JSONObject?): Int {
+    val seasons = details?.optJSONArray("seasons") ?: return 0
+    var total = 0
+    for (index in 0 until seasons.length()) {
+        val season = seasons.optJSONObject(index) ?: continue
+        if (season.optInt("season_number") > 0) {
+            total += season.optInt("episode_count").coerceAtLeast(0)
+        }
+    }
+    return total
+}
+
 private fun readAvatarDataUrl(context: android.content.Context, uri: android.net.Uri): String {
     val sourceSize = context.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } ?: -1L
     require(sourceSize in 1..(12L * 1024 * 1024)) { "La imagen supera el límite de 12 MB." }
@@ -491,8 +503,8 @@ private fun ReelogRoot(
                         catch (_: Exception) { message = "Visionado eliminado localmente." } }
                 } catch (e: Exception) { message = e.message ?: "No se pudo eliminar el visionado." }
             },
-            onEpisode = { key, season, episode, watched, watchedDate ->
-                library.setEpisodeWatched(key, season, episode, watched, watchedDate)
+            onEpisode = { key, season, episode, watched, watchedDate, totalEpisodes ->
+                library.setEpisodeWatched(key, season, episode, watched, watchedDate, totalEpisodes)
                 data = library.local()
                 scope.launch { try { data = library.sync() } catch (_: Exception) { message = "Progreso guardado localmente." } }
             },
@@ -2042,7 +2054,7 @@ private fun NativeMainScreen(
     onAddDiaryEntry: (String, String, String) -> Unit,
     onUpdateDiaryEntry: (String, String, String, Int) -> Unit,
     onDeleteDiaryEntry: (String) -> Unit,
-    onEpisode: (String, Int, Int, Boolean, String?) -> Unit,
+    onEpisode: (String, Int, Int, Boolean, String?, Int?) -> Unit,
     onSetEpisodeVote: (String, Int, Int, Int, String) -> Unit,
     onCreateList: (String) -> Unit,
     onCreateTierList: (String) -> Unit,
@@ -2192,6 +2204,15 @@ private fun NativeMainScreen(
     var selectedMedia by remember { mutableStateOf<MediaTitle?>(null) }
     var episodePoll by remember { mutableStateOf<Triple<String, Int, Int>?>(null) }
     var episodePollTitle by remember { mutableStateOf("") }
+    var pendingEpisodeMark by remember { mutableStateOf<Triple<String, Int, Int>?>(null) }
+    var episodeDateError by remember { mutableStateOf<String?>(null) }
+    val episodeDateToday = remember { java.time.LocalDate.now() }
+    val episodeDateTodayMillis = remember(episodeDateToday) {
+        episodeDateToday.atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
+    }
+    val episodeDatePicker = androidx.compose.material3.rememberDatePickerState(
+        initialSelectedDateMillis = episodeDateTodayMillis
+    )
     var episodePollCast by remember { mutableStateOf<List<String>>(emptyList()) }
     var episodePollRating by remember { mutableIntStateOf(0) }
     var episodePollMvp by remember { mutableStateOf("") }
@@ -2335,7 +2356,14 @@ private fun NativeMainScreen(
                 val season = current.optInt("season")
                 val episode = current.optInt("episode")
                 if (season > 0 && episode > 0) {
-                    onEpisode(key, season, episode, true, null)
+                    val details = runCatching {
+                        if (selectedMedia?.key == key && mediaDetails != null) mediaDetails!!
+                        else catalog.details(media)
+                    }.getOrNull()
+                    onEpisode(
+                        key, season, episode, true, null,
+                        tmdbSeriesEpisodeTotal(details).takeIf { it > 0 }
+                    )
                     if (data.optJSONObject("prefs")?.optBoolean("epPoll", true) == true) {
                         episodePoll = Triple(key, season, episode)
                         episodePollTitle = media.title
@@ -2343,9 +2371,7 @@ private fun NativeMainScreen(
                             ?.optJSONObject("${season}x$episode")
                         episodePollRating = savedVote?.optInt("r") ?: 0
                         episodePollMvp = savedVote?.optString("mvp").orEmpty()
-                        val details = if (selectedMedia?.key == key && mediaDetails != null) mediaDetails!!
-                            else catalog.details(media)
-                        val castRows = details.optJSONObject("credits")?.optJSONArray("cast")
+                        val castRows = details?.optJSONObject("credits")?.optJSONArray("cast")
                         episodePollCast = if (castRows == null) emptyList() else
                             (0 until minOf(castRows.length(), 12)).mapNotNull { castRows.optJSONObject(it) }
                                 .map { it.optString("character").ifBlank { it.optString("name") } }
@@ -2773,11 +2799,11 @@ if (selected == "Inicio") {
                     upcomingBusy = calendarEventsBusy,
                     upcomingError = calendarEventsError,
                     onOpenKey = { key -> scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } } },
-                    onMarkNextEpisode = { key, season, episode, date ->
+                    onMarkNextEpisode = { key, season, episode, date, totalEpisodes ->
                         scope.launch {
                             try {
                                 val media = catalog.byKey(key) ?: error("No se pudo recuperar la serie.")
-                                onEpisode(key, season, episode, true, date)
+                                onEpisode(key, season, episode, true, date, totalEpisodes.takeIf { it > 0 })
                                 if (data.optJSONObject("prefs")?.optBoolean("epPoll", true) == true) {
                                     episodePoll = Triple(key, season, episode)
                                     episodePollTitle = media.title
@@ -2972,6 +2998,64 @@ if (selected == "Inicio") {
         },
         dismissButton = { TextButton(onClick = { showListDialog = false }) { Text("Cancelar") } }
     )
+    pendingEpisodeMark?.let { target ->
+        androidx.compose.material3.DatePickerDialog(
+            onDismissRequest = {
+                pendingEpisodeMark = null
+                episodeDateError = null
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val millis = episodeDatePicker.selectedDateMillis ?: episodeDateTodayMillis
+                    val chosenDate = java.time.Instant.ofEpochMilli(millis)
+                        .atZone(java.time.ZoneOffset.UTC).toLocalDate()
+                    if (chosenDate.isAfter(episodeDateToday)) {
+                        episodeDateError = "No puedes registrar episodios en una fecha futura."
+                    } else {
+                        val media = selectedMedia?.takeIf { it.key == target.first }
+                        if (media == null) {
+                            episodeDateError = "Vuelve a abrir la ficha de la serie."
+                        } else {
+                            onEpisode(
+                                target.first, target.second, target.third, true, chosenDate.toString(),
+                                tmdbSeriesEpisodeTotal(mediaDetails).takeIf { it > 0 }
+                            )
+                            if (data.optJSONObject("prefs")?.optBoolean("epPoll", true) == true) {
+                                episodePoll = target
+                                episodePollTitle = media.title
+                                val epKey = "${target.second}x${target.third}"
+                                val savedVote = data.optJSONObject("epv")?.optJSONObject(target.first)
+                                    ?.optJSONObject(epKey)
+                                episodePollRating = savedVote?.optInt("r") ?: 0
+                                episodePollMvp = savedVote?.optString("mvp").orEmpty()
+                                val castRows = mediaDetails?.optJSONObject("credits")?.optJSONArray("cast")
+                                episodePollCast = if (castRows == null) emptyList() else
+                                    (0 until minOf(castRows.length(), 12)).mapNotNull { castRows.optJSONObject(it) }
+                                        .map { it.optString("character").ifBlank { it.optString("name") } }
+                                        .filter { it.isNotBlank() }.distinct()
+                            }
+                            pendingEpisodeMark = null
+                            episodeDateError = null
+                        }
+                    }
+                }) { Text("Guardar") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    pendingEpisodeMark = null
+                    episodeDateError = null
+                }) { Text("Cancelar") }
+            }
+        ) {
+            Column {
+                androidx.compose.material3.DatePicker(state = episodeDatePicker)
+                episodeDateError?.let {
+                    Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+                }
+            }
+        }
+    }
     episodePoll?.let { target ->
         AlertDialog(
             onDismissRequest = { episodePoll = null },
@@ -3227,10 +3311,7 @@ if (selected == "Inicio") {
                     if (seasons != null) {
                         val seriesProgress = data.optJSONObject("eps")?.optJSONObject(media.key) ?: org.json.JSONObject()
                         val watchedEpisodes = seriesProgress.length()
-                        var totalEpisodes = 0
-                        for (seasonIndex in 0 until seasons.length()) {
-                            totalEpisodes += seasons.optJSONObject(seasonIndex)?.optInt("episode_count") ?: 0
-                        }
+                        val totalEpisodes = tmdbSeriesEpisodeTotal(mediaDetails)
                         val overallProgress = if (totalEpisodes == 0) 0f
                             else (watchedEpisodes.toFloat() / totalEpisodes).coerceIn(0f, 1f)
                         Text("Progreso de la serie · $watchedEpisodes / $totalEpisodes episodios",
@@ -3274,17 +3355,12 @@ if (selected == "Inicio") {
                             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 val toggleEpisode: (Boolean) -> Unit = { next ->
-                                    onEpisode(media.key, selectedSeason, number, next, null)
-                                    if (next && data.optJSONObject("prefs")?.optBoolean("epPoll", true) == true) {
-                                        episodePoll = Triple(media.key, selectedSeason, number)
-                                        episodePollTitle = media.title
-                                        episodePollRating = episodeVote
-                                        episodePollMvp = episodeMvp
-                                        val castRows = mediaDetails?.optJSONObject("credits")?.optJSONArray("cast")
-                                        episodePollCast = if (castRows == null) emptyList() else
-                                            (0 until minOf(castRows.length(), 12)).mapNotNull { castRows.optJSONObject(it) }
-                                                .map { it.optString("character").ifBlank { it.optString("name") } }
-                                                .filter { it.isNotBlank() }.distinct()
+                                    if (next) {
+                                        pendingEpisodeMark = Triple(media.key, selectedSeason, number)
+                                        episodeDateError = null
+                                    } else {
+                                        onEpisode(media.key, selectedSeason, number, false, null,
+                                            totalEpisodes.takeIf { it > 0 })
                                     }
                                 }
                                 Checkbox(checked = watched, onCheckedChange = toggleEpisode)
