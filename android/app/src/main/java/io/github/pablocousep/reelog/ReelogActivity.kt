@@ -40,6 +40,7 @@ import io.github.pablocousep.reelog.data.LibraryStore
 import io.github.pablocousep.reelog.data.LibraryAnalytics
 import io.github.pablocousep.reelog.data.LibraryFilterEngine
 import io.github.pablocousep.reelog.data.LibraryCsvExporter
+import io.github.pablocousep.reelog.data.ProviderPreferences
 import io.github.pablocousep.reelog.data.WatchProvider
 import io.github.pablocousep.reelog.data.SupabaseClient
 import io.github.pablocousep.reelog.data.TmdbRepository
