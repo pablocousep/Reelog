@@ -673,7 +673,8 @@ private fun NativeMainScreen(
                         listOf("Todo", "Pendientes", "Vistas", "Favoritos").forEach { filter ->
                             FilterChip(selected = libraryFilter == filter, onClick = { libraryFilter = filter }, label = { Text(filter) })
                         }
-                    }                    OutlinedTextField(
+                    }
+                    OutlinedTextField(
                         value = libraryQuery,
                         onValueChange = { libraryQuery = it },
                         modifier = Modifier.fillMaxWidth(),
