@@ -2611,26 +2611,20 @@ private fun NativeMainScreen(
                 if (media.type == "tv") {
                     val seasons = details.optJSONArray("seasons") ?: org.json.JSONArray()
                     val watchedEpisodes = data.optJSONObject("eps")?.optJSONObject(media.key) ?: org.json.JSONObject()
-                    var chosenEpisode: org.json.JSONObject? = null
-                    seasonLoop@ for (seasonIndex in 0 until seasons.length()) {
-                        val season = seasons.optJSONObject(seasonIndex) ?: continue
-                        val candidateSeason = season.optInt("season_number")
-                        if (candidateSeason <= 0 || season.optInt("episode_count") <= 0) continue
-                        val episodes = catalog.seasonDetails(media, candidateSeason).optJSONArray("episodes")
-                            ?: continue
-                        for (episodeIndex in 0 until episodes.length()) {
-                            val episode = episodes.optJSONObject(episodeIndex) ?: continue
-                            val number = episode.optInt("episode_number")
-                            if (number <= 0 || watchedEpisodes.has("${candidateSeason}x$number")) continue
-                            val airDate = episode.optString("air_date")
-                            if (airDate.length >= 10 && airDate > java.time.LocalDate.now().toString()) continue
-                            seasonNumber = candidateSeason
-                            episodeNumber = number
-                            chosenEpisode = episode
-                            break@seasonLoop
-                        }
-                    }
-                    val episode = chosenEpisode ?: error("No hay episodios emitidos pendientes de ver.")
+                    val lastAired = details.optJSONObject("last_episode_to_air")
+                    val nextEpisode = SeriesNextEpisode.find(
+                        seasons,
+                        watchedEpisodes,
+                        lastAired?.optInt("season_number")?.takeIf { it > 0 },
+                        lastAired?.optInt("episode_number")?.takeIf { it > 0 }
+                    ) ?: error("No hay episodios emitidos pendientes de ver.")
+                    seasonNumber = nextEpisode.season
+                    episodeNumber = nextEpisode.episode
+                    val episodes = catalog.seasonDetails(media, seasonNumber).optJSONArray("episodes")
+                        ?: org.json.JSONArray()
+                    val episode = (0 until episodes.length()).mapNotNull { episodes.optJSONObject(it) }
+                        .firstOrNull { it.optInt("episode_number") == episodeNumber }
+                        ?: error("No se pudo recuperar el próximo episodio.")
                     episodeName = episode.optString("name")
                     val averageRuntime = details.optJSONArray("episode_run_time")?.optInt(0) ?: 0
                     durationMinutes = episode.optInt("runtime").takeIf { it > 0 }
