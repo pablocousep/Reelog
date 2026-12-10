@@ -2439,7 +2439,7 @@ private fun NativeMainScreen(
         }
     }
     LaunchedEffect(selected, query) {
-        if (selected == "Inicio" || selected == "Explorar" || selected == "Series") {
+        if (selected == "Inicio" || selected == "Explorar") {
             // Debounce search input so typing quickly does not fire one TMDB request per character.
             if (selected == "Explorar" && query.isNotBlank()) kotlinx.coroutines.delay(350)
             catalogBusy = true
@@ -2447,7 +2447,6 @@ private fun NativeMainScreen(
             try {
                 catalogPage = 1
                 val firstPage = when {
-                    selected == "Series" -> catalog.popularSeries(1)
                     selected == "Explorar" && query.isNotBlank() -> catalog.search(query.trim(), 1)
                     selected == "Explorar" -> catalog.discover(
                         catalogType, catalogYear.toIntOrNull(), catalogMinRating.toDouble(),
@@ -2601,7 +2600,7 @@ private fun NativeMainScreen(
                 }
             }
             when (selected) {
-                "Inicio", "Explorar", "Series" -> {
+                "Inicio", "Explorar" -> {
                     if (selected == "Explorar") {
                         OutlinedTextField(query, { query = it },
                             Modifier.fillMaxWidth(), label = { Text("Buscar películas y series") }, singleLine = true)
@@ -2727,7 +2726,6 @@ private fun NativeMainScreen(
                                     try {
                                         val next = catalogPage + 1
                                         val extra = when {
-                                            selected == "Series" -> catalog.popularSeries(next)
                                             selected == "Explorar" && query.isNotBlank() -> catalog.search(query.trim(), next)
                                             selected == "Explorar" -> catalog.discover(
                                                 catalogType, catalogYear.toIntOrNull(), catalogMinRating.toDouble(),
@@ -2764,7 +2762,14 @@ if (selected == "Inicio") {
                         )
                     }
                 }
-"Películas" -> NativeMoviesTab(
+"Series" -> NativeSeriesTab(
+                    data = data,
+                    upcoming = calendarSeriesEvents,
+                    upcomingBusy = calendarEventsBusy,
+                    upcomingError = calendarEventsError,
+                    onOpenKey = { key -> scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } } }
+                )
+                "Películas" -> NativeMoviesTab(
                     data = data,
                     upcoming = calendarMovieEvents,
                     upcomingBusy = calendarEventsBusy,
