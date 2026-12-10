@@ -35,7 +35,7 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] Workflow de CI aislado para compilar la rama sin publicar ni sobrescribir releases.
 - [x] CI compila también el APK GitHub Release y el AAB Play Release (sin publicar), además de las variantes debug y pruebas unitarias.
 - [x] El flujo inicial no pregunta por la aplicación anterior ni fuerza importación.
-- [x] Al cerrar sesión o eliminar la cuenta se cancelan las notificaciones programadas y se limpian sus seguimientos, instantáneas y datos del widget para evitar mostrar información de otra cuenta.
+- [x] Al cerrar sesión o eliminar la cuenta se cancelan las notificaciones programadas y visibles, se limpian sus seguimientos, instantáneas y datos del widget, y se invalidan comprobaciones en segundo plano en curso para evitar mostrar información de otra cuenta.
 
 ## Pendiente para paridad funcional
 - [x] Catálogo TMDB: paginación, búsqueda y filtros de tipo, año, nota mínima, orden, duración máxima y plataformas en España.
