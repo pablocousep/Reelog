@@ -285,6 +285,7 @@ private fun ReelogRoot(
     val context = LocalContext.current
     var session by remember { mutableStateOf(supabase.session()) }
     var data by remember { mutableStateOf(library.local()) }
+    var loadedLibraryUserId by remember { mutableStateOf(session?.userId) }
     var activeCheckIn by remember(session?.userId) { mutableStateOf(library.activeCheckIn()) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -294,7 +295,17 @@ private fun ReelogRoot(
     }
 
     LaunchedEffect(session?.userId) {
-        if (session != null) {
+        val userId = session?.userId
+        if (userId == null) {
+            data = org.json.JSONObject()
+            activeCheckIn = null
+            loadedLibraryUserId = null
+        } else {
+            // Switch the visible cache before starting network sync. A new account must
+            // never briefly render or publish the previous account's library.
+            data = library.local()
+            activeCheckIn = library.activeCheckIn()
+            loadedLibraryUserId = userId
             busy = true
             try { data = library.sync(); message = null }
             catch (e: Exception) {
@@ -2404,10 +2415,10 @@ private fun NativeMainScreen(
         if (!granted) catalogError = "Permite las notificaciones en Ajustes de Android para recibir novedades."
     }
     var notificationsEnabled by remember { mutableStateOf(Notifier.enabled(context)) }
-    LaunchedEffect(session?.userId, data.toString(), notificationsEnabled, preferredProviderIds) {
-        // Clear account-scoped follow data as soon as the user signs out. An older
-        // composition must not repopulate the previous account's notification source.
-        if (session == null) {
+    LaunchedEffect(session?.userId, loadedLibraryUserId, data.toString(), notificationsEnabled, preferredProviderIds) {
+        // Do not publish a previous account's follow list while the new user's local
+        // cache is being loaded or when the app is signed out.
+        if (session == null || loadedLibraryUserId != session?.userId) {
             Notifier.prefs(context).edit().remove("follow").apply()
             return@LaunchedEffect
         }
