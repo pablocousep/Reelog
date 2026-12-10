@@ -400,13 +400,33 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
     }
 
     @Synchronized
-    fun setEpisodeWatched(mediaKey: String, season: Int, episode: Int, watched: Boolean) {
+    fun setEpisodeWatched(
+        mediaKey: String,
+        season: Int,
+        episode: Int,
+        watched: Boolean,
+        watchedDate: String? = null
+    ) {
         require(mediaKey.matches(Regex("[mt]\\d+")) && season > 0 && episode > 0)
+        val normalizedDate = if (watched) {
+            val parsed = try {
+                java.time.LocalDate.parse(
+                    watchedDate?.trim().takeUnless { it.isNullOrBlank() }
+                        ?: java.time.LocalDate.now().toString()
+                )
+            } catch (_: Exception) {
+                error("Usa una fecha válida con formato AAAA-MM-DD.")
+            }
+            require(!parsed.isAfter(java.time.LocalDate.now())) {
+                "No puedes registrar episodios en una fecha futura."
+            }
+            parsed.toString()
+        } else null
         val data = local()
         val all = data.optJSONObject("eps") ?: JSONObject()
         val progress = all.optJSONObject(mediaKey) ?: JSONObject()
         val episodeKey = "${season}x${episode}"
-        if (watched) progress.put(episodeKey, java.time.LocalDate.now().toString())
+        if (watched) progress.put(episodeKey, normalizedDate)
         else progress.remove(episodeKey)
         if (progress.length() == 0) all.remove(mediaKey) else all.put(mediaKey, progress)
         data.put("eps", all)
