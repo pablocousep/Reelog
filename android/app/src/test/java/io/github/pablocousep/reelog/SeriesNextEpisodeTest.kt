@@ -17,6 +17,16 @@ class SeriesNextEpisodeTest {
     }
 
     @Test
+    fun sortsSeasonsNumericallyWhenApiArrayIsOutOfOrder() {
+        val seasons = JSONArray()
+            .put(JSONObject().put("season_number", 3).put("episode_count", 4))
+            .put(JSONObject().put("season_number", 1).put("episode_count", 2))
+            .put(JSONObject().put("season_number", 2).put("episode_count", 3))
+
+        assertEquals(NextSeriesEpisode(1, 1), SeriesNextEpisode.find(seasons, JSONObject()))
+    }
+
+    @Test
     fun stopsAtLastAiredEpisodeInsteadOfMarkingUnairedEpisodes() {
         val seasons = JSONArray()
             .put(JSONObject().put("season_number", 1).put("episode_count", 10))
