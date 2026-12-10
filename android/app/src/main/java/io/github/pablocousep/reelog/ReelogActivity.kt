@@ -2375,7 +2375,7 @@ private fun NativeMainScreen(
         }
     }
     LaunchedEffect(selected, calendarMode, data.toString()) {
-        if ((selected == "Calendario" && calendarMode != "Diario") || selected == "Películas") {
+        if ((selected == "Calendario" && calendarMode != "Diario") || selected == "Películas" || selected == "Series") {
             calendarEventsBusy = true
             calendarEventsError = null
             try {
