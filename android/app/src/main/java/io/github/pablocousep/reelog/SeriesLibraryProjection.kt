@@ -20,7 +20,9 @@ object SeriesLibraryProjection {
         val favorites = data.optJSONArray("favorites").stringValues()
         val episodes = data.optJSONObject("eps") ?: JSONObject()
         val items = data.optJSONObject("items") ?: JSONObject()
-        val keys = (watchlist + watched + favorites + episodes.keys().asSequence().toList())
+        // Match the web app: follow a series when it is pending or has episode progress.
+        // A favourite/rating alone does not put a series in the "Mis series" screen.
+        val keys = (watchlist + episodes.keys().asSequence().filter { episodeCount(episodes, it) > 0 }.toList())
             .filter { it.matches(Regex("t[0-9]+")) }
             .distinct()
 
