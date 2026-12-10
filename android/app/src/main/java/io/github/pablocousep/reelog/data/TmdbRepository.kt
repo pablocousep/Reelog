@@ -37,10 +37,19 @@ class TmdbRepository {
     suspend fun upcomingMovies(page: Int = 1): List<MediaTitle> =
         list("movie/upcoming", mapOf("region" to "ES"), page)
 
-    suspend fun upcomingSeries(fromDate: String = java.time.LocalDate.now().toString(), page: Int = 1): List<MediaTitle> {
-        require(runCatching { java.time.LocalDate.parse(fromDate) }.isSuccess) { "Fecha de calendario no válida." }
+    suspend fun upcomingSeries(
+        fromDate: String = java.time.LocalDate.now().toString(),
+        page: Int = 1,
+        toDate: String = java.time.LocalDate.parse(fromDate).plusDays(150).toString()
+    ): List<MediaTitle> {
+        val start = try { java.time.LocalDate.parse(fromDate) }
+            catch (_: Exception) { error("Fecha inicial del calendario no válida.") }
+        val end = try { java.time.LocalDate.parse(toDate) }
+            catch (_: Exception) { error("Fecha final del calendario no válida.") }
+        require(!end.isBefore(start)) { "El intervalo del calendario no es válido." }
         return list("discover/tv", mapOf(
-            "first_air_date.gte" to fromDate,
+            "first_air_date.gte" to start.toString(),
+            "first_air_date.lte" to end.toString(),
             "sort_by" to "first_air_date.asc",
             "include_null_first_air_dates" to "false"
         ), page)
