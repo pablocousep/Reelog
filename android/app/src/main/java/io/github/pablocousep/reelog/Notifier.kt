@@ -30,6 +30,7 @@ object Notifier {
     private const val MAX_ITEMS = 60
     private val months = arrayOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
     private val accountGeneration = NotificationGeneration()
+    private val notificationLock = Any()
 
     fun prefs(context: Context): SharedPreferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     fun enabled(context: Context): Boolean = prefs(context).getBoolean("enabled", false)
@@ -56,7 +57,11 @@ object Notifier {
 
     /** Remove account-specific notification state before sign-out/account switching. */
     fun clearAccountData(context: Context) {
-        accountGeneration.invalidate()
+        synchronized(notificationLock) {
+            accountGeneration.invalidate()
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            manager?.cancelAll()
+        }
         val scheduler = context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as? JobScheduler
         scheduler?.cancel(JOB_ID)
         prefs(context).edit()
@@ -105,10 +110,14 @@ object Notifier {
                 val snapshot = if (tv) diffSeries(details, old, messages) else diffMovie(details, old, messages)
                 if (includeProviders) diffProviders(details, old, snapshot, providers, messages)
                 next.put(key, snapshot)
-                if (messages.isNotEmpty() && permitted(context) &&
-                    accountGeneration.isCurrent(runGeneration) && p.getBoolean("enabled", false)) {
-                    notify(context, key, title, messages.joinToString("\n"), details.optString("poster_path"))
-                    shown++
+                if (messages.isNotEmpty() && permitted(context)) {
+                    val posted = synchronized(notificationLock) {
+                        if (accountGeneration.isCurrent(runGeneration) && p.getBoolean("enabled", false)) {
+                            notify(context, key, title, messages.joinToString("\n"), details.optString("poster_path"))
+                            true
+                        } else false
+                    }
+                    if (posted) shown++
                 }
             }
             if (!accountGeneration.isCurrent(runGeneration) || !p.getBoolean("enabled", false)) return 0
