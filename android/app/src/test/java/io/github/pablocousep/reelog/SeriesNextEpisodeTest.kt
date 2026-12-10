@@ -27,6 +27,14 @@ class SeriesNextEpisodeTest {
     }
 
     @Test
+    fun doesNotSuggestEpisodesWhenTmdbHasNoAiredBoundary() {
+        val seasons = JSONArray()
+            .put(JSONObject().put("season_number", 1).put("episode_count", 10))
+
+        assertNull(SeriesNextEpisode.find(seasons, JSONObject(), lastAiredSeason = null, lastAiredEpisode = null))
+    }
+
+    @Test
     fun stopsAtLastAiredEpisodeInsteadOfMarkingUnairedEpisodes() {
         val seasons = JSONArray()
             .put(JSONObject().put("season_number", 1).put("episode_count", 10))
