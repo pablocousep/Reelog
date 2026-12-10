@@ -4,6 +4,15 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Supabase-backed social operations using the same RLS-protected schema as Reelog web. */
+internal object SocialIdentifiers {
+    private val userIdPattern = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$")
+
+    fun requireUserId(value: String) {
+        require(userIdPattern.matches(value)) { "Identificador de usuario no válido." }
+    }
+}
+
+/** Supabase-backed social operations using the same RLS-protected schema as Reelog web. */
 class SocialRepository(private val supabase: SupabaseClient) {
     data class Dashboard(
         val profile: JSONObject?,
@@ -61,19 +70,22 @@ class SocialRepository(private val supabase: SupabaseClient) {
     }
 
     suspend fun requestFriend(target: String) {
+        SocialIdentifiers.requireUserId(target)
         ensureSession()
-        require(target.isNotBlank() && target != userId())
+        require(target != userId())
         supabase.request("/rest/v1/friendships", "POST",
             JSONObject().put("requester", userId()).put("addressee", target), prefer = "return=minimal")
     }
 
     suspend fun acceptFriend(requester: String) {
+        SocialIdentifiers.requireUserId(requester)
         ensureSession()
         supabase.request("/rest/v1/friendships?requester=eq.$requester&addressee=eq.${userId()}",
             "PATCH", JSONObject().put("status", "accepted"), prefer = "return=minimal")
     }
 
     suspend fun removeFriend(target: String) {
+        SocialIdentifiers.requireUserId(target)
         ensureSession()
         val me = userId()
         val filter = "or=(and(requester.eq.$me,addressee.eq.$target),and(requester.eq.$target,addressee.eq.$me))"
@@ -81,11 +93,14 @@ class SocialRepository(private val supabase: SupabaseClient) {
     }
 
     suspend fun block(target: String) {
+        SocialIdentifiers.requireUserId(target)
         ensureSession()
+        require(target != userId()) { "No puedes bloquear tu propia cuenta." }
         supabase.request("/rest/v1/rpc/block_user", "POST", JSONObject().put("target", target))
     }
 
     suspend fun unblock(target: String) {
+        SocialIdentifiers.requireUserId(target)
         ensureSession()
         supabase.request("/rest/v1/rpc/unblock_user", "POST", JSONObject().put("target", target))
     }
@@ -94,6 +109,8 @@ class SocialRepository(private val supabase: SupabaseClient) {
         ensureSession()
         require(targets.isNotEmpty()) { "Selecciona al menos un amigo." }
         targets.distinct().forEach { target ->
+            SocialIdentifiers.requireUserId(target)
+            require(target != userId()) { "No puedes recomendar títulos a tu propia cuenta." }
             supabase.request("/rest/v1/recommendations", "POST",
                 JSONObject().put("recipient", target).put("k", key)
                     .put("item", item).put("note", note.trim().take(280)), prefer = "return=minimal")
@@ -108,9 +125,9 @@ class SocialRepository(private val supabase: SupabaseClient) {
 
     /** Fetches the discussion and reactions for one activity item; RLS limits it to friend threads. */
     suspend fun loadActivityThread(owner: String, key: String): ActivityThread {
-        ensureSession()
-        require(owner.matches(Regex("[0-9a-fA-F-]{36}"))) { "Perfil no válido." }
+        SocialIdentifiers.requireUserId(owner)
         require(key.matches(Regex("[mt]\\d+"))) { "Título no válido." }
+        ensureSession()
         val likes = supabase.request(
             "/rest/v1/activity_likes?activity_owner=eq.$owner&item_key=eq.$key&select=id,user_id,created_at&order=created_at.asc"
         ).optJSONArray("rows") ?: JSONArray()
@@ -124,9 +141,9 @@ class SocialRepository(private val supabase: SupabaseClient) {
 
     /** Toggles the current user's unique reaction for an activity item. */
     suspend fun toggleActivityLike(owner: String, key: String): Boolean {
-        ensureSession()
-        require(owner.matches(Regex("[0-9a-fA-F-]{36}"))) { "Perfil no válido." }
+        SocialIdentifiers.requireUserId(owner)
         require(key.matches(Regex("[mt]\\d+"))) { "Título no válido." }
+        ensureSession()
         val uid = userId()
         val filter = "activity_owner=eq.$owner&item_key=eq.$key&user_id=eq.$uid"
         val existing = supabase.request("/rest/v1/activity_likes?$filter&select=id&limit=1")
@@ -143,9 +160,9 @@ class SocialRepository(private val supabase: SupabaseClient) {
 
     /** Posts a top-level comment or a reply in the same RLS-protected discussion thread. */
     suspend fun commentActivity(owner: String, key: String, body: String, parentId: String? = null) {
-        ensureSession()
-        require(owner.matches(Regex("[0-9a-fA-F-]{36}"))) { "Perfil no válido." }
+        SocialIdentifiers.requireUserId(owner)
         require(key.matches(Regex("[mt]\\d+"))) { "Título no válido." }
+        ensureSession()
         val clean = body.trim()
         require(clean.isNotEmpty() && clean.length <= 1000) { "El comentario debe tener entre 1 y 1.000 caracteres." }
         if (parentId != null) require(parentId.matches(Regex("[0-9a-fA-F-]{36}"))) { "Respuesta no válida." }
@@ -155,8 +172,9 @@ class SocialRepository(private val supabase: SupabaseClient) {
     }
 
     suspend fun reportUser(target: String, reason: String) {
+        SocialIdentifiers.requireUserId(target)
         ensureSession()
-        require(target.matches(Regex("[0-9a-fA-F-]{36}")) && target != userId()) { "Usuario no válido." }
+        require(target != userId()) { "Usuario no válido." }
         val clean = reason.trim().take(500)
         require(clean.isNotBlank()) { "Indica el motivo de la denuncia." }
         supabase.request("/rest/v1/reports", "POST",
