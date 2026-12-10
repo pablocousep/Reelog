@@ -28,12 +28,12 @@ class TmdbRepository {
         const val API_KEY = "0661f2726abec723e64f2433c5da3c22"
     }
 
-    suspend fun trending(): List<MediaTitle> = list("trending/all/week")
-    suspend fun popularMovies(): List<MediaTitle> = list("movie/popular")
-    suspend fun popularSeries(): List<MediaTitle> = list("tv/popular")
-    suspend fun search(query: String): List<MediaTitle> {
+    suspend fun trending(page: Int = 1): List<MediaTitle> = list("trending/all/week", page = page)
+    suspend fun popularMovies(page: Int = 1): List<MediaTitle> = list("movie/popular", page = page)
+    suspend fun popularSeries(page: Int = 1): List<MediaTitle> = list("tv/popular", page = page)
+    suspend fun search(query: String, page: Int = 1): List<MediaTitle> {
         if (query.isBlank()) return emptyList()
-        return list("search/multi", mapOf("query" to query, "include_adult" to "false"))
+        return list("search/multi", mapOf("query" to query, "include_adult" to "false"), page)
     }
 
     suspend fun byKey(key: String): MediaTitle? = withContext(Dispatchers.IO) {
@@ -53,9 +53,10 @@ class TmdbRepository {
         require(item.type == "tv" && seasonNumber > 0)
         get("tv/${item.id}/season/$seasonNumber", emptyMap())
     }
-    private suspend fun list(path: String, extra: Map<String, String> = emptyMap()): List<MediaTitle> =
+    private suspend fun list(path: String, extra: Map<String, String> = emptyMap(), page: Int = 1): List<MediaTitle> =
         withContext(Dispatchers.IO) {
-            val json = get(path, extra + mapOf("page" to "1"))
+            require(page in 1..500) { "Página TMDB no válida." }
+            val json = get(path, extra + mapOf("page" to page.toString()))
             val rows = json.optJSONArray("results") ?: return@withContext emptyList()
             buildList {
                 for (i in 0 until rows.length()) {
