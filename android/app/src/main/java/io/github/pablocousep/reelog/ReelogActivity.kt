@@ -1035,6 +1035,7 @@ private fun NativeSocialTab(
     onReportUser: (String, String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    var viewedFriend by remember { mutableStateOf<org.json.JSONObject?>(null) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Encuentra amigos y comparte lo que estás viendo.", color = Muted)
         val myProfile = socialDashboard?.profile
@@ -1139,10 +1140,18 @@ private fun NativeSocialTab(
             Text("Amigos", fontWeight = FontWeight.Bold, fontSize = 18.sp)
             for (i in 0 until dashboard.friends.length()) {
                 val friend = dashboard.friends.optJSONObject(i) ?: continue
-                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
+                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    AsyncImage(
+                        friend.optString("photo").takeIf { it.isNotBlank() }, null,
+                        Modifier.size(46.dp).clickable { viewedFriend = friend },
+                        contentScale = ContentScale.Crop
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f).clickable { viewedFriend = friend }) {
                         Text(friend.optString("name").ifBlank { friend.optString("username") }, fontWeight = FontWeight.SemiBold)
                         Text("@${friend.optString("username")}", color = Muted, fontSize = 12.sp)
+                        Text("Ver perfil", color = Accent, fontSize = 11.sp)
                     }
                     TextButton(onClick = { scope.launch {
                         try { social.removeFriend(friend.optString("user_id")); onDashboardChange(social.load()); onSocialNotice("Amistad eliminada.") }
@@ -1255,6 +1264,81 @@ private fun NativeSocialTab(
                     if (rec.optString("note").isNotBlank()) Text(rec.optString("note"), color = Muted, fontSize = 12.sp)
                 }
             }
+        }
+        viewedFriend?.let { friend ->
+            val friendData = friend.optJSONObject("data") ?: org.json.JSONObject()
+            val friendItems = friendData.optJSONObject("items") ?: org.json.JSONObject()
+            val watched = friendData.optJSONArray("watched") ?: org.json.JSONArray()
+            val watchlist = friendData.optJSONArray("watchlist") ?: org.json.JSONArray()
+            val favorites = friendData.optJSONArray("favorites") ?: org.json.JSONArray()
+            val diary = friendData.optJSONArray("diary") ?: org.json.JSONArray()
+            val episodeCounts = friendData.optJSONObject("eps") ?: org.json.JSONObject()
+            var episodeTotal = 0
+            val episodeKeys = episodeCounts.keys()
+            while (episodeKeys.hasNext()) episodeTotal += episodeCounts.optInt(episodeKeys.next())
+            val recent = (0 until diary.length()).mapNotNull { diary.optJSONObject(it) }
+                .sortedByDescending { it.optString("d") }.take(6)
+            AlertDialog(
+                onDismissRequest = { viewedFriend = null },
+                title = { Text("Perfil de @${friend.optString("username")}") },
+                text = {
+                    Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            AsyncImage(
+                                friend.optString("photo").takeIf { it.isNotBlank() }, null,
+                                Modifier.size(64.dp), contentScale = ContentScale.Crop
+                            )
+                            Column {
+                                Text(friend.optString("name").ifBlank { friend.optString("username") },
+                                    fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                Text("@${friend.optString("username")}", color = Muted, fontSize = 12.sp)
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(
+                                "Vistas" to watched.length(),
+                                "Pendientes" to watchlist.length(),
+                                "Favoritos" to favorites.length()
+                            ).forEach { (label, value) ->
+                                Column(Modifier.weight(1f).background(Panel, RoundedCornerShape(10.dp)).padding(9.dp)) {
+                                    Text(value.toString(), fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                                    Text(label, color = Muted, fontSize = 10.sp)
+                                }
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Episodios vistos: $episodeTotal", color = Muted, fontSize = 12.sp)
+                            Text("Diario: ${diary.length()} registros", color = Muted, fontSize = 12.sp)
+                        }
+                        if (recent.isNotEmpty()) {
+                            Text("Actividad reciente", fontWeight = FontWeight.SemiBold)
+                            recent.forEach { entry ->
+                                val item = friendItems.optJSONObject(entry.optString("k"))
+                                Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(9.dp)).padding(9.dp)) {
+                                    Text(item?.optString("title").orEmpty().ifBlank { entry.optString("k") },
+                                        fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                                    Text(entry.optString("d"), color = Muted, fontSize = 11.sp)
+                                    if (entry.optString("note").isNotBlank())
+                                        Text(entry.optString("note"), color = Muted, fontSize = 12.sp, maxLines = 2)
+                                }
+                            }
+                        } else {
+                            Text("Este amigo aún no tiene actividad en su diario.", color = Muted, fontSize = 12.sp)
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { viewedFriend = null }) { Text("Cerrar") }
+                },
+                dismissButton = {
+                    TextButton(onClick = {
+                        onReportUser(friend.optString("user_id"), friend.optString("username"))
+                        viewedFriend = null
+                    }) { Text("Denunciar") }
+                }
+            )
         }
     }
 }
