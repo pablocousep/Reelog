@@ -1001,6 +1001,11 @@ private fun NativeHomeDashboard(
     }
 }
 
+private fun isSupportedProfilePhoto(photo: String): Boolean =
+    photo.isBlank() ||
+        Regex("^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$").matches(photo) ||
+        Regex("^https://[a-z0-9-]+\\.googleusercontent\\.com/").containsMatchIn(photo)
+
 @Composable
 private fun NativeSocialTab(
     session: SupabaseClient.Session,
@@ -1039,15 +1044,25 @@ private fun NativeSocialTab(
                 Modifier.fillMaxWidth(), label = { Text("@Nombre de usuario") }, singleLine = true)
             OutlinedTextField(profileName, { onProfileNameChange(it.take(60)) }, Modifier.fillMaxWidth(),
                 label = { Text("Nombre (opcional)") }, singleLine = true)
-            OutlinedTextField(profilePhoto, { onProfilePhotoChange(it.take(150000)) }, Modifier.fillMaxWidth(),
-                label = { Text("URL o foto de perfil (opcional)") }, singleLine = true)
+            if (profilePhoto.startsWith("data:image/")) {
+                Text("Foto seleccionada y comprimida para Reelog.", color = Muted, fontSize = 12.sp)
+                TextButton(onClick = { onProfilePhotoChange("") }) { Text("Quitar foto") }
+            } else {
+                OutlinedTextField(profilePhoto, { onProfilePhotoChange(it.take(2048)) }, Modifier.fillMaxWidth(),
+                    label = { Text("URL de avatar de Google (opcional)") }, singleLine = true)
+            }
             OutlinedButton(onClick = { onPickProfilePhoto() },
                 enabled = !profilePhotoImportBusy, modifier = Modifier.fillMaxWidth()) {
                 Text(if (profilePhotoImportBusy) "Procesando foto…" else "Elegir foto de la galería")
             }
             Button(onClick = { scope.launch {
                 onSocialBusyChange(true)
-                try { social.saveProfile(profileUsername, profileName, profilePhoto.takeIf { it.isNotBlank() }); onDashboardChange(social.load()); onSocialNotice("Perfil creado.") }
+                try {
+                    require(isSupportedProfilePhoto(profilePhoto)) { "Usa una foto de la galería o un avatar de Google." }
+                    social.saveProfile(profileUsername, profileName, profilePhoto.takeIf { it.isNotBlank() })
+                    onDashboardChange(social.load())
+                    onSocialNotice("Perfil creado.")
+                }
                 catch (e: Exception) { onSocialNotice(e.message ?: "No se pudo guardar el perfil.") }
                 finally { onSocialBusyChange(false) }
             } }, enabled = !socialBusy && profileUsername.length >= 3, modifier = Modifier.fillMaxWidth()) {
@@ -1066,15 +1081,26 @@ private fun NativeSocialTab(
                     Modifier.fillMaxWidth(), label = { Text("@Nombre de usuario") }, singleLine = true)
                 OutlinedTextField(profileName, { onProfileNameChange(it.take(60)) }, Modifier.fillMaxWidth(),
                     label = { Text("Nombre visible") }, singleLine = true)
-                OutlinedTextField(profilePhoto, { onProfilePhotoChange(it.take(150000)) }, Modifier.fillMaxWidth(),
-                    label = { Text("URL o foto de perfil") }, singleLine = true)
+                if (profilePhoto.startsWith("data:image/")) {
+                    Text("Foto seleccionada y comprimida para Reelog.", color = Muted, fontSize = 12.sp)
+                    TextButton(onClick = { onProfilePhotoChange("") }) { Text("Quitar foto") }
+                } else {
+                    OutlinedTextField(profilePhoto, { onProfilePhotoChange(it.take(2048)) }, Modifier.fillMaxWidth(),
+                        label = { Text("URL de avatar de Google") }, singleLine = true)
+                }
                 OutlinedButton(onClick = { onPickProfilePhoto() },
                     enabled = !profilePhotoImportBusy, modifier = Modifier.fillMaxWidth()) {
                     Text(if (profilePhotoImportBusy) "Procesando foto…" else "Elegir foto de la galería")
                 }
                 Button(onClick = { scope.launch {
                     onSocialBusyChange(true)
-                    try { social.saveProfile(profileUsername, profileName, profilePhoto.ifBlank { null }); onDashboardChange(social.load()); onEditingProfileChange(false); onSocialNotice("Perfil actualizado.") }
+                    try {
+                        require(isSupportedProfilePhoto(profilePhoto)) { "Usa una foto de la galería o un avatar de Google." }
+                        social.saveProfile(profileUsername, profileName, profilePhoto.ifBlank { null })
+                        onDashboardChange(social.load())
+                        onEditingProfileChange(false)
+                        onSocialNotice("Perfil actualizado.")
+                    }
                     catch (e: Exception) { onSocialNotice(e.message) }
                     finally { onSocialBusyChange(false) }
                 } }, enabled = !socialBusy && profileUsername.length >= 3) { Text("Guardar perfil") }
