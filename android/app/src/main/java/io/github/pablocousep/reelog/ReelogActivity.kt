@@ -43,6 +43,8 @@ import io.github.pablocousep.reelog.data.MediaTitle
 import io.github.pablocousep.reelog.data.ExternalImportParser
 import io.github.pablocousep.reelog.data.SocialRepository
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.security.MessageDigest
 import java.security.SecureRandom
 import android.util.Base64
@@ -138,6 +140,7 @@ private fun ReelogRoot(
     initialOpen: String?, initialSearch: Boolean, googleLogin: suspend () -> SupabaseClient.Session
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var session by remember { mutableStateOf(supabase.session()) }
     var data by remember { mutableStateOf(library.local()) }
     var busy by remember { mutableStateOf(false) }
@@ -268,6 +271,33 @@ private fun ReelogRoot(
                     scope.launch { try { data = library.sync() } catch (_: Exception) { message = "Preferencia guardada localmente." } }
                 } catch (e: Exception) { message = e.message }
             },
+            onExportTierList = { listId ->
+                scope.launch {
+                    try {
+                        val snapshot = library.local()
+                        val lists = snapshot.optJSONArray("lists") ?: org.json.JSONArray()
+                        val target = (0 until lists.length()).mapNotNull { lists.optJSONObject(it) }
+                            .firstOrNull { it.optString("id") == listId && it.optString("kind") == "tier" }
+                            ?: error("No se encontró la tier list.")
+                        val bitmap = withContext(Dispatchers.IO) {
+                            TierListExporter.render(target, snapshot.optJSONObject("items") ?: org.json.JSONObject())
+                        }
+                        val uri = withContext(Dispatchers.IO) {
+                            TierListExporter.saveToGallery(context, bitmap, target.optString("name"))
+                        }
+                        bitmap.recycle()
+                        val share = Intent(Intent.ACTION_SEND).apply {
+                            type = "image/png"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        context.startActivity(Intent.createChooser(share, "Compartir tier list"))
+                        message = "PNG guardado en Imágenes/Reelog."
+                    } catch (e: Exception) {
+                        message = e.message ?: "No se pudo exportar la tier list."
+                    }
+                }
+            },
             onAddToList = { listId, media ->
                 try {
                     library.addToList(listId, media)
@@ -389,6 +419,7 @@ private fun NativeMainScreen(
     onSetTier: (String, String, String) -> Unit,
     onMoveListItem: (String, String, Int) -> Unit,
     onSetPreference: (String, Boolean) -> Unit,
+    onExportTierList: (String) -> Unit,
     onAddToList: (String, MediaTitle) -> Unit,
     onDeleteList: (String) -> Unit,
     onImportBackup: (String, String) -> Unit,
@@ -770,6 +801,11 @@ private fun NativeMainScreen(
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text(activeList.optString("name"), fontWeight = FontWeight.Bold, fontSize = 18.sp)
                                 TextButton(onClick = { selectedListId = null }) { Text("Cerrar") }
+                            }
+                            if (activeList.optString("kind") == "tier") {
+                                OutlinedButton(onClick = { onExportTierList(listId) }, modifier = Modifier.fillMaxWidth()) {
+                                    Text("Exportar tier list como PNG")
+                                }
                             }
                             val listItems = activeList.optJSONArray("items") ?: org.json.JSONArray()
                             for (i in 0 until listItems.length()) {
