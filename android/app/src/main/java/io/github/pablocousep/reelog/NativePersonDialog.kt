@@ -36,63 +36,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import io.github.pablocousep.reelog.data.MediaTitle
-import org.json.JSONArray
+import io.github.pablocousep.reelog.data.PersonFilmography
 import org.json.JSONObject
 import java.time.LocalDate
 import java.time.Period
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-
-private data class NativePersonCredit(
-    val media: MediaTitle,
-    val role: String
-)
-
-private fun parsePersonCredits(rows: JSONArray?, crew: Boolean): List<NativePersonCredit> {
-    if (rows == null) return emptyList()
-    val unique = linkedMapOf<String, NativePersonCredit>()
-    for (index in 0 until rows.length()) {
-        val row = rows.optJSONObject(index) ?: continue
-        val mediaType = row.optString("media_type")
-        val type = when (mediaType) {
-            "movie" -> "movie"
-            "tv" -> "tv"
-            else -> continue
-        }
-        if (crew && row.optString("job") !in setOf("Director", "Creator") &&
-            row.optString("department") != "Directing") continue
-        val id = row.optInt("id")
-        if (id <= 0) continue
-        if (type == "tv") {
-            val genres = row.optJSONArray("genre_ids") ?: JSONArray()
-            if ((0 until genres.length()).any { genres.optInt(it) in setOf(10763, 10767) }) continue
-        }
-        val title = row.optString(if (type == "tv") "name" else "title")
-            .ifBlank { row.optString(if (type == "tv") "original_name" else "original_title") }
-        val poster = row.optString("poster_path").takeIf { it.isNotBlank() && it != "null" } ?: continue
-        if (title.isBlank()) continue
-        val media = MediaTitle(
-            id = id,
-            type = type,
-            title = title,
-            overview = row.optString("overview"),
-            posterPath = poster,
-            backdropPath = row.optString("backdrop_path").takeIf { it.isNotBlank() && it != "null" },
-            releaseDate = row.optString(if (type == "tv") "first_air_date" else "release_date"),
-            rating = row.optDouble("vote_average"),
-            popularity = row.optDouble("popularity")
-        )
-        val role = if (crew) {
-            row.optString("job").ifBlank { row.optString("department").ifBlank { "Equipo" } }
-        } else row.optString("character").ifBlank { "Reparto" }
-        if (!unique.containsKey(media.key)) unique[media.key] = NativePersonCredit(media, role)
-    }
-    return unique.values.sortedWith(
-        compareByDescending<NativePersonCredit> { it.media.popularity }
-            .thenByDescending { it.media.rating }
-            .thenBy { it.media.title.lowercase() }
-    ).take(30)
-}
 
 private fun displayPersonDate(value: String): String? =
     runCatching { LocalDate.parse(value).format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale("es", "ES"))) }
@@ -115,10 +64,9 @@ internal fun NativePersonDialog(
         )
     }
     val combined = person?.optJSONObject("combined_credits")
-    val acting = remember(person?.toString()) { parsePersonCredits(combined?.optJSONArray("cast"), crew = false) }
+    val acting = remember(person?.toString()) { PersonFilmography.acting(combined?.optJSONArray("cast")) }
     val directing = remember(person?.toString()) {
-        parsePersonCredits(combined?.optJSONArray("crew"), crew = true)
-            .filter { it.role == "Director" || it.role == "Creator" || it.role == "Directing" }
+        PersonFilmography.directing(combined?.optJSONArray("crew"))
     }
     val name = person?.optString("name").orEmpty()
     val biography = person?.optString("biography").orEmpty()
