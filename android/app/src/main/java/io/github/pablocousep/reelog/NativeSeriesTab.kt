@@ -47,6 +47,8 @@ private val SeriesPanel = Color(0xFF15171B)
 
 private data class SeriesScreenMetadata(
     val key: String,
+    val title: String,
+    val posterUrl: String?,
     val seasons: JSONArray,
     val totalEpisodes: Int,
     val airedEpisodes: Int,
@@ -106,7 +108,11 @@ internal fun NativeSeriesTab(
                                 }
                             }
                         } else total
-                            SeriesScreenMetadata(key, seasons, total, aired, lastSeason, lastEpisode)
+                            val title = details.optString("name").takeIf { it.isNotBlank() } ?: key
+                        val posterPath = details.optString("poster_path")
+                            .takeIf { it.isNotBlank() && it != "null" }
+                        val posterUrl = posterPath?.let { "https://image.tmdb.org/t/p/w500$it" }
+                        SeriesScreenMetadata(key, title, posterUrl, seasons, total, aired, lastSeason, lastEpisode)
                         } catch (e: CancellationException) {
                             throw e
                         } catch (_: Exception) {
@@ -160,18 +166,20 @@ internal fun NativeSeriesTab(
                 val watchedCount = episodeProgress.length()
                 val isWatched = item.watched
                 val isFavorite = item.favorite
+                val displayTitle = metadataForSeries?.title?.takeIf { it != key } ?: item.title
+                val displayPoster = item.poster ?: metadataForSeries?.posterUrl
                 Row(
                     Modifier.fillMaxWidth().background(SeriesPanel, RoundedCornerShape(14.dp))
                         .clickable { onOpenKey(key) }.padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     AsyncImage(
-                        item.poster, null,
+                        displayPoster, displayTitle,
                         Modifier.width(54.dp).height(78.dp), contentScale = ContentScale.Crop
                     )
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(item.title, fontWeight = FontWeight.SemiBold)
+                        Text(displayTitle, fontWeight = FontWeight.SemiBold)
                         Text(
                             when {
                                 nextEpisode != null -> "Siguiente: T${nextEpisode.season} · E${nextEpisode.episode}"
