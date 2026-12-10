@@ -2764,35 +2764,30 @@ if (selected == "Inicio") {
                 }
 "Series" -> NativeSeriesTab(
                     data = data,
+                    catalog = catalog,
                     upcoming = calendarSeriesEvents,
                     upcomingBusy = calendarEventsBusy,
                     upcomingError = calendarEventsError,
                     onOpenKey = { key -> scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } } },
-                    onMarkNextEpisode = { key, date ->
+                    onMarkNextEpisode = { key, season, episode, date ->
                         scope.launch {
                             try {
                                 val media = catalog.byKey(key) ?: error("No se pudo recuperar la serie.")
-                                val details = catalog.details(media)
-                                val lastAired = details.optJSONObject("last_episode_to_air")
-                                val next = SeriesNextEpisode.find(
-                                    details.optJSONArray("seasons"),
-                                    data.optJSONObject("eps")?.optJSONObject(key) ?: org.json.JSONObject(),
-                                    lastAired?.optInt("season_number")?.takeIf { it >= 0 },
-                                    lastAired?.optInt("episode_number")?.takeIf { it > 0 }
-                                ) ?: error("No quedan episodios pendientes de emisión por marcar.")
-                                onEpisode(key, next.season, next.episode, true, date)
+                                onEpisode(key, season, episode, true, date)
                                 if (data.optJSONObject("prefs")?.optBoolean("epPoll", true) == true) {
-                                    episodePoll = Triple(key, next.season, next.episode)
+                                    episodePoll = Triple(key, season, episode)
                                     episodePollTitle = media.title
                                     episodePollRating = 0
                                     episodePollMvp = ""
+                                    val details = if (selectedMedia?.key == key && mediaDetails != null)
+                                        mediaDetails!! else catalog.details(media)
                                     val castRows = details.optJSONObject("credits")?.optJSONArray("cast")
                                     episodePollCast = if (castRows == null) emptyList() else
                                         (0 until minOf(castRows.length(), 12)).mapNotNull { castRows.optJSONObject(it) }
                                             .map { it.optString("character").ifBlank { it.optString("name") } }
                                             .filter { it.isNotBlank() }.distinct()
                                 }
-                                message = "T${next.season} · E${next.episode} marcado como visto."
+                                message = "T$season · E$episode marcado como visto."
                             } catch (e: Exception) {
                                 message = e.message ?: "No se pudo marcar el siguiente episodio."
                             }
