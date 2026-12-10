@@ -76,6 +76,23 @@ class YearSummaryTest {
     }
 
     @Test
+    fun addsLatestWatchedAtWhenTheYearHasOtherDiaryEntriesForThatMovie() {
+        val data = JSONObject()
+            .put("watched", JSONArray(listOf("m1")))
+            .put("watchedAt", JSONObject().put("m1", "2025-03-04"))
+            .put("diary", JSONArray().put(JSONObject().put("k", "m1").put("d", "2025-01-03").put("r", 4)))
+            .put("items", JSONObject().put("m1", JSONObject().put("title", "Arrival")))
+
+        val summary = YearSummary.from(data, 2025)
+
+        assertEquals(2, summary.movieEntries)
+        assertEquals(1, summary.uniqueMovies)
+        assertEquals(1, summary.rewatches)
+        assertEquals(1, summary.monthly[0])
+        assertEquals(1, summary.monthly[2])
+    }
+
+    @Test
     fun ignoresInvalidDatesAndUnrelatedMediaKeys() {
         val data = JSONObject()
             .put("diary", JSONArray()

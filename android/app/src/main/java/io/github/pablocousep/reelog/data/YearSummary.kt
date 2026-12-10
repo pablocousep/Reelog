@@ -85,14 +85,14 @@ data class YearSummary(
                     .coerceIn(0, 5)
                 movies.add(YearTitleActivity(key, title, poster, rating, date.toString()))
             }
-            val diaryMovieKeys = movies.mapTo(mutableSetOf()) { it.key }
+            val diaryMovieDates = movies.mapTo(mutableSetOf()) { it.key to it.date }
             val watchedKeys = data.optJSONArray("watched")
             val watchedAt = data.optJSONObject("watchedAt") ?: JSONObject()
             if (watchedKeys != null) for (index in 0 until watchedKeys.length()) {
                 val key = watchedKeys.optString(index)
-                if (!key.matches(Regex("m\\d+")) || key in diaryMovieKeys) continue
+                if (!key.matches(Regex("m\\d+"))) continue
                 val date = parseDate(watchedAt.optString(key)) ?: continue
-                if (date.year != year) continue
+                if (date.year != year || (key to date.toString()) in diaryMovieDates) continue
                 val item = items.optJSONObject(key) ?: continue
                 movies.add(
                     YearTitleActivity(
@@ -103,7 +103,7 @@ data class YearSummary(
                         date = date.toString()
                     )
                 )
-                diaryMovieKeys.add(key)
+                diaryMovieDates.add(key to date.toString())
             }
             movies.sortWith(compareBy<YearTitleActivity> { it.date }.thenBy { it.title.lowercase() })
 
