@@ -88,14 +88,14 @@ class ExternalImportParserTest {
     }
 
     @Test fun rejectsImpossibleIsoDatesFromImports() {
-        val csv = "Date,Name,Year,Letterboxd URI\\n2024-02-31,Arrival,2016,https://letterboxd.com/film/arrival/"
+        val csv = "Date,Name,Year,Letterboxd URI\n2024-02-31,Arrival,2016,https://letterboxd.com/film/arrival/"
         val row = ExternalImportParser.parse("diary.csv", csv).single()
         assertEquals(null, row.date)
     }
 
     @Test fun validatesDayFirstDatesAndLeapYears() {
-        val valid = "Date,Name,Year,Letterboxd URI\\n29/02/2024,Arrival,2016,https://letterboxd.com/film/arrival/"
-        val invalid = "Date,Name,Year,Letterboxd URI\\n29/02/2023,Arrival,2016,https://letterboxd.com/film/arrival/"
+        val valid = "Date,Name,Year,Letterboxd URI\n29/02/2024,Arrival,2016,https://letterboxd.com/film/arrival/"
+        val invalid = "Date,Name,Year,Letterboxd URI\n29/02/2023,Arrival,2016,https://letterboxd.com/film/arrival/"
         assertEquals("2024-02-29", ExternalImportParser.parse("diary.csv", valid).single().date)
         assertEquals(null, ExternalImportParser.parse("diary.csv", invalid).single().date)
     }
