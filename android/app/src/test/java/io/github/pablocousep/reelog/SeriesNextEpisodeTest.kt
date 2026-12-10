@@ -13,7 +13,7 @@ class SeriesNextEpisodeTest {
             .put(JSONObject().put("season_number", 2).put("episode_count", 2))
         val progress = JSONObject().put("1x1", "2026-01-01").put("1x2", "2026-01-02")
 
-        assertEquals(NextSeriesEpisode(1, 3), SeriesNextEpisode.find(seasons, progress))
+        assertEquals(NextSeriesEpisode(1, 3), SeriesNextEpisode.find(seasons, progress, lastAiredSeason = 2, lastAiredEpisode = 2))
     }
 
     @Test
@@ -57,8 +57,8 @@ class SeriesNextEpisodeTest {
             .put(JSONObject().put("season_number", 1).put("episode_count", 1))
         val progress = JSONObject().put("1x1", "2026-01-01")
 
-        assertNull(SeriesNextEpisode.find(seasons, progress))
-        assertNull(SeriesNextEpisode.find(null, JSONObject()))
+        assertNull(SeriesNextEpisode.find(seasons, progress, lastAiredSeason = 1, lastAiredEpisode = 1))
+        assertNull(SeriesNextEpisode.find(null, JSONObject(), lastAiredSeason = 1, lastAiredEpisode = 1))
     }
 
     @Test
@@ -68,7 +68,7 @@ class SeriesNextEpisodeTest {
         val progress = JSONObject()
         val before = progress.toString()
 
-        SeriesNextEpisode.find(seasons, progress)
+        SeriesNextEpisode.find(seasons, progress, lastAiredSeason = 1, lastAiredEpisode = 1)
 
         assertEquals(before, progress.toString())
     }
