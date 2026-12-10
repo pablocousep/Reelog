@@ -25,6 +25,12 @@ class RecoveryLinkTest {
         assertNull(RecoveryLink.parse("reelog://auth#refresh_token=b&type=recovery"))
     }
 
+    @Test fun rejectsExpiredRecoveryTokens() {
+        assertNull(RecoveryLink.parse(
+            "reelog://auth#access_token=a&refresh_token=b&expires_at=1&type=recovery"
+        ))
+    }
+
     @Test fun decodesEncodedTokenValues() {
         val link = RecoveryLink.parse(
             "reelog://auth#access_token=access%2Ftoken&refresh_token=refresh%2Btoken&type=recovery"
