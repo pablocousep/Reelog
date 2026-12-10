@@ -19,7 +19,7 @@ internal object SeriesNextEpisode {
             val season = seasons.optJSONObject(index) ?: continue
             val seasonNumber = season.optInt("season_number", -1)
             val episodeCount = season.optInt("episode_count", 0).coerceAtLeast(0)
-            if (seasonNumber < 0 || episodeCount == 0) continue
+            if (seasonNumber <= 0 || episodeCount == 0) continue
             for (episodeNumber in 1..episodeCount) {
                 if (hasAirBoundary && (
                     seasonNumber > lastAiredSeason!! ||
