@@ -406,6 +406,8 @@ private fun NativeMainScreen(
     var newListName by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
     var titles by remember { mutableStateOf<List<MediaTitle>>(emptyList()) }
+    var catalogPage by remember { mutableIntStateOf(1) }
+    var catalogHasMore by remember { mutableStateOf(true) }
     var catalogBusy by remember { mutableStateOf(false) }
     var selectedMedia by remember { mutableStateOf<MediaTitle?>(null) }
     var selectedSeason by remember { mutableIntStateOf(1) }
@@ -441,11 +443,14 @@ private fun NativeMainScreen(
             catalogBusy = true
             catalogError = null
             try {
-                titles = when {
-                    selected == "Series" -> catalog.popularSeries()
-                    selected == "Explorar" && query.isNotBlank() -> catalog.search(query.trim())
-                    else -> catalog.trending()
+                catalogPage = 1
+                val firstPage = when {
+                    selected == "Series" -> catalog.popularSeries(1)
+                    selected == "Explorar" && query.isNotBlank() -> catalog.search(query.trim(), 1)
+                    else -> catalog.trending(1)
                 }
+                titles = firstPage
+                catalogHasMore = firstPage.size >= 20
             } catch (e: Exception) {
                 if (e !is kotlinx.coroutines.CancellationException)
                     catalogError = e.message ?: "No se pudo cargar el catálogo."
@@ -568,6 +573,30 @@ private fun NativeMainScreen(
                             }
                             Text("＋", color = Color.White, fontSize = 23.sp)
                         }
+                    }
+                    if (catalogHasMore) {
+                        OutlinedButton(
+                            onClick = {
+                                if (!catalogBusy) scope.launch {
+                                    catalogBusy = true
+                                    try {
+                                        val next = catalogPage + 1
+                                        val extra = when {
+                                            selected == "Series" -> catalog.popularSeries(next)
+                                            selected == "Explorar" && query.isNotBlank() -> catalog.search(query.trim(), next)
+                                            else -> catalog.trending(next)
+                                        }
+                                        titles = titles + extra
+                                        catalogPage = next
+                                        catalogHasMore = extra.size >= 20
+                                    } catch (e: Exception) {
+                                        catalogError = e.message ?: "No se pudieron cargar más resultados."
+                                    } finally { catalogBusy = false }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !catalogBusy
+                        ) { Text(if (catalogBusy) "Cargando…" else "Cargar más") }
                     }
                     if (selected == "Inicio") {
                         Text("Tu biblioteca", fontWeight = FontWeight.Bold, fontSize = 20.sp)
