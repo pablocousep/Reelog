@@ -491,8 +491,8 @@ private fun ReelogRoot(
                         catch (_: Exception) { message = "Visionado eliminado localmente." } }
                 } catch (e: Exception) { message = e.message ?: "No se pudo eliminar el visionado." }
             },
-            onEpisode = { key, season, episode, watched ->
-                library.setEpisodeWatched(key, season, episode, watched)
+            onEpisode = { key, season, episode, watched, watchedDate ->
+                library.setEpisodeWatched(key, season, episode, watched, watchedDate)
                 data = library.local()
                 scope.launch { try { data = library.sync() } catch (_: Exception) { message = "Progreso guardado localmente." } }
             },
@@ -2042,7 +2042,7 @@ private fun NativeMainScreen(
     onAddDiaryEntry: (String, String, String) -> Unit,
     onUpdateDiaryEntry: (String, String, String, Int) -> Unit,
     onDeleteDiaryEntry: (String) -> Unit,
-    onEpisode: (String, Int, Int, Boolean) -> Unit,
+    onEpisode: (String, Int, Int, Boolean, String?) -> Unit,
     onSetEpisodeVote: (String, Int, Int, Int, String) -> Unit,
     onCreateList: (String) -> Unit,
     onCreateTierList: (String) -> Unit,
@@ -2335,7 +2335,7 @@ private fun NativeMainScreen(
                 val season = current.optInt("season")
                 val episode = current.optInt("episode")
                 if (season > 0 && episode > 0) {
-                    onEpisode(key, season, episode, true)
+                    onEpisode(key, season, episode, true, null)
                     if (data.optJSONObject("prefs")?.optBoolean("epPoll", true) == true) {
                         episodePoll = Triple(key, season, episode)
                         episodePollTitle = media.title
@@ -2767,7 +2767,37 @@ if (selected == "Inicio") {
                     upcoming = calendarSeriesEvents,
                     upcomingBusy = calendarEventsBusy,
                     upcomingError = calendarEventsError,
-                    onOpenKey = { key -> scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } } }
+                    onOpenKey = { key -> scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } } },
+                    onMarkNextEpisode = { key, date ->
+                        scope.launch {
+                            try {
+                                val media = catalog.byKey(key) ?: error("No se pudo recuperar la serie.")
+                                val details = catalog.details(media)
+                                val lastAired = details.optJSONObject("last_episode_to_air")
+                                val next = SeriesNextEpisode.find(
+                                    details.optJSONArray("seasons"),
+                                    data.optJSONObject("eps")?.optJSONObject(key) ?: org.json.JSONObject(),
+                                    lastAired?.optInt("season_number")?.takeIf { it >= 0 },
+                                    lastAired?.optInt("episode_number")?.takeIf { it > 0 }
+                                ) ?: error("No quedan episodios pendientes de emisión por marcar.")
+                                onEpisode(key, next.season, next.episode, true, date)
+                                if (data.optJSONObject("prefs")?.optBoolean("epPoll", true) == true) {
+                                    episodePoll = Triple(key, next.season, next.episode)
+                                    episodePollTitle = media.title
+                                    episodePollRating = 0
+                                    episodePollMvp = ""
+                                    val castRows = details.optJSONObject("credits")?.optJSONArray("cast")
+                                    episodePollCast = if (castRows == null) emptyList() else
+                                        (0 until minOf(castRows.length(), 12)).mapNotNull { castRows.optJSONObject(it) }
+                                            .map { it.optString("character").ifBlank { it.optString("name") } }
+                                            .filter { it.isNotBlank() }.distinct()
+                                }
+                                message = "T${next.season} · E${next.episode} marcado como visto."
+                            } catch (e: Exception) {
+                                message = e.message ?: "No se pudo marcar el siguiente episodio."
+                            }
+                        }
+                    }
                 )
                 "Películas" -> NativeMoviesTab(
                     data = data,
@@ -3245,7 +3275,7 @@ if (selected == "Inicio") {
                             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 val toggleEpisode: (Boolean) -> Unit = { next ->
-                                    onEpisode(media.key, selectedSeason, number, next)
+                                    onEpisode(media.key, selectedSeason, number, next, null)
                                     if (next && data.optJSONObject("prefs")?.optBoolean("epPoll", true) == true) {
                                         episodePoll = Triple(media.key, selectedSeason, number)
                                         episodePollTitle = media.title
