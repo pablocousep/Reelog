@@ -75,10 +75,12 @@ internal fun NativeSeriesTab(
     LaunchedEffect(seriesKeys) {
         metadataBusy = true
         try {
-            metadata = coroutineScope {
-                seriesKeys.take(25).map { key ->
-                    async {
-                        try {
+            val loaded = linkedMapOf<String, SeriesScreenMetadata>()
+            seriesKeys.chunked(5).forEach { batch ->
+                val batchMetadata = coroutineScope {
+                    batch.map { key ->
+                        async {
+                            try {
                             val details = catalog.seriesDetails(key)
                         val seasons = JSONArray()
                         val sourceSeasons = details.optJSONArray("seasons") ?: JSONArray()
@@ -118,9 +120,12 @@ internal fun NativeSeriesTab(
                             throw e
                         } catch (_: Exception) {
                             null
+                            }
                         }
-                    }
-                }.awaitAll().filterNotNull().associateBy { it.key }
+                    }.awaitAll().filterNotNull()
+                }
+                loaded.putAll(batchMetadata.associateBy { it.key })
+                metadata = loaded.toMap()
             }
         } finally {
             metadataBusy = false
