@@ -38,6 +38,7 @@ import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import io.github.pablocousep.reelog.data.LibraryStore
 import io.github.pablocousep.reelog.data.LibraryAnalytics
+import io.github.pablocousep.reelog.data.LibraryBackupExporter
 import io.github.pablocousep.reelog.data.LibraryFilterEngine
 import io.github.pablocousep.reelog.data.LibraryCsvExporter
 import io.github.pablocousep.reelog.data.ProviderPreferences
