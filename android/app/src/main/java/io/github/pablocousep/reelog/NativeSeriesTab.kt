@@ -48,7 +48,6 @@ private val SeriesPanel = Color(0xFF15171B)
 private data class SeriesScreenMetadata(
     val key: String,
     val seasons: JSONArray,
-    val totalEpisodes: Int,
     val airedEpisodes: Int,
     val lastAiredSeason: Int?,
     val lastAiredEpisode: Int?
@@ -68,13 +67,15 @@ internal fun NativeSeriesTab(
     val sorted = remember(data.toString()) { SeriesLibraryProjection.entries(data) }
     val seriesKeys = remember(sorted.map { it.key }) { sorted.map { it.key } }
     var metadata by remember { mutableStateOf<Map<String, SeriesScreenMetadata>>(emptyMap()) }
+    var metadataBusy by remember { mutableStateOf(false) }
     LaunchedEffect(seriesKeys) {
-        metadata = coroutineScope {
-            seriesKeys.map { key ->
-                async {
-                    try {
-                        val media = catalog.byKey(key) ?: return@async null
-                        val details = catalog.details(media)
+        metadataBusy = true
+        try {
+            metadata = coroutineScope {
+                seriesKeys.take(25).map { key ->
+                    async {
+                        try {
+                            val details = catalog.seriesDetails(key)
                         val seasons = JSONArray()
                         val sourceSeasons = details.optJSONArray("seasons") ?: JSONArray()
                         for (index in 0 until sourceSeasons.length()) {
@@ -104,14 +105,17 @@ internal fun NativeSeriesTab(
                                 }
                             }
                         } else total
-                        SeriesScreenMetadata(key, seasons, total, aired, lastSeason, lastEpisode)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Exception) {
-                        null
+                            SeriesScreenMetadata(key, seasons, aired, lastSeason, lastEpisode)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            null
+                        }
                     }
-                }
-            }.awaitAll().filterNotNull().associateBy { it.key }
+                }.awaitAll().filterNotNull().associateBy { it.key }
+            }
+        } finally {
+            metadataBusy = false
         }
     }
     var selectedMarkKey by remember { mutableStateOf<String?>(null) }
@@ -137,6 +141,7 @@ internal fun NativeSeriesTab(
         if (mode == "Mis series") {
             Text("Mis series · ${sorted.size}", fontWeight = FontWeight.Bold, fontSize = 19.sp)
             if (sorted.isNotEmpty()) Text("Toca «Siguiente» para marcar el próximo episodio visto.", color = SeriesMuted, fontSize = 12.sp)
+            if (metadataBusy) Text("Cargando progreso de episodios…", color = SeriesMuted, fontSize = 11.sp)
             if (sorted.isEmpty()) {
                 Text("Todavía no sigues ninguna serie. Añade una desde Explorar y aparecerá aquí.", color = SeriesMuted)
             }
