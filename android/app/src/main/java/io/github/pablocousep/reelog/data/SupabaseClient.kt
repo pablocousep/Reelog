@@ -75,6 +75,26 @@ class SupabaseClient(context: Context) {
             authenticated = false))
     }
 
+    suspend fun sendPasswordRecovery(email: String, redirectTo: String) = withContext(Dispatchers.IO) {
+        val redirect = java.net.URLEncoder.encode(redirectTo, Charsets.UTF_8.name())
+        request("/auth/v1/recover?redirect_to=$redirect", "POST",
+            JSONObject().put("email", email.trim()), authenticated = false)
+    }
+
+    suspend fun restoreRecoverySession(accessToken: String, refreshToken: String, expiresAt: Long): Session =
+        withContext(Dispatchers.IO) {
+            require(accessToken.isNotBlank() && refreshToken.isNotBlank()) { "El enlace de recuperación no es válido." }
+            val user = request("/auth/v1/user", authenticated = true, bearerToken = accessToken)
+            saveSession(JSONObject().put("access_token", accessToken)
+                .put("refresh_token", refreshToken).put("expires_at", expiresAt).put("user", user))
+        }
+
+    suspend fun updatePassword(password: String) = withContext(Dispatchers.IO) {
+        require(password.length >= 6) { "La contraseña debe tener al menos 6 caracteres." }
+        refreshIfNeeded() ?: error("El enlace de recuperación ha caducado. Solicita uno nuevo.")
+        request("/auth/v1/user", "PUT", JSONObject().put("password", password), authenticated = true)
+    }
+
     suspend fun refreshIfNeeded(): Session? = withContext(Dispatchers.IO) {
         // Supabase rotates refresh tokens. Serialize refreshes and re-read the session
         // after acquiring the lock so concurrent requests cannot reuse an old token.
@@ -126,20 +146,24 @@ class SupabaseClient(context: Context) {
     }
 
     suspend fun request(path: String, method: String = "GET", body: JSONObject? = null,
-                        authenticated: Boolean = true, prefer: String? = null): JSONObject =
+                        authenticated: Boolean = true, prefer: String? = null,
+                        bearerToken: String? = null): JSONObject =
         withContext(Dispatchers.IO) {
-            requestBlocking(path, method, body, authenticated, prefer)
+            requestBlocking(path, method, body, authenticated, prefer, bearerToken)
         }
 
     private fun requestBlocking(path: String, method: String, body: JSONObject? = null,
-                                authenticated: Boolean = true, prefer: String? = null): JSONObject {
+                                authenticated: Boolean = true, prefer: String? = null,
+                                bearerToken: String? = null): JSONObject {
         val connection = (URL(BASE_URL + path).openConnection() as HttpURLConnection).apply {
             requestMethod = method
             connectTimeout = 15000
             readTimeout = 20000
             setRequestProperty("apikey", API_KEY)
             setRequestProperty("Content-Type", "application/json")
-            if (authenticated) session()?.let { setRequestProperty("Authorization", "Bearer ${it.accessToken}") }
+            if (authenticated) (bearerToken ?: session()?.accessToken)?.let {
+                setRequestProperty("Authorization", "Bearer $it")
+            }
             if (prefer != null) setRequestProperty("Prefer", prefer)
             if (body != null) {
                 doOutput = true
