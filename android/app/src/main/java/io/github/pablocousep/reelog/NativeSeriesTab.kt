@@ -28,8 +28,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import org.json.JSONArray
-import org.json.JSONObject
 import androidx.compose.ui.graphics.Color
 
 private val SeriesMuted = Color(0xFF9298A3)
@@ -43,21 +41,7 @@ internal fun NativeSeriesTab(
     onOpenKey: (String) -> Unit
 ) {
     var mode by remember { mutableStateOf("Siguiendo") }
-    val watchlist = data.optJSONArray("watchlist") ?: JSONArray()
-    val watched = data.optJSONArray("watched") ?: JSONArray()
-    val favorites = data.optJSONArray("favorites") ?: JSONArray()
-    val episodes = data.optJSONObject("eps") ?: JSONObject()
-    val items = data.optJSONObject("items") ?: JSONObject()
-
-    fun keys(array: JSONArray) = (0 until array.length()).map { array.optString(it) }
-        .filter { it.startsWith("t") }.distinct()
-
-    val tracked = (keys(watchlist) + keys(watched) + keys(favorites) +
-        episodes.keys().asSequence().filter { it.startsWith("t") }.toList()).distinct()
-    val sorted = tracked.sortedWith(
-        compareByDescending<String> { episodes.optJSONObject(it)?.length() ?: 0 }
-            .thenBy { items.optJSONObject(it)?.optString("title").orEmpty().lowercase() }
-    )
+    val sorted = remember(data.toString()) { SeriesLibraryProjection.entries(data) }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
@@ -75,23 +59,23 @@ internal fun NativeSeriesTab(
                 Text("Todavía no sigues ninguna serie. Añade una desde Explorar y aparecerá aquí.", color = SeriesMuted)
             }
             sorted.forEach { key ->
-                val item = items.optJSONObject(key) ?: JSONObject()
-                val episodeCount = episodes.optJSONObject(key)?.length() ?: 0
-                val isPending = (0 until watchlist.length()).any { watchlist.optString(it) == key }
-                val isWatched = (0 until watched.length()).any { watched.optString(it) == key }
-                val isFavorite = (0 until favorites.length()).any { favorites.optString(it) == key }
+                val item = sorted.first { it.key == key }
+                val episodeCount = item.episodeCount
+                val isPending = item.pending
+                val isWatched = item.watched
+                val isFavorite = item.favorite
                 Row(
                     Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp))
                         .clickable { onOpenKey(key) }.padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     AsyncImage(
-                        item.optString("poster").takeIf { it.isNotBlank() }, null,
+                        item.poster, null,
                         Modifier.width(54.dp).height(78.dp), contentScale = ContentScale.Crop
                     )
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(item.optString("title").ifBlank { key }, fontWeight = FontWeight.SemiBold)
+                        Text(item.title, fontWeight = FontWeight.SemiBold)
                         Text(
                             when {
                                 isWatched -> "Serie marcada como vista"
