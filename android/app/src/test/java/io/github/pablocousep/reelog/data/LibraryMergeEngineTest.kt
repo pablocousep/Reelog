@@ -101,6 +101,48 @@ class LibraryMergeEngineTest {
         assertTrue("m3" in ids(merged.optJSONArray("watchlist")))
     }
 
+    @Test fun mergesPreferencesPerKeyAndPreservesCloudOnlyPreferenceChanges() {
+        val base = JSONObject().put("prefs",
+            JSONObject().put("spoil", false).put("epPoll", true))
+        val local = JSONObject().put("prefs",
+            JSONObject().put("spoil", true).put("epPoll", true))
+        val cloud = JSONObject().put("prefs",
+            JSONObject().put("spoil", false).put("epPoll", false).put("other", "cloud"))
+
+        val merged = LibraryMergeEngine.merge(local, cloud, base)
+        val prefs = merged.optJSONObject("prefs")!!
+
+        assertEquals(true, prefs.optBoolean("spoil"))
+        assertEquals(false, prefs.optBoolean("epPoll"))
+        assertEquals("cloud", prefs.optString("other"))
+    }
+
+    @Test fun homeLayoutIsAppliedOnlyWhenLocallyChangedFromBase() {
+        val base = JSONArray()
+            .put(JSONObject().put("id", "hero").put("on", true))
+            .put(JSONObject().put("id", "series").put("on", false))
+        val localChanged = JSONArray()
+            .put(JSONObject().put("id", "series").put("on", true))
+            .put(JSONObject().put("id", "hero").put("on", false))
+        val cloudChanged = JSONArray()
+            .put(JSONObject().put("id", "hero").put("on", true))
+            .put(JSONObject().put("id", "movies").put("on", true))
+
+        val localWins = LibraryMergeEngine.merge(
+            JSONObject().put("home", localChanged),
+            JSONObject().put("home", cloudChanged),
+            JSONObject().put("home", base)
+        )
+        assertEquals(localChanged.toString(), localWins.optJSONArray("home")?.toString())
+
+        val cloudWinsWhenLocalIsUnchanged = LibraryMergeEngine.merge(
+            JSONObject().put("home", base),
+            JSONObject().put("home", cloudChanged),
+            JSONObject().put("home", base)
+        )
+        assertEquals(cloudChanged.toString(), cloudWinsWhenLocalIsUnchanged.optJSONArray("home")?.toString())
+    }
+
     @Test fun combinesUniqueActivityEventsFromBothDevices() {
         val localEvent = JSONObject().put("k", "m1").put("verb", "watched").put("t", 10)
         val cloudEvent = JSONObject().put("k", "t2").put("verb", "fav").put("t", 20)

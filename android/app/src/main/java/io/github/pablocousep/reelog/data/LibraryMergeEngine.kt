@@ -25,7 +25,7 @@ object LibraryMergeEngine {
         }
 
         // Maps merge by item key. Unchanged local keys retain the cloud's latest value.
-        listOf("ratings", "eps", "epv", "watchedAt", "items").forEach { key ->
+        listOf("ratings", "eps", "epv", "watchedAt", "items", "prefs").forEach { key ->
             val baseObject = base.optJSONObject(key) ?: JSONObject()
             val localObject = local.optJSONObject(key) ?: JSONObject()
             val cloudObject = JSONObject(cloud.optJSONObject(key)?.toString() ?: "{}")
@@ -57,6 +57,14 @@ object LibraryMergeEngine {
                 if (before != value.toString()) cloudMap[id] = value
             }
             result.put(key, JSONArray(cloudMap.values.toList()))
+        }
+
+        // Home layout is an ordered array: apply a local layout only when it changed from base.
+        val beforeHome = base.opt("home")?.toString()
+        val localHome = local.opt("home")?.toString()
+        if (beforeHome != localHome) {
+            if (local.has("home")) result.put("home", local.get("home"))
+            else result.remove("home")
         }
 
         // Activity events are append-only and de-duplicated by their stable event tuple.

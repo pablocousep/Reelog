@@ -59,7 +59,7 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [x] Encuestas de episodio con reacción y MVP del reparto.
 - [ ] Validar notificaciones, widget, check-in y actualizador en dispositivos reales y revisar permisos/instalación.
 - [ ] Migrar y probar el resto de ajustes, enlaces, permisos y flujos de sistema.
-- [x] Pruebas unitarias del merge de tres vías: altas/bajas en colecciones, mapas, diario, listas y eventos de actividad; el cambio local gana los conflictos de la misma clave.
+- [x] Pruebas unitarias del merge de tres vías: colecciones, valoraciones/episodios, preferencias, orden del Inicio, diario, listas y eventos; los cambios remotos independientes se conservan y gana el cambio local en conflictos de la misma clave.
 - [ ] Pruebas de sincronización concurrente y resolución de conflictos entre dispositivos/solicitudes reales.
 - [ ] Paridad funcional, pruebas en dispositivo y publicación.
 
