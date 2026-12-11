@@ -86,11 +86,14 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 La interfaz Compose adopta los tokens de diseño de la web Reelog, en lugar de la paleta por defecto de Material:
 
 - [x] Fondo negro `#000000`, superficies `#141414` / `#1F1F1F`, bordes `#2A2A2A`, texto secundario `#A1A1A6` y coral `#FF453A`; azul `#0A84FF` queda como color secundario.
-- [x] Inicio con destacado panorámico, degradado, carruseles horizontales y pósteres 2:3.
-- [x] Navegación inferior flotante translúcida con iconos vectoriales propios y reflejo/sombra de cristal.
-- [x] Cuadrículas de pósteres en Películas y Biblioteca; la selección de títulos para exportar solo aparece al entrar en modo Seleccionar.
+- [x] Lienzo principal centrado con el mismo ancho máximo de 480 px que la web.
+- [x] Barra superior fija: avatar, búsqueda y acciones con las mismas dimensiones, fondos y bordes que la web.
+- [x] Inicio con destacado panorámico, degradado, carruseles horizontales, pósteres 2:3 e insignias de valoración.
+- [x] Navegación inferior flotante con fondo carbón, contorno discreto, indicador activo e iconos vectoriales propios.
+- [x] Cuadrículas de pósteres en Películas y Biblioteca con proporciones, separación, títulos truncados e insignias de valoración; la selección para exportar solo aparece al entrar en modo Seleccionar.
 - [x] Fichas de películas/series con cabecera panorámica, degradado y contenido desplazable.
 - [x] Fichas de actores/directores con cabecera de perfil y filmografía en tarjetas oscuras.
+- [x] Campos de texto, chips, interruptores, casillas, barras de progreso y controles deslizantes con la paleta Reelog.
 - [x] Tarjetas, controles y grupos de Ajustes con radios, bordes y contraste coherentes.
 - [ ] Revisión visual final en un dispositivo Android real (capturas comparadas con la web, tamaños compactos y tablet).
 
