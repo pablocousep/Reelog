@@ -2938,7 +2938,6 @@ private fun NativeMainScreen(
         } catch (e: Exception) { catalogError = e.message ?: "No se pudo exportar el diario." }
     }
     var selected by remember { mutableStateOf(if (initialSearch) "Explorar" else "Inicio") }
-    var showMoreMenu by remember { mutableStateOf(false) }
     var calendarMonth by remember { mutableStateOf(java.time.YearMonth.now()) }
     var selectedCalendarDay by remember { mutableStateOf<String?>(null) }
     var calendarMode by remember { mutableStateOf("Diario") }
@@ -3372,7 +3371,13 @@ private fun NativeMainScreen(
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                listOf("Inicio", "Series", "Películas", "Actividad", "Biblioteca").forEach { tab ->
+                listOf(
+                    "Inicio" to "⌂",
+                    "Series" to "▣",
+                    "Películas" to "▤",
+                    "Actividad" to "◷",
+                    "Biblioteca" to "▥"
+                ).forEach { (tab, glyph) ->
                     val active = selected == tab
                     Box(
                         Modifier.weight(1f).height(56.dp)
@@ -3382,36 +3387,10 @@ private fun NativeMainScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            when (tab) {
-                                "Inicio" -> "⌂"
-                                "Series" -> "▣"
-                                "Películas" -> "▤"
-                                "Actividad" -> "◷"
-                                else -> "▥"
-                            },
+                            glyph,
                             fontSize = 25.sp,
                             color = if (active) Color.White else Color(0xB3EBEBF5)
                         )
-                    }
-                }
-                Box(
-                    Modifier.weight(1f).height(56.dp)
-                        .clip(RoundedCornerShape(30.dp))
-                        .background(
-                            if (selected in setOf("Explorar", "Calendario", "Social", "Ajustes"))
-                                Color.White.copy(alpha = 0.14f) else Color.Transparent
-                        )
-                        .clickable { showMoreMenu = true },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("•••", fontSize = 20.sp, color = Color(0xB3EBEBF5))
-                    DropdownMenu(expanded = showMoreMenu, onDismissRequest = { showMoreMenu = false }) {
-                        listOf("Explorar", "Calendario", "Social", "Ajustes").forEach { tab ->
-                            DropdownMenuItem(
-                                text = { Text(tab) },
-                                onClick = { selected = tab; showMoreMenu = false }
-                            )
-                        }
                     }
                 }
             }
