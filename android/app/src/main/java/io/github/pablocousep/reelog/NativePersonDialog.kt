@@ -188,7 +188,7 @@ internal fun NativePersonDialog(
                                 horizontalArrangement = Arrangement.spacedBy(7.dp)
                             ) {
                                 listOf("Interpretación", "Dirección").forEach { tab ->
-                                    FilterChip(
+                                    NativeReelogFilterChip(
                                         selected = section == tab,
                                         onClick = { section = tab },
                                         label = { Text(tab) }
