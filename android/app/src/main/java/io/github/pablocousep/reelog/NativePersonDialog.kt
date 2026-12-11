@@ -1,6 +1,7 @@
 package io.github.pablocousep.reelog
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -111,13 +113,15 @@ internal fun NativePersonDialog(
                             AsyncImage(
                                 model = "https://image.tmdb.org/t/p/w185$profilePath",
                                 contentDescription = name,
-                                modifier = Modifier.width(88.dp).height(104.dp),
+                                modifier = Modifier.width(88.dp).height(104.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(Color(0xFF1A1A1D)),
                                 contentScale = ContentScale.Crop
                             )
                         } else {
                             Box(
                                 Modifier.width(88.dp).height(104.dp)
-                                    .background(Color(0xFF252932), RoundedCornerShape(14.dp)),
+                                    .background(Color(0xFF1F1F1F), RoundedCornerShape(14.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(name.take(1).ifBlank { "?" }, fontSize = 34.sp, fontWeight = FontWeight.Bold)
@@ -133,7 +137,7 @@ internal fun NativePersonDialog(
                                     "Production" -> "Producción"
                                     else -> department
                                 },
-                                color = Color(0xFF9AA2AE), fontSize = 12.sp
+                                color = Color(0xFFA1A1A6), fontSize = 12.sp
                             )
                             if (birth != null) {
                                 Text(
@@ -152,7 +156,7 @@ internal fun NativePersonDialog(
                     }
                     if (biography.isNotBlank()) {
                         Text("Biografía", fontWeight = FontWeight.SemiBold)
-                        Text(biography, color = Color(0xFFB8BEC8), fontSize = 13.sp, lineHeight = 19.sp)
+                        Text(biography, color = Color(0xFFD1D1D6), fontSize = 13.sp, lineHeight = 19.sp)
                     }
 
                     if (acting.isNotEmpty() || directing.isNotEmpty()) {
@@ -178,7 +182,7 @@ internal fun NativePersonDialog(
                             Row(
                                 Modifier.fillMaxWidth()
                                     .clickable { onOpenMedia(credit.media) }
-                                    .background(Color(0xFF15171B), RoundedCornerShape(11.dp))
+                                    .background(Color(0xFF141414), RoundedCornerShape(11.dp))
                                     .padding(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -193,7 +197,7 @@ internal fun NativePersonDialog(
                                     Text(credit.media.title, fontWeight = FontWeight.Medium, fontSize = 13.sp)
                                     Text(credit.role, color = Color(0xFF9AA2AE), fontSize = 11.sp, maxLines = 2)
                                     val year = credit.media.releaseDate.take(4)
-                                    if (year.length == 4) Text(year, color = Color(0xFF7F8793), fontSize = 10.sp)
+                                    if (year.length == 4) Text(year, color = Color(0xFF6E6E73), fontSize = 10.sp)
                                 }
                             }
                         }
