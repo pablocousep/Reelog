@@ -47,12 +47,15 @@ jobs:
 
       - name: Run native launch smoke test
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
           profile: pixel_2
           disable-animations: true
+          emulator-boot-timeout: 900
           script: cd android && ./gradlew --no-daemon connectedGithubDebugAndroidTest
 
       - name: Upload debug APK
