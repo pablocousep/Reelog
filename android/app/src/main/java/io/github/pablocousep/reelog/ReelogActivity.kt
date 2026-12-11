@@ -4337,12 +4337,90 @@ if (selected == "Inicio") {
         )
     }
     selectedMedia?.takeIf { selectedPersonId == 0 }?.let { media ->
-        AlertDialog(onDismissRequest = { selectedMedia = null },
-            title = { Text(media.title) },
-            text = { Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (media.backdropUrl != null) AsyncImage(media.backdropUrl, null,
-                    Modifier.fillMaxWidth().height(150.dp), contentScale = ContentScale.Crop)
-                Text(media.overview.ifBlank { "Sin sinopsis disponible." }, color = Muted)
+        AlertDialog(
+            onDismissRequest = { selectedMedia = null },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp),
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+            shape = RoundedCornerShape(28.dp),
+            containerColor = Bg,
+            tonalElevation = 0.dp,
+            titleContentColor = Color.White,
+            textContentColor = Color.White,
+            title = {
+                Box(
+                    Modifier.fillMaxWidth().height(205.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(PanelElevated)
+                ) {
+                    if (media.backdropUrl != null) {
+                        AsyncImage(
+                            model = media.backdropUrl,
+                            contentDescription = null,
+                            modifier = Modifier.matchParentSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else if (media.posterUrl != null) {
+                        AsyncImage(
+                            model = media.posterUrl,
+                            contentDescription = null,
+                            modifier = Modifier.matchParentSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                    Box(
+                        Modifier.matchParentSize().background(
+                            Brush.verticalGradient(
+                                0f to Color.Black.copy(alpha = 0.08f),
+                                0.42f to Color.Black.copy(alpha = 0.20f),
+                                1f to Color.Black.copy(alpha = 0.94f)
+                            )
+                        )
+                    )
+                    TextButton(
+                        onClick = { selectedMedia = null },
+                        modifier = Modifier.align(Alignment.TopEnd)
+                            .padding(9.dp).size(38.dp)
+                            .clip(CircleShape)
+                            .background(Color(0x80202020)),
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
+                        Text("×", fontSize = 25.sp, color = Color.White, lineHeight = 25.sp)
+                    }
+                    Column(
+                        Modifier.align(Alignment.BottomStart).padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            if (media.type == "tv") "SERIE" else "PELÍCULA",
+                            color = Color.White.copy(alpha = 0.76f),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.2.sp
+                        )
+                        Text(
+                            media.title,
+                            fontSize = 25.sp,
+                            lineHeight = 28.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 2
+                        )
+                        Text(
+                            listOf(
+                                media.releaseDate.take(4),
+                                "★ " + String.format(java.util.Locale.US, "%.1f", media.rating)
+                            ).filter { it.isNotBlank() }.joinToString("  ·  "),
+                            color = Color.White.copy(alpha = 0.84f),
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            },
+            text = { Column(
+                Modifier.heightIn(max = 455.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(media.overview.ifBlank { "Sin sinopsis disponible." }, color = Color(0xFFD1D1D6),
+                    lineHeight = 21.sp)
                 val videos = mediaDetails?.optJSONObject("videos")?.optJSONArray("results")
                 val trailer = videos?.let { rows -> (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
                     .firstOrNull { it.optString("site") == "YouTube" && it.optString("type") == "Trailer" }?.optString("key") }
@@ -4639,5 +4717,4 @@ if (selected == "Inicio") {
                     TextButton(onClick = { selectedMedia = null }) { Text("Cerrar") }
                 }
             })
-    }
 }
