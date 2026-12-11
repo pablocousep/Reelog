@@ -1855,6 +1855,7 @@ private fun NativeMediaQuickAction(
     label: String,
     selected: Boolean = false,
     selectedTint: Color = Color.White,
+    enabled: Boolean = true,
     onClick: () -> Unit
 ) {
     Column(
@@ -1864,6 +1865,7 @@ private fun NativeMediaQuickAction(
     ) {
         TextButton(
             onClick = onClick,
+            enabled = enabled,
             modifier = Modifier.size(58.dp)
                 .clip(CircleShape)
                 .background(Color.White.copy(alpha = 0.08f))
@@ -5088,6 +5090,7 @@ if (selected == "Inicio") {
                                     if (media.type == "tv") "Viéndola" else "Viéndolo"
                                 } else "Viendo ahora",
                                 selected = activeCheckIn?.optString("key") == media.key,
+                                enabled = activeCheckIn?.optString("key") != media.key,
                                 onClick = { startCheckIn(media) }
                             )
                         }
