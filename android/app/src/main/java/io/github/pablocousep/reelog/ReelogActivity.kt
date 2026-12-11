@@ -12,6 +12,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.layout.ContentScale
@@ -1490,6 +1497,142 @@ private fun NativeLibraryTab(
             }
             val rating = data.optJSONObject("ratings")?.optInt(key) ?: 0
             if (rating > 0) "$status · ★ $rating/5" else status
+        }
+    }
+}
+
+@Composable
+private fun NativeReelogIcon(
+    name: String,
+    tint: Color = Color.White,
+    modifier: Modifier = Modifier.size(24.dp)
+) {
+    Canvas(modifier) {
+        val sx = size.width / 24f
+        val sy = size.height / 24f
+        fun p(x: Float, y: Float) = Offset(x * sx, y * sy)
+        val stroke = 1.9f * ((sx + sy) / 2f)
+        when (name) {
+            "search" -> {
+                drawCircle(
+                    tint,
+                    radius = 6.4f * sx,
+                    center = p(10.3f, 10.3f),
+                    style = Stroke(stroke)
+                )
+                drawLine(tint, p(15.1f, 15.1f), p(21f, 21f),
+                    strokeWidth = stroke, cap = StrokeCap.Round)
+            }
+            "filters" -> {
+                listOf(6f, 12f, 18f).forEachIndexed { index, y ->
+                    drawLine(tint, p(3f, y), p(21f, y),
+                        strokeWidth = stroke, cap = StrokeCap.Round)
+                    val x = listOf(9f, 15f, 7f)[index]
+                    drawCircle(Color(0xFF141414), 3f * sx, p(x, y))
+                    drawCircle(tint, 3f * sx, p(x, y), style = Stroke(stroke))
+                }
+            }
+            "settings" -> {
+                drawCircle(tint, 7.3f * sx, p(12f, 12f), style = Stroke(stroke))
+                drawCircle(tint, 2.7f * sx, p(12f, 12f), style = Stroke(stroke))
+                for (i in 0 until 8) {
+                    val angle = Math.toRadians(i * 45.0)
+                    val x1 = 8.6f * kotlin.math.cos(angle).toFloat()
+                    val y1 = 8.6f * kotlin.math.sin(angle).toFloat()
+                    val x2 = 10.4f * kotlin.math.cos(angle).toFloat()
+                    val y2 = 10.4f * kotlin.math.sin(angle).toFloat()
+                    drawLine(tint, p(12f + x1, 12f + y1), p(12f + x2, 12f + y2),
+                        strokeWidth = 2.1f * sx, cap = StrokeCap.Round)
+                }
+            }
+            "home" -> {
+                val roof = Path().apply {
+                    moveTo(2.3f * sx, 11.2f * sy)
+                    lineTo(12f * sx, 3.1f * sy)
+                    lineTo(21.7f * sx, 11.2f * sy)
+                    lineTo(19.2f * sx, 13.1f * sy)
+                    lineTo(12f * sx, 7.1f * sy)
+                    lineTo(4.8f * sx, 13.1f * sy)
+                    close()
+                }
+                drawPath(roof, tint)
+                drawRoundRect(
+                    tint,
+                    topLeft = p(5.2f, 11.2f),
+                    size = Size(13.6f * sx, 10.3f * sy),
+                    cornerRadius = CornerRadius(1.2f * sx, 1.2f * sy)
+                )
+                drawRoundRect(
+                    Color(0xFF141414),
+                    topLeft = p(10.1f, 15.7f),
+                    size = Size(3.8f * sx, 5.8f * sy),
+                    cornerRadius = CornerRadius(1.4f * sx, 1.4f * sy)
+                )
+            }
+            "series" -> {
+                drawRoundRect(
+                    tint,
+                    topLeft = p(2f, 3.8f),
+                    size = Size(20f * sx, 13.6f * sy),
+                    cornerRadius = CornerRadius(2.6f * sx, 2.6f * sy)
+                )
+                drawRoundRect(
+                    tint,
+                    topLeft = p(7f, 19.3f),
+                    size = Size(10f * sx, 2.1f * sy),
+                    cornerRadius = CornerRadius(1f * sx, 1f * sy)
+                )
+            }
+            "movies" -> {
+                drawRoundRect(
+                    tint,
+                    topLeft = p(3f, 11.4f),
+                    size = Size(18f * sx, 9.2f * sy),
+                    cornerRadius = CornerRadius(1.8f * sx, 1.8f * sy)
+                )
+                val slate = Path().apply {
+                    moveTo(2.5f * sx, 8.7f * sy)
+                    lineTo(19.3f * sx, 4.2f * sy)
+                    lineTo(20.2f * sx, 7.5f * sy)
+                    lineTo(3.4f * sx, 12f * sy)
+                    close()
+                }
+                drawPath(slate, tint)
+            }
+            "activity" -> {
+                drawCircle(tint, 8.8f * sx, p(12f, 12f), style = Stroke(stroke))
+                drawLine(tint, p(12f, 6.7f), p(12f, 12f),
+                    strokeWidth = stroke, cap = StrokeCap.Round)
+                drawLine(tint, p(12f, 12f), p(16.1f, 14.3f),
+                    strokeWidth = stroke, cap = StrokeCap.Round)
+            }
+            "library" -> {
+                drawRoundRect(
+                    tint, topLeft = p(3.2f, 8.6f),
+                    size = Size(17.6f * sx, 12.4f * sy),
+                    cornerRadius = CornerRadius(3f * sx, 3f * sy)
+                )
+                drawRoundRect(
+                    tint, topLeft = p(5.4f, 5f),
+                    size = Size(13.2f * sx, 2.1f * sy),
+                    cornerRadius = CornerRadius(1f * sx, 1f * sy)
+                )
+                drawRoundRect(
+                    tint, topLeft = p(7.6f, 1.8f),
+                    size = Size(8.8f * sx, 2.1f * sy),
+                    cornerRadius = CornerRadius(1f * sx, 1f * sy)
+                )
+            }
+            "profile" -> {
+                drawCircle(tint, 7.4f * sx, p(20f, 15.4f))
+                val body = Path().apply {
+                    moveTo(3.2f * sx, 40f * sy)
+                    cubicTo(3.2f * sx, 33.6f * sy, 10.7f * sx, 27f * sy, 20f * sx, 27f * sy)
+                    cubicTo(29.3f * sx, 27f * sy, 36.8f * sx, 33.6f * sy, 36.8f * sx, 40f * sy)
+                    close()
+                }
+                drawPath(body, tint)
+            }
         }
     }
 }
@@ -3372,12 +3515,12 @@ private fun NativeMainScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 listOf(
-                    "Inicio" to "⌂",
-                    "Series" to "▣",
-                    "Películas" to "▤",
-                    "Actividad" to "◷",
-                    "Biblioteca" to "▥"
-                ).forEach { (tab, glyph) ->
+                    "Inicio" to "home",
+                    "Series" to "series",
+                    "Películas" to "movies",
+                    "Actividad" to "activity",
+                    "Biblioteca" to "library"
+                ).forEach { (tab, icon) ->
                     val active = selected == tab
                     Box(
                         Modifier.weight(1f).height(56.dp)
@@ -3386,10 +3529,10 @@ private fun NativeMainScreen(
                             .clickable { selected = tab },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            glyph,
-                            fontSize = 25.sp,
-                            color = if (active) Color.White else Color(0xB3EBEBF5)
+                        NativeReelogIcon(
+                            icon,
+                            if (active) Color.White else Color(0xB3EBEBF5),
+                            Modifier.size(25.dp)
                         )
                     }
                 }
@@ -3429,7 +3572,7 @@ private fun NativeMainScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
-                    Text("⌕", fontSize = 23.sp, color = Color(0xFFD1D1D6))
+                    NativeReelogIcon("search", Color(0xFFD1D1D6), Modifier.size(20.dp))
                     Text("Buscar", color = Muted, fontSize = 14.sp, maxLines = 1)
                 }
                 Box(
@@ -3439,7 +3582,7 @@ private fun NativeMainScreen(
                         .clickable { selected = "Explorar" },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("☷", fontSize = 20.sp, color = Color.White)
+                    NativeReelogIcon("filters", Color.White, Modifier.size(19.dp))
                 }
                 Box(
                     Modifier.size(42.dp).clip(CircleShape)
@@ -3448,7 +3591,7 @@ private fun NativeMainScreen(
                         .clickable { selected = "Ajustes" },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("⚙", fontSize = 19.sp, color = Color.White)
+                    NativeReelogIcon("settings", Color.White, Modifier.size(21.dp))
                 }
             }
             if (selected != "Inicio") {
