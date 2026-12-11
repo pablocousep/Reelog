@@ -4405,7 +4405,16 @@ if (selected == "Inicio") {
             }
         ) {
             Column {
-                androidx.compose.material3.DatePicker(state = episodeDatePicker)
+                MaterialTheme(
+                    colorScheme = MaterialTheme.colorScheme.copy(
+                        primary = Accent,
+                        onPrimary = Color.White,
+                        secondary = Accent,
+                        onSecondary = Color.White
+                    )
+                ) {
+                    androidx.compose.material3.DatePicker(state = episodeDatePicker)
+                }
                 episodeDateError?.let {
                     Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error,
                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
