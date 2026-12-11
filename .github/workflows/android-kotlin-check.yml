@@ -48,6 +48,7 @@ jobs:
             find android/app/src -type f -name '*.java'
             exit 1
           fi
+      # Keep the native Compose UI, including visual-parity components, in the release build gate.
       - name: Compilar variantes debug y distribución, y ejecutar pruebas
         env:
           REELOG_KEYSTORE_PASSWORD: ${{ secrets.REELOG_KEYSTORE_PASSWORD }}
