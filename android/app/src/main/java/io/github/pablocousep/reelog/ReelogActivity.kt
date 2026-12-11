@@ -12,6 +12,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -876,7 +877,7 @@ private fun NativeStatisticsTab(
                 horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 years.forEach { year ->
-                    FilterChip(
+                    NativeReelogFilterChip(
                         selected = selectedYear == year,
                         onClick = { selectedYear = year; yearExportNotice = null },
                         label = { Text(year.toString()) }
@@ -1116,7 +1117,7 @@ private fun NativeCalendarTab(
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("Diario", "Series", "Películas").forEach { mode ->
-                FilterChip(selected = calendarMode == mode, onClick = {
+                NativeReelogFilterChip(selected = calendarMode == mode, onClick = {
                     onCalendarModeChange(mode)
                 }, label = { Text(mode) })
             }
@@ -1341,7 +1342,7 @@ private fun NativeLibraryTab(
                                     horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                     listOf("S", "A", "B", "C", "D", "—").forEach { tier ->
                                         val tierValue = if (tier == "—") "" else tier
-                                        FilterChip(selected = assignedTier == tierValue,
+                                        NativeReelogFilterChip(selected = assignedTier == tierValue,
                                             onClick = { onSetTier(listId, key, tierValue) },
                                             label = { Text(tier, fontSize = 10.sp) })
                                     }
@@ -1410,7 +1411,7 @@ private fun NativeLibraryTab(
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("Todo", "Pendientes", "Vistas", "Favoritos").forEach { filter ->
-                FilterChip(selected = libraryFilter == filter, onClick = { onLibraryFilterChange(filter) }, label = { Text(filter) })
+                NativeReelogFilterChip(selected = libraryFilter == filter, onClick = { onLibraryFilterChange(filter) }, label = { Text(filter) })
             }
         }
         OutlinedTextField(
@@ -1423,20 +1424,20 @@ private fun NativeLibraryTab(
         )
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("Añadidos", "Título", "Valoración", "Visionado").forEach { sort ->
-                FilterChip(selected = librarySort == sort, onClick = { onLibrarySortChange(sort) }, label = { Text(sort) })
+                NativeReelogFilterChip(selected = librarySort == sort, onClick = { onLibrarySortChange(sort) }, label = { Text(sort) })
             }
         }
         Text("Tipo de contenido", color = Muted, fontSize = 12.sp)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("Todo", "Películas", "Series").forEach { type ->
-                FilterChip(selected = libraryMediaType == type,
+                NativeReelogFilterChip(selected = libraryMediaType == type,
                     onClick = { onLibraryMediaTypeChange(type) }, label = { Text(type) })
             }
         }
         Text("Valoración personal", color = Muted, fontSize = 12.sp)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("Todas", "Valoradas", "Sin valorar").forEach { mode ->
-                FilterChip(selected = libraryRatingMode == mode,
+                NativeReelogFilterChip(selected = libraryRatingMode == mode,
                     onClick = { onLibraryRatingModeChange(mode) }, label = { Text(mode) })
             }
         }
@@ -1524,6 +1525,31 @@ private fun NativeLibraryTab(
             }
             val rating = data.optJSONObject("ratings")?.optInt(key) ?: 0
             if (rating > 0) "$status · ★ $rating/5" else status
+        }
+    }
+}
+
+@Composable
+internal fun NativeReelogNativeReelogFilterChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: @Composable () -> Unit
+) {
+    val fill = if (selected) Color.White else PanelElevated
+    val foreground = if (selected) Color.Black else Color.White
+    Surface(
+        modifier = Modifier.clip(CircleShape).clickable(onClick = onClick),
+        shape = CircleShape,
+        color = fill,
+        contentColor = foreground,
+        border = BorderStroke(1.dp, if (selected) Color.White else Line),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp
+    ) {
+        Box(Modifier.padding(horizontal = 13.dp, vertical = 7.dp)) {
+            CompositionLocalProvider(LocalContentColor provides foreground) {
+                label()
+            }
         }
     }
 }
@@ -2307,12 +2333,12 @@ private fun NativeActivityTab(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            FilterChip(
+            NativeReelogFilterChip(
                 selected = selectedTab == "Novedades",
                 onClick = { selectedTab = "Novedades" },
                 label = { Text("Novedades") }
             )
-            FilterChip(
+            NativeReelogFilterChip(
                 selected = selectedTab == "Tu actividad",
                 onClick = { selectedTab = "Tu actividad" },
                 label = { Text("Tu actividad") }
@@ -2818,7 +2844,7 @@ private fun NativeSettingsTab(
             Row(Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 providers.take(30).forEach { provider ->
-                    FilterChip(
+                    NativeReelogFilterChip(
                         selected = provider.id in selectedProviderIds,
                         onClick = {
                             selectedProviderIds = selectedProviderIds.toMutableSet().also {
@@ -3733,7 +3759,7 @@ private fun NativeMainScreen(
                         Text("Filtros del catálogo", fontWeight = FontWeight.SemiBold)
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf("Todo", "Películas", "Series").forEach { type ->
-                                FilterChip(selected = catalogType == type, onClick = { catalogType = type }, label = { Text(type) })
+                                NativeReelogFilterChip(selected = catalogType == type, onClick = { catalogType = type }, label = { Text(type) })
                             }
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -3750,30 +3776,30 @@ private fun NativeMainScreen(
                         }
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf("Popularidad", "Mejor valoradas", "Más recientes").forEach { sort ->
-                                FilterChip(selected = catalogSort == sort, onClick = { catalogSort = sort }, label = { Text(sort) })
+                                NativeReelogFilterChip(selected = catalogSort == sort, onClick = { catalogSort = sort }, label = { Text(sort) })
                             }
                         }
                         Text(if (catalogType == "Series") "Duración máxima por episodio"
                             else "Duración máxima", color = Muted, fontSize = 12.sp)
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf(0, 90, 120, 150, 180, 240).forEach { minutes ->
-                                FilterChip(selected = catalogMaxRuntime == minutes,
+                                NativeReelogFilterChip(selected = catalogMaxRuntime == minutes,
                                     onClick = { catalogMaxRuntime = minutes },
                                     label = { Text(if (minutes == 0) "Sin límite" else "≤ $minutes min") })
                             }
                         }
                         Text("Plataformas en España", color = Muted, fontSize = 12.sp)
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            FilterChip(selected = catalogProviderId == null && !catalogUseMyProviders,
+                            NativeReelogFilterChip(selected = catalogProviderId == null && !catalogUseMyProviders,
                                 onClick = { catalogProviderId = null; catalogUseMyProviders = false },
                                 label = { Text("Todas") })
                             if (preferredProviderIds.isNotEmpty()) {
-                                FilterChip(selected = catalogUseMyProviders,
+                                NativeReelogFilterChip(selected = catalogUseMyProviders,
                                     onClick = { catalogUseMyProviders = !catalogUseMyProviders; catalogProviderId = null },
                                     label = { Text("Mis plataformas (" + preferredProviderIds.size + ")") })
                             }
                             catalogProviders.take(30).forEach { provider ->
-                                FilterChip(selected = catalogProviderId == provider.id && !catalogUseMyProviders,
+                                NativeReelogFilterChip(selected = catalogProviderId == provider.id && !catalogUseMyProviders,
                                     onClick = {
                                         catalogUseMyProviders = false
                                         catalogProviderId = if (catalogProviderId == provider.id) null else provider.id
@@ -4163,7 +4189,7 @@ if (selected == "Inicio") {
                     Text("${episodePollTitle} · T${target.second} · E${target.third}", color = Muted, fontSize = 12.sp)
                     val reactions = listOf("😴" to "Flojo", "😐" to "Normal", "🙂" to "Bien", "😮" to "Muy bueno", "🤯" to "Brutal")
                     reactions.forEachIndexed { index, reaction ->
-                        FilterChip(
+                        NativeReelogFilterChip(
                             selected = episodePollRating == index + 1,
                             onClick = { episodePollRating = if (episodePollRating == index + 1) 0 else index + 1 },
                             label = { Text("${reaction.first}  ${reaction.second}") },
@@ -4173,7 +4199,7 @@ if (selected == "Inicio") {
                     if (episodePollCast.isNotEmpty()) {
                         Text("MVP del episodio", fontWeight = FontWeight.SemiBold)
                         episodePollCast.forEach { candidate ->
-                            FilterChip(
+                            NativeReelogFilterChip(
                                 selected = episodePollMvp == candidate,
                                 onClick = { episodePollMvp = if (episodePollMvp == candidate) "" else candidate },
                                 label = { Text(candidate) },
@@ -4516,7 +4542,7 @@ if (selected == "Inicio") {
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             for (i in 0 until seasons.length()) {
                                 val number = seasons.optJSONObject(i)?.optInt("season_number") ?: 0
-                                if (number > 0) FilterChip(selected = selectedSeason == number,
+                                if (number > 0) NativeReelogFilterChip(selected = selectedSeason == number,
                                     onClick = { selectedSeason = number }, label = { Text("T$number") })
                             }
                         }
@@ -4641,7 +4667,7 @@ if (selected == "Inicio") {
                             val id = creator.optInt("id")
                             val name = creator.optString("name")
                             if (id > 0 && name.isNotBlank()) {
-                                FilterChip(selected = false, onClick = { openPerson(id) }, label = { Text(name) })
+                                NativeReelogFilterChip(selected = false, onClick = { openPerson(id) }, label = { Text(name) })
                             }
                         }
                     }
