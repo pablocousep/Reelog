@@ -1253,6 +1253,7 @@ private fun NativeLibraryTab(
 ) {
     val context = LocalContext.current
     var selectedForExport by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var selectionMode by remember { mutableStateOf(false) }
     var pendingExportKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
     var exportNotice by remember { mutableStateOf<String?>(null) }
     val selectedBackupLauncher = rememberLauncherForActivityResult(
@@ -1452,26 +1453,49 @@ private fun NativeLibraryTab(
             minRating = libraryMinRating,
             sort = librarySort
         )
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Seleccionados: ${selectedForExport.size}", color = Muted, fontSize = 12.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (selectionMode) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("Seleccionados: ${selectedForExport.size}", color = Muted, fontSize = 12.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = {
+                        selectedForExport = if (
+                            sortedKeys.isNotEmpty() && sortedKeys.all { it in selectedForExport }
+                        ) selectedForExport - sortedKeys.toSet()
+                        else selectedForExport + sortedKeys
+                    }, enabled = sortedKeys.isNotEmpty()) {
+                        Text("Seleccionar visibles")
+                    }
+                    TextButton(onClick = {
+                        selectedForExport = emptySet()
+                        selectionMode = false
+                    }) { Text("Cancelar") }
+                }
+            }
+            OutlinedButton(
+                onClick = {
+                    pendingExportKeys = selectedForExport
+                    selectedBackupLauncher.launch("reelog-seleccion.json")
+                },
+                enabled = selectedForExport.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Exportar selección como copia JSON") }
+        } else {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("${sortedKeys.size} títulos", color = Muted, fontSize = 12.sp)
                 TextButton(onClick = {
-                    selectedForExport = if (sortedKeys.isNotEmpty() && sortedKeys.all { it in selectedForExport })
-                        selectedForExport - sortedKeys.toSet() else selectedForExport + sortedKeys
-                }, enabled = sortedKeys.isNotEmpty()) { Text("Seleccionar visibles") }
-                TextButton(onClick = { selectedForExport = emptySet() },
-                    enabled = selectedForExport.isNotEmpty()) { Text("Limpiar") }
+                    selectionMode = true
+                    selectedForExport = emptySet()
+                }) { Text("Seleccionar") }
             }
         }
-        OutlinedButton(
-            onClick = {
-                pendingExportKeys = selectedForExport
-                selectedBackupLauncher.launch("reelog-seleccion.json")
-            },
-            enabled = selectedForExport.isNotEmpty(),
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Exportar selección como copia JSON") }
         exportNotice?.let { Text(it, color = Muted, fontSize = 12.sp) }
         val watchedRows = data.optJSONArray("watched") ?: org.json.JSONArray()
         val watchedKeys = (0 until watchedRows.length()).map { watchedRows.optString(it) }.toSet()
@@ -1486,9 +1510,11 @@ private fun NativeLibraryTab(
             data = data,
             onOpenKey = onOpenKey,
             selectedKeys = selectedForExport,
-            onSelectionChange = { key, checked ->
-                selectedForExport = if (checked) selectedForExport + key else selectedForExport - key
-            }
+            onSelectionChange = if (selectionMode) {
+                { key, checked ->
+                    selectedForExport = if (checked) selectedForExport + key else selectedForExport - key
+                }
+            } else null
         ) { key, _ ->
             val status = when {
                 key in watchedKeys -> "Vista"
