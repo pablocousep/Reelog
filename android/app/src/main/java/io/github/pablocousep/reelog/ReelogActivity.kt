@@ -1530,7 +1530,7 @@ private fun NativeLibraryTab(
 }
 
 @Composable
-internal fun NativeReelogNativeReelogFilterChip(
+internal fun NativeReelogFilterChip(
     selected: Boolean,
     onClick: () -> Unit,
     label: @Composable () -> Unit
