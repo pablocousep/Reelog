@@ -86,13 +86,85 @@ internal fun NativePersonDialog(
         acting.isNotEmpty() -> acting
         else -> directing
     }
+    val profilePath = person?.optString("profile_path")
+        ?.takeIf { it.isNotBlank() && it != "null" }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(name.ifBlank { "Ficha de persona" }) },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp),
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+        shape = RoundedCornerShape(28.dp),
+        containerColor = Color(0xFF000000),
+        tonalElevation = 0.dp,
+        title = {
+            Row(
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color(0xFF141414))
+                    .border(1.dp, Color(0xFF2A2A2A), RoundedCornerShape(20.dp))
+                    .padding(13.dp),
+                horizontalArrangement = Arrangement.spacedBy(13.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (profilePath != null) {
+                    AsyncImage(
+                        model = "https://image.tmdb.org/t/p/w185$profilePath",
+                        contentDescription = name,
+                        modifier = Modifier.width(78.dp).height(104.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF1A1A1D)),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Box(
+                        Modifier.width(78.dp).height(104.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF1F1F1F)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(name.take(1).ifBlank { "?" }, fontSize = 32.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(
+                        name.ifBlank { "Ficha de persona" },
+                        fontSize = 22.sp,
+                        lineHeight = 25.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        when (person?.optString("known_for_department")) {
+                            "Acting" -> "Interpretación"
+                            "Directing" -> "Dirección"
+                            "Writing" -> "Guion"
+                            "Production" -> "Producción"
+                            else -> person?.optString("known_for_department").orEmpty()
+                        },
+                        color = Color(0xFFFF453A),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    if (birth != null) {
+                        Text(
+                            buildString {
+                                append(birth)
+                                if (death != null) append(" – ").append(death)
+                                else if (age != null) append(" · ").append(age).append(" años")
+                            },
+                            color = Color(0xFFA1A1A6),
+                            fontSize = 11.sp,
+                            lineHeight = 14.sp
+                        )
+                    }
+                    person?.optString("place_of_birth")?.takeIf { it.isNotBlank() }?.let {
+                        Text(it, color = Color(0xFF6E6E73), fontSize = 10.sp, maxLines = 2)
+                    }
+                }
+            }
+        },
         text = {
             Column(
-                Modifier.fillMaxWidth().heightIn(max = 570.dp).verticalScroll(rememberScrollState()),
+                Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(11.dp)
             ) {
                 if (loading && person == null) {
@@ -102,58 +174,7 @@ internal fun NativePersonDialog(
                 }
                 if (error != null) Text(error, color = Color(0xFFFF8B80))
                 if (person != null) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        val profilePath = person.optString("profile_path")
-                            .takeIf { it.isNotBlank() && it != "null" }
-                        if (profilePath != null) {
-                            AsyncImage(
-                                model = "https://image.tmdb.org/t/p/w185$profilePath",
-                                contentDescription = name,
-                                modifier = Modifier.width(88.dp).height(104.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(Color(0xFF1A1A1D)),
-                                contentScale = ContentScale.Crop
-                            )
-                        } else {
-                            Box(
-                                Modifier.width(88.dp).height(104.dp)
-                                    .background(Color(0xFF1F1F1F), RoundedCornerShape(14.dp)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(name.take(1).ifBlank { "?" }, fontSize = 34.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            val department = person.optString("known_for_department")
-                            Text(
-                                when (department) {
-                                    "Acting" -> "Interpretación"
-                                    "Directing" -> "Dirección"
-                                    "Writing" -> "Guion"
-                                    "Production" -> "Producción"
-                                    else -> department
-                                },
-                                color = Color(0xFFA1A1A6), fontSize = 12.sp
-                            )
-                            if (birth != null) {
-                                Text(
-                                    buildString {
-                                        append(birth)
-                                        if (death != null) append(" – ").append(death)
-                                        else if (age != null) append(" · ").append(age).append(" años")
-                                    },
-                                    color = Color(0xFF9AA2AE), fontSize = 12.sp
-                                )
-                            }
-                            person.optString("place_of_birth").takeIf { it.isNotBlank() }?.let {
-                                Text(it, color = Color(0xFF9AA2AE), fontSize = 11.sp)
-                            }
-                        }
-                    }
+
                     if (biography.isNotBlank()) {
                         Text("Biografía", fontWeight = FontWeight.SemiBold)
                         Text(biography, color = Color(0xFFD1D1D6), fontSize = 13.sp, lineHeight = 19.sp)
@@ -176,7 +197,7 @@ internal fun NativePersonDialog(
                             }
                         } else {
                             Text(if (acting.isNotEmpty()) "Interpretación" else "Dirección",
-                                color = Color(0xFF9AA2AE), fontSize = 12.sp)
+                                color = Color(0xFFA1A1A6), fontSize = 12.sp)
                         }
                         currentCredits.forEach { credit ->
                             Row(
@@ -195,17 +216,17 @@ internal fun NativePersonDialog(
                                 )
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(credit.media.title, fontWeight = FontWeight.Medium, fontSize = 13.sp)
-                                    Text(credit.role, color = Color(0xFF9AA2AE), fontSize = 11.sp, maxLines = 2)
+                                    Text(credit.role, color = Color(0xFFA1A1A6), fontSize = 11.sp, maxLines = 2)
                                     val year = credit.media.releaseDate.take(4)
                                     if (year.length == 4) Text(year, color = Color(0xFF6E6E73), fontSize = 10.sp)
                                 }
                             }
                         }
                         if (currentCredits.isEmpty()) {
-                            Text("No hay títulos disponibles en esta sección.", color = Color(0xFF9AA2AE), fontSize = 12.sp)
+                            Text("No hay títulos disponibles en esta sección.", color = Color(0xFFA1A1A6), fontSize = 12.sp)
                         }
                     } else {
-                        Text("No hay filmografía disponible.", color = Color(0xFF9AA2AE), fontSize = 12.sp)
+                        Text("No hay filmografía disponible.", color = Color(0xFFA1A1A6), fontSize = 12.sp)
                     }
                 }
             }
