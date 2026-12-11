@@ -1627,11 +1627,39 @@ private fun NativeReelogIcon(
                 drawPath(slate, tint)
             }
             "activity" -> {
-                drawCircle(tint, 8.8f * sx, p(12f, 12f), style = Stroke(stroke))
-                drawLine(tint, p(12f, 6.7f), p(12f, 12f),
-                    strokeWidth = stroke, cap = StrokeCap.Round)
-                drawLine(tint, p(12f, 12f), p(16.1f, 14.3f),
-                    strokeWidth = stroke, cap = StrokeCap.Round)
+                drawCircle(tint, 3.7f * sx, p(9f, 7.8f))
+                drawCircle(tint, 3f * sx, p(17.2f, 8.6f))
+                val mainPerson = Path().apply {
+                    moveTo(2.3f * sx, 20.2f * sy)
+                    cubicTo(
+                        2.3f * sx, 16.5f * sy,
+                        5.3f * sx, 14.5f * sy,
+                        9f * sx, 14.5f * sy
+                    )
+                    cubicTo(
+                        12.7f * sx, 14.5f * sy,
+                        15.7f * sx, 16.5f * sy,
+                        15.7f * sx, 20.2f * sy
+                    )
+                    close()
+                }
+                val secondPerson = Path().apply {
+                    moveTo(15.8f * sx, 14.3f * sy)
+                    cubicTo(
+                        18.8f * sx, 14.6f * sy,
+                        21.2f * sx, 17.1f * sy,
+                        21.2f * sx, 20.2f * sy
+                    )
+                    lineTo(17.6f * sx, 20.2f * sy)
+                    cubicTo(
+                        17.4f * sx, 17.8f * sy,
+                        16.8f * sx, 16f * sy,
+                        15.8f * sx, 14.3f * sy
+                    )
+                    close()
+                }
+                drawPath(mainPerson, tint)
+                drawPath(secondPerson, tint)
             }
             "library" -> {
                 drawRoundRect(
