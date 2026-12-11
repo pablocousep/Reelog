@@ -1781,6 +1781,59 @@ private fun NativeReelogIcon(
                     cornerRadius = CornerRadius(1f * sx, 1f * sy)
                 )
             }
+            "heart" -> {
+                val heart = Path().apply {
+                    moveTo(12f * sx, 21f * sy)
+                    cubicTo(10f * sx, 19.2f * sy, 3f * sx, 14f * sy, 3f * sx, 8.7f * sy)
+                    cubicTo(3f * sx, 3.2f * sy, 9.2f * sx, 1.4f * sy, 12f * sx, 6.2f * sy)
+                    cubicTo(14.8f * sx, 1.4f * sy, 21f * sx, 3.2f * sy, 21f * sx, 8.7f * sy)
+                    cubicTo(21f * sx, 14f * sy, 14f * sx, 19.2f * sy, 12f * sx, 21f * sy)
+                    close()
+                }
+                drawPath(heart, tint)
+            }
+            "bookmark" -> {
+                val bookmark = Path().apply {
+                    moveTo(6f * sx, 3f * sy)
+                    lineTo(18f * sx, 3f * sy)
+                    lineTo(18f * sx, 21f * sy)
+                    lineTo(12f * sx, 16.8f * sy)
+                    lineTo(6f * sx, 21f * sy)
+                    close()
+                }
+                drawPath(bookmark, tint, style = Stroke(stroke))
+            }
+            "list" -> {
+                listOf(6f, 12f, 18f).forEach { y ->
+                    drawCircle(tint, 1.3f * sx, p(4.5f, y))
+                    drawLine(tint, p(9f, y), p(20f, y), strokeWidth = stroke, cap = StrokeCap.Round)
+                }
+            }
+            "star" -> {
+                val star = Path()
+                for (i in 0 until 10) {
+                    val angle = Math.toRadians(-90.0 + i * 36.0)
+                    val radius = if (i % 2 == 0) 10f else 4.3f
+                    val point = p(12f + kotlin.math.cos(angle).toFloat() * radius,
+                        12f + kotlin.math.sin(angle).toFloat() * radius)
+                    if (i == 0) star.moveTo(point.x, point.y) else star.lineTo(point.x, point.y)
+                }
+                star.close()
+                drawPath(star, tint)
+            }
+            "check" -> {
+                drawLine(tint, p(4f, 12.5f), p(9.5f, 18f), strokeWidth = stroke, cap = StrokeCap.Round)
+                drawLine(tint, p(9.5f, 18f), p(20f, 6f), strokeWidth = stroke, cap = StrokeCap.Round)
+            }
+            "play" -> {
+                val triangle = Path().apply {
+                    moveTo(6f * sx, 3f * sy)
+                    lineTo(20f * sx, 12f * sy)
+                    lineTo(6f * sx, 21f * sy)
+                    close()
+                }
+                drawPath(triangle, tint)
+            }
             "profile" -> {
                 drawCircle(tint, 7.4f * sx, p(20f, 15.4f))
                 val body = Path().apply {
@@ -1792,6 +1845,45 @@ private fun NativeReelogIcon(
                 drawPath(body, tint)
             }
         }
+    }
+}
+
+@Composable
+private fun NativeMediaQuickAction(
+    modifier: Modifier = Modifier,
+    icon: String,
+    label: String,
+    selected: Boolean = false,
+    selectedTint: Color = Color.White,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+        TextButton(
+            onClick = onClick,
+            modifier = Modifier.size(58.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.08f))
+                .border(1.dp, Color.White.copy(alpha = 0.13f), CircleShape),
+            contentPadding = PaddingValues(0.dp)
+        ) {
+            NativeReelogIcon(
+                icon,
+                if (selected) selectedTint else Color.White,
+                Modifier.size(24.dp)
+            )
+        }
+        Text(
+            label,
+            color = if (selected) Color.White else Color(0xFFC7C7CC),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -4818,6 +4910,8 @@ if (selected == "Inicio") {
         )
     }
     selectedMedia?.takeIf { selectedPersonId == 0 }?.let { media ->
+        var showMediaLists by remember(media.key) { mutableStateOf(false) }
+        var showRatingPicker by remember(media.key) { mutableStateOf(false) }
         androidx.compose.ui.window.Dialog(
             onDismissRequest = { selectedMedia = null },
             properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
@@ -4893,63 +4987,186 @@ if (selected == "Inicio") {
                                                 )
                                             }
                                         }
-                        Column(
-                            Modifier.fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 6.dp)
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(Panel)
-                                .border(1.dp, Line, RoundedCornerShape(18.dp))
-                                .padding(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        val watchedRows = data.optJSONArray("watched") ?: org.json.JSONArray()
+                        val pendingRows = data.optJSONArray("watchlist") ?: org.json.JSONArray()
+                        val favoriteRows = data.optJSONArray("favorites") ?: org.json.JSONArray()
+                        val isWatched = (0 until watchedRows.length()).any { watchedRows.optString(it) == media.key }
+                        val isPending = (0 until pendingRows.length()).any { pendingRows.optString(it) == media.key }
+                        val isFavorite = (0 until favoriteRows.length()).any { favoriteRows.optString(it) == media.key }
+                        val currentRating = data.optJSONObject("ratings")?.optInt(media.key) ?: 0
+                        val mediaLists = data.optJSONArray("lists") ?: org.json.JSONArray()
+                        val friends = socialDashboard?.friends
+
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Row(
-                                                Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceEvenly
-                                            ) {
-                                                val seen = (data.optJSONArray("watched") ?: org.json.JSONArray()).let { a -> (0 until a.length()).any { a.optString(it) == media.key } }
-                                                TextButton(onClick = { onLibraryAction(media, "watched", !seen); selectedMedia = null }) { Text(if (seen) "Quitar de vistas" else "Marcar vista") }
-                                                TextButton(onClick = { selectedMedia = null }) { Text("Cerrar") }
-                                            }
+                            Button(
+                                onClick = { onLibraryAction(media, "watchlist", !isPending) },
+                                modifier = Modifier.weight(1f).height(54.dp)
+                                    .border(
+                                        1.dp,
+                                        if (isPending) Color.White else Color.White.copy(alpha = 0.14f),
+                                        RoundedCornerShape(27.dp)
+                                    ),
+                                shape = RoundedCornerShape(27.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (isPending) Color.White else Color.White.copy(alpha = 0.08f),
+                                    contentColor = if (isPending) Color.Black else Color.White
+                                )
+                            ) {
+                                NativeReelogIcon(if (isPending) "check" else "bookmark",
+                                    if (isPending) Color.Black else Color.White, Modifier.size(19.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(if (isPending) "En pendientes" else "Pendiente",
+                                    fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            }
+                            Button(
+                                onClick = { onLibraryAction(media, "watched", !isWatched) },
+                                modifier = Modifier.weight(1f).height(54.dp)
+                                    .border(
+                                        1.dp,
+                                        if (isWatched) Color.White else Color.White.copy(alpha = 0.14f),
+                                        RoundedCornerShape(27.dp)
+                                    ),
+                                shape = RoundedCornerShape(27.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (isWatched) Color.White else Color.White.copy(alpha = 0.08f),
+                                    contentColor = if (isWatched) Color.Black else Color.White
+                                )
+                            ) {
+                                NativeReelogIcon("check", if (isWatched) Color.Black else Color.White, Modifier.size(19.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(if (isWatched) "Vista" else "Marcar vista",
+                                    fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            }
+                        }
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            NativeMediaQuickAction(
+                                modifier = Modifier.weight(1f),
+                                icon = "heart",
+                                label = "Favorito",
+                                selected = isFavorite,
+                                selectedTint = Accent,
+                                onClick = { onLibraryAction(media, "favorites", !isFavorite) }
+                            )
+                            NativeMediaQuickAction(
+                                modifier = Modifier.weight(1f),
+                                icon = "list",
+                                label = if (showMediaLists) "Cerrar listas" else "Listas",
+                                selected = showMediaLists,
+                                onClick = { showMediaLists = !showMediaLists }
+                            )
+                            NativeMediaQuickAction(
+                                modifier = Modifier.weight(1f),
+                                icon = "star",
+                                label = if (currentRating > 0) "$currentRating de 5" else "Valorar",
+                                selected = currentRating > 0 || showRatingPicker,
+                                selectedTint = Color(0xFFF5C518),
+                                onClick = { showRatingPicker = !showRatingPicker }
+                            )
+                            NativeMediaQuickAction(
+                                modifier = Modifier.weight(1f),
+                                icon = "play",
+                                label = if (activeCheckIn?.optString("key") == media.key) "Viendo" else "Viendo ahora",
+                                selected = activeCheckIn?.optString("key") == media.key,
+                                onClick = { startCheckIn(media) }
+                            )
+                        }
+                        if (showMediaLists) {
                             Column(
-                                                Modifier.fillMaxWidth(),
-                                                horizontalAlignment = Alignment.End,
-                                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                                            ) {
-                                                Row {
-                                                    val favorite = (data.optJSONArray("favorites") ?: org.json.JSONArray()).let { a -> (0 until a.length()).any { a.optString(it) == media.key } }
-                                                    val pending = (data.optJSONArray("watchlist") ?: org.json.JSONArray()).let { a -> (0 until a.length()).any { a.optString(it) == media.key } }
-                                                    TextButton(onClick = { onLibraryAction(media, "favorites", !favorite) }) { Text(if (favorite) "Quitar favorito" else "Favorito") }
-                                                    TextButton(onClick = { onLibraryAction(media, "watchlist", !pending); selectedMedia = null }) { Text(if (pending) "Quitar pendiente" else "Pendiente") }
-                                                }
-                                                val lists = data.optJSONArray("lists") ?: org.json.JSONArray()
-                                                if (lists.length() > 0) {
-                                                    Text("Añadir a lista", color = Muted, fontSize = 11.sp)
-                                                    Row(Modifier.horizontalScroll(rememberScrollState())) {
-                                                        for (i in 0 until lists.length()) {
-                                                            val list = lists.optJSONObject(i) ?: continue
-                                                            TextButton(onClick = { onAddToList(list.optString("id"), media) }) { Text(list.optString("name"), fontSize = 11.sp) }
-                                                        }
+                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text("Añadir a lista", color = Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                if (mediaLists.length() == 0) {
+                                    Text("Todavía no tienes listas creadas.", color = Muted, fontSize = 12.sp)
+                                } else {
+                                    Row(
+                                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                    ) {
+                                        for (i in 0 until mediaLists.length()) {
+                                            val list = mediaLists.optJSONObject(i) ?: continue
+                                            NativeReelogFilterChip(
+                                                selected = false,
+                                                onClick = { onAddToList(list.optString("id"), media) },
+                                                label = { Text(list.optString("name")) }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (showRatingPicker) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                (1..5).forEach { score ->
+                                    TextButton(
+                                        onClick = { onRate(media, score); showRatingPicker = false },
+                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(
+                                            if (score <= currentRating) "★" else "☆",
+                                            color = Color(0xFFF5C518),
+                                            fontSize = 28.sp
+                                        )
+                                    }
+                                }
+                                TextButton(
+                                    onClick = { onRate(media, 0); showRatingPicker = false },
+                                    contentPadding = PaddingValues(horizontal = 6.dp)
+                                ) { Text("Quitar", color = Muted, fontSize = 12.sp) }
+                            }
+                        }
+                        if (friends != null && friends.length() > 0) {
+                            Column(
+                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                                verticalArrangement = Arrangement.spacedBy(7.dp)
+                            ) {
+                                Text("Recomendar a un amigo", color = Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Row(
+                                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                ) {
+                                    for (i in 0 until friends.length()) {
+                                        val friend = friends.optJSONObject(i) ?: continue
+                                        NativeReelogFilterChip(
+                                            selected = false,
+                                            onClick = {
+                                                scope.launch {
+                                                    try {
+                                                        val recommendation = org.json.JSONObject()
+                                                            .put("key", media.key)
+                                                            .put("title", media.title)
+                                                            .put("poster", media.posterUrl ?: "")
+                                                            .put("backdrop", media.backdropUrl ?: "")
+                                                            .put("type", if (media.type == "tv") "serie" else "película")
+                                                        social.sendRecommendation(
+                                                            listOf(friend.optString("user_id")),
+                                                            media.key,
+                                                            recommendation
+                                                        )
+                                                        socialNotice = "Recomendación enviada."
+                                                    } catch (e: Exception) {
+                                                        socialNotice = e.message ?: "No se pudo enviar la recomendación."
                                                     }
                                                 }
-                                                val friends = socialDashboard?.friends
-                                                if (friends != null && friends.length() > 0) {
-                                                    Text("Recomendar a un amigo", color = Muted, fontSize = 11.sp)
-                                                    Row(Modifier.horizontalScroll(rememberScrollState())) {
-                                                        for (i in 0 until friends.length()) {
-                                                            val friend = friends.optJSONObject(i) ?: continue
-                                                            TextButton(onClick = { scope.launch {
-                                                                try {
-                                                                    val item = org.json.JSONObject().put("key", media.key).put("title", media.title)
-                                                                        .put("poster", media.posterUrl ?: "").put("backdrop", media.backdropUrl ?: "")
-                                                                        .put("type", if (media.type == "tv") "serie" else "película")
-                                                                    social.sendRecommendation(listOf(friend.optString("user_id")), media.key, item)
-                                                                    socialNotice = "Recomendación enviada."
-                                                                } catch (e: Exception) { socialNotice = e.message }
-                                                            } }) { Text("@${friend.optString("username")}", fontSize = 11.sp) }
-                                                        }
-                                                    }
-                                                }
-                                            }
+                                            },
+                                            label = { Text("@${friend.optString("username")}") }
+                                        )
+                                    }
+                                }
+                            }
                         }
                         Column(
                                         Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -4963,14 +5180,6 @@ if (selected == "Inicio") {
                                         if (!trailer.isNullOrBlank()) OutlinedButton(onClick = {
                                             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/watch?v=" + trailer))) }
                                         }, modifier = Modifier.fillMaxWidth()) { Text("Ver tráiler") }
-                                        OutlinedButton(
-                                            onClick = { startCheckIn(media) },
-                                            enabled = !(activeCheckIn?.optString("key") == media.key),
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) {
-                                            Text(if (activeCheckIn?.optString("key") == media.key) "Ya estás viendo este título"
-                                                else if (activeCheckIn != null) "Cambiar a viendo ahora" else "Viendo ahora")
-                                        }
                                         Text("Valoración TMDB: " + "%.1f".format(media.rating))
                                         if (media.type == "tv") {
                                             val seasons = mediaDetails?.optJSONArray("seasons")
@@ -5212,16 +5421,6 @@ if (selected == "Inicio") {
                                                         modifier = Modifier.align(Alignment.End)) { Text("Editar") }
                                                 }
                                             }
-                                        }
-                                        Text("Tu valoración", fontWeight = FontWeight.SemiBold)
-                                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                            (1..5).forEach { score ->
-                                                TextButton(onClick = { onRate(media, score) }) {
-                                                    Text(if (score <= (data.optJSONObject("ratings")?.optInt(media.key) ?: 0)) "★" else "☆",
-                                                        color = Color(0xFFF5C518), fontSize = 21.sp)
-                                                }
-                                            }
-                                            TextButton(onClick = { onRate(media, 0) }) { Text("Quitar") }
                                         }
                                     }
                         Spacer(Modifier.height(32.dp))
