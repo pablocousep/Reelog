@@ -3854,8 +3854,8 @@ private fun NativeMainScreen(
                 Modifier.fillMaxWidth().widthIn(max = 452.dp)
                     .shadow(20.dp, RoundedCornerShape(36.dp))
                     .clip(RoundedCornerShape(36.dp))
-                    .background(Color(0xF2141414))
-                    .border(1.dp, Line, RoundedCornerShape(36.dp))
+                    .background(Color(0x6B1E1E22))
+                    .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(36.dp))
                     .padding(6.dp),
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -4674,401 +4674,427 @@ if (selected == "Inicio") {
         )
     }
     selectedMedia?.takeIf { selectedPersonId == 0 }?.let { media ->
-        AlertDialog(
+        androidx.compose.ui.window.Dialog(
             onDismissRequest = { selectedMedia = null },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp),
-            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
-            shape = RoundedCornerShape(28.dp),
-            containerColor = Bg,
-            tonalElevation = 0.dp,
-            titleContentColor = Color.White,
-            textContentColor = Color.White,
-            title = {
-                Box(
-                    Modifier.fillMaxWidth().height(205.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(PanelElevated)
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                Modifier.fillMaxSize().background(Bg),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                Surface(
+                    modifier = Modifier.fillMaxHeight().widthIn(max = 480.dp).fillMaxWidth(),
+                    shape = RoundedCornerShape(0.dp),
+                    color = Bg,
+                    tonalElevation = 0.dp
                 ) {
-                    if (media.backdropUrl != null) {
-                        AsyncImage(
-                            model = media.backdropUrl,
-                            contentDescription = null,
-                            modifier = Modifier.matchParentSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                    } else if (media.posterUrl != null) {
-                        AsyncImage(
-                            model = media.posterUrl,
-                            contentDescription = null,
-                            modifier = Modifier.matchParentSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                    }
-                    Box(
-                        Modifier.matchParentSize().background(
-                            Brush.verticalGradient(
-                                0f to Color.Black.copy(alpha = 0.08f),
-                                0.42f to Color.Black.copy(alpha = 0.20f),
-                                1f to Color.Black.copy(alpha = 0.94f)
-                            )
-                        )
-                    )
-                    TextButton(
-                        onClick = { selectedMedia = null },
-                        modifier = Modifier.align(Alignment.TopEnd)
-                            .padding(9.dp).size(38.dp)
-                            .clip(CircleShape)
-                            .background(Color(0x80202020)),
-                        contentPadding = PaddingValues(0.dp)
-                    ) {
-                        Text("×", fontSize = 25.sp, color = Color.White, lineHeight = 25.sp)
-                    }
                     Column(
-                        Modifier.align(Alignment.BottomStart).padding(16.dp),
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text(
-                            if (media.type == "tv") "SERIE" else "PELÍCULA",
-                            color = Color.White.copy(alpha = 0.76f),
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.2.sp
-                        )
-                        Text(
-                            media.title,
-                            fontSize = 25.sp,
-                            lineHeight = 28.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 2
-                        )
-                        Text(
-                            listOf(
-                                media.releaseDate.take(4),
-                                "★ " + String.format(java.util.Locale.US, "%.1f", media.rating)
-                            ).filter { it.isNotBlank() }.joinToString("  ·  "),
-                            color = Color.White.copy(alpha = 0.84f),
-                            fontSize = 12.sp
-                        )
-                    }
-                }
-            },
-            text = { Column(
-                Modifier.heightIn(max = 455.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(media.overview.ifBlank { "Sin sinopsis disponible." }, color = Color(0xFFD1D1D6),
-                    lineHeight = 21.sp)
-                val videos = mediaDetails?.optJSONObject("videos")?.optJSONArray("results")
-                val trailer = videos?.let { rows -> (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
-                    .firstOrNull { it.optString("site") == "YouTube" && it.optString("type") == "Trailer" }?.optString("key") }
-                if (!trailer.isNullOrBlank()) OutlinedButton(onClick = {
-                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/watch?v=" + trailer))) }
-                }, modifier = Modifier.fillMaxWidth()) { Text("Ver tráiler") }
-                OutlinedButton(
-                    onClick = { startCheckIn(media) },
-                    enabled = !(activeCheckIn?.optString("key") == media.key),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(if (activeCheckIn?.optString("key") == media.key) "Ya estás viendo este título"
-                        else if (activeCheckIn != null) "Cambiar a viendo ahora" else "Viendo ahora")
-                }
-                Text("Valoración TMDB: " + "%.1f".format(media.rating))
-                if (media.type == "tv") {
-                    val seasons = mediaDetails?.optJSONArray("seasons")
-                    if (seasons != null) {
-                        val seriesProgress = data.optJSONObject("eps")?.optJSONObject(media.key) ?: org.json.JSONObject()
-                        val watchedEpisodes = seriesProgress.length()
-                        val totalEpisodes = tmdbSeriesEpisodeTotal(mediaDetails)
-                        val overallProgress = if (totalEpisodes == 0) 0f
-                            else (watchedEpisodes.toFloat() / totalEpisodes).coerceIn(0f, 1f)
-                        Text("Progreso de la serie · $watchedEpisodes / $totalEpisodes episodios",
-                            color = Muted, fontSize = 12.sp)
-                        Box(Modifier.fillMaxWidth().height(8.dp).background(Panel, RoundedCornerShape(8.dp))) {
-                            Box(Modifier.fillMaxWidth(overallProgress).fillMaxHeight()
-                                .background(Accent, RoundedCornerShape(8.dp)))
-                        }
-                        Text("Temporadas", fontWeight = FontWeight.SemiBold)
-                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            for (i in 0 until seasons.length()) {
-                                val number = seasons.optJSONObject(i)?.optInt("season_number") ?: 0
-                                if (number > 0) NativeReelogFilterChip(selected = selectedSeason == number,
-                                    onClick = { selectedSeason = number }, label = { Text("T$number") })
-                            }
-                        }
-                        val episodes = seasonEpisodes
-                        if (episodes != null) {
-                            val seasonWatched = (0 until episodes.length()).count { episodeIndex ->
-                                val number = episodes.optJSONObject(episodeIndex)?.optInt("episode_number") ?: 0
-                                number > 0 && data.optJSONObject("eps")?.optJSONObject(media.key)?.has("${selectedSeason}x$number") == true
-                            }
-                            Text("Temporada $selectedSeason · $seasonWatched / ${episodes.length()} episodios vistos",
-                                color = Muted, fontSize = 12.sp)
-                            val fraction = if (episodes.length() == 0) 0f else seasonWatched.toFloat() / episodes.length()
-                            Box(Modifier.fillMaxWidth().height(6.dp).background(Panel, RoundedCornerShape(8.dp))) {
-                                Box(Modifier.fillMaxWidth(fraction).fillMaxHeight()
-                                    .background(Accent, RoundedCornerShape(8.dp)))
-                            }
-                            for (i in 0 until episodes.length()) {
-                            val episode = episodes.optJSONObject(i) ?: continue
-                            val number = episode.optInt("episode_number")
-                            val episodeKey = "${selectedSeason}x${number}"
-                            val watched = data.optJSONObject("eps")?.optJSONObject(media.key)?.has(episodeKey) == true
-                            val shield = data.optJSONObject("prefs")?.optBoolean("spoil", false) == true
-                            val existingVote = data.optJSONObject("epv")?.optJSONObject(media.key)?.optJSONObject(episodeKey)
-                            val episodeVote = existingVote?.optInt("r") ?: 0
-                            val episodeMvp = existingVote?.optString("mvp").orEmpty()
-                            val episodeName = if (shield && !watched) "Episodio oculto"
-                                else episode.optString("name", "Episodio $number")
-                            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp),
-                                verticalAlignment = Alignment.CenterVertically) {
-                                val toggleEpisode: (Boolean) -> Unit = { next ->
-                                    if (next) {
-                                        pendingEpisodeMark = Triple(media.key, selectedSeason, number)
-                                        episodeDateError = null
-                                    } else {
-                                        onEpisode(media.key, selectedSeason, number, false, null,
-                                            totalEpisodes.takeIf { it > 0 })
-                                    }
-                                }
-                                Checkbox(checked = watched, onCheckedChange = toggleEpisode,
-            colors = CheckboxDefaults.colors(
-                checkedColor = Accent,
-                checkmarkColor = Color.White,
-                uncheckedColor = Muted
-            )
-)
-                                Column(Modifier.weight(1f)) {
-                                    Text("E$number · $episodeName", fontSize = 12.sp,
-                                        modifier = Modifier.clickable { toggleEpisode(!watched) })
-                                    if (episodeVote > 0 || episodeMvp.isNotBlank()) {
-                                        Text((if (episodeVote > 0) listOf("😴", "😐", "🙂", "😮", "🤯")[episodeVote - 1] + " " else "") +
-                                            episodeMvp, color = Muted, fontSize = 10.sp, maxLines = 1)
-                                    }
-                                }
-                            }
-                        }
-                        }
-                    }
-                }
-                if (detailsBusy) LinearProgressIndicator(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = Accent,
-                    trackColor = Line
-                )
-                if (media.type == "tv") {
-                    val nextEpisode = mediaDetails?.optJSONObject("next_episode_to_air")
-                    if (nextEpisode != null && !nextEpisode.isNull("air_date")) {
-                        val shield = data.optJSONObject("prefs")?.optBoolean("spoil", false) == true
-                        val episodeTitle = if (shield) " · Episodio oculto"
-                            else nextEpisode.optString("name").takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
-                        Text("Próximo episodio: T${nextEpisode.optInt("season_number")} · E${nextEpisode.optInt("episode_number")}$episodeTitle",
-                            fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                        Text("Fecha prevista: ${nextEpisode.optString("air_date")}", color = Muted, fontSize = 12.sp)
-                    }
-                }
-                val cast = mediaDetails?.optJSONObject("credits")?.optJSONArray("cast")
-                if (cast != null && cast.length() > 0) {
-                    Text("Reparto", fontWeight = FontWeight.SemiBold)
-                    Row(
-                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        for (index in 0 until minOf(cast.length(), 14)) {
-                            val person = cast.optJSONObject(index) ?: continue
-                            val personId = person.optInt("id")
-                            val personName = person.optString("name")
-                            if (personId <= 0 || personName.isBlank()) continue
-                            val photoPath = person.optString("profile_path")
-                                .takeIf { it.isNotBlank() && it != "null" }
+                        Box(
+                                            Modifier.fillMaxWidth().aspectRatio(16f / 13f)
+                                                .background(PanelElevated)
+                                        ) {
+                                            if (media.backdropUrl != null) {
+                                                AsyncImage(
+                                                    model = media.backdropUrl,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.matchParentSize(),
+                                                    contentScale = ContentScale.Crop
+                                                )
+                                            } else if (media.posterUrl != null) {
+                                                AsyncImage(
+                                                    model = media.posterUrl,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.matchParentSize(),
+                                                    contentScale = ContentScale.Crop
+                                                )
+                                            }
+                                            Box(
+                                                Modifier.matchParentSize().background(
+                                                    Brush.verticalGradient(
+                                                        0f to Color.Black.copy(alpha = 0.08f),
+                                                        0.42f to Color.Black.copy(alpha = 0.20f),
+                                                        1f to Color.Black.copy(alpha = 0.94f)
+                                                    )
+                                                )
+                                            )
+                                            TextButton(
+                                                onClick = { selectedMedia = null },
+                                                modifier = Modifier.align(Alignment.TopStart)
+                                                    .statusBarsPadding().padding(14.dp).size(38.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Color(0x80202020)),
+                                                contentPadding = PaddingValues(0.dp)
+                                            ) {
+                                                Text("×", fontSize = 25.sp, color = Color.White, lineHeight = 25.sp)
+                                            }
+                                            Column(
+                                                Modifier.align(Alignment.BottomStart).padding(16.dp),
+                                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Text(
+                                                    if (media.type == "tv") "SERIE" else "PELÍCULA",
+                                                    color = Color.White.copy(alpha = 0.76f),
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    letterSpacing = 1.2.sp
+                                                )
+                                                Text(
+                                                    media.title,
+                                                    fontSize = 25.sp,
+                                                    lineHeight = 28.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    maxLines = 2
+                                                )
+                                                Text(
+                                                    listOf(
+                                                        media.releaseDate.take(4),
+                                                        "★ " + String.format(java.util.Locale.US, "%.1f", media.rating)
+                                                    ).filter { it.isNotBlank() }.joinToString("  ·  "),
+                                                    color = Color.White.copy(alpha = 0.84f),
+                                                    fontSize = 12.sp
+                                                )
+                                            }
+                                        }
+                                    },
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 6.dp)
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(Panel)
+                                .border(1.dp, Line, RoundedCornerShape(18.dp))
+                                .padding(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Row(
+                                                Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceEvenly
+                                            ) {
+                                                val seen = (data.optJSONArray("watched") ?: org.json.JSONArray()).let { a -> (0 until a.length()).any { a.optString(it) == media.key } }
+                                                TextButton(onClick = { onLibraryAction(media, "watched", !seen); selectedMedia = null }) { Text(if (seen) "Quitar de vistas" else "Marcar vista") }
+                                                TextButton(onClick = { selectedMedia = null }) { Text("Cerrar") }
+                                            }
                             Column(
-                                Modifier.width(78.dp).clickable { openPerson(personId) },
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                if (photoPath != null) {
-                                    AsyncImage(
-                                        model = "https://image.tmdb.org/t/p/w185$photoPath",
-                                        contentDescription = personName,
-                                        modifier = Modifier.width(66.dp).height(82.dp),
-                                        contentScale = ContentScale.Crop
+                                                Modifier.fillMaxWidth(),
+                                                horizontalAlignment = Alignment.End,
+                                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Row {
+                                                    val favorite = (data.optJSONArray("favorites") ?: org.json.JSONArray()).let { a -> (0 until a.length()).any { a.optString(it) == media.key } }
+                                                    val pending = (data.optJSONArray("watchlist") ?: org.json.JSONArray()).let { a -> (0 until a.length()).any { a.optString(it) == media.key } }
+                                                    TextButton(onClick = { onLibraryAction(media, "favorites", !favorite) }) { Text(if (favorite) "Quitar favorito" else "Favorito") }
+                                                    TextButton(onClick = { onLibraryAction(media, "watchlist", !pending); selectedMedia = null }) { Text(if (pending) "Quitar pendiente" else "Pendiente") }
+                                                }
+                                                val lists = data.optJSONArray("lists") ?: org.json.JSONArray()
+                                                if (lists.length() > 0) {
+                                                    Text("Añadir a lista", color = Muted, fontSize = 11.sp)
+                                                    Row(Modifier.horizontalScroll(rememberScrollState())) {
+                                                        for (i in 0 until lists.length()) {
+                                                            val list = lists.optJSONObject(i) ?: continue
+                                                            TextButton(onClick = { onAddToList(list.optString("id"), media) }) { Text(list.optString("name"), fontSize = 11.sp) }
+                                                        }
+                                                    }
+                                                }
+                                                val friends = socialDashboard?.friends
+                                                if (friends != null && friends.length() > 0) {
+                                                    Text("Recomendar a un amigo", color = Muted, fontSize = 11.sp)
+                                                    Row(Modifier.horizontalScroll(rememberScrollState())) {
+                                                        for (i in 0 until friends.length()) {
+                                                            val friend = friends.optJSONObject(i) ?: continue
+                                                            TextButton(onClick = { scope.launch {
+                                                                try {
+                                                                    val item = org.json.JSONObject().put("key", media.key).put("title", media.title)
+                                                                        .put("poster", media.posterUrl ?: "").put("backdrop", media.backdropUrl ?: "")
+                                                                        .put("type", if (media.type == "tv") "serie" else "película")
+                                                                    social.sendRecommendation(listOf(friend.optString("user_id")), media.key, item)
+                                                                    socialNotice = "Recomendación enviada."
+                                                                } catch (e: Exception) { socialNotice = e.message }
+                                                            } }) { Text("@${friend.optString("username")}", fontSize = 11.sp) }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                        }
+                        Column(
+                                        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Text(media.overview.ifBlank { "Sin sinopsis disponible." }, color = Color(0xFFD1D1D6),
+                                            lineHeight = 21.sp)
+                                        val videos = mediaDetails?.optJSONObject("videos")?.optJSONArray("results")
+                                        val trailer = videos?.let { rows -> (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
+                                            .firstOrNull { it.optString("site") == "YouTube" && it.optString("type") == "Trailer" }?.optString("key") }
+                                        if (!trailer.isNullOrBlank()) OutlinedButton(onClick = {
+                                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/watch?v=" + trailer))) }
+                                        }, modifier = Modifier.fillMaxWidth()) { Text("Ver tráiler") }
+                                        OutlinedButton(
+                                            onClick = { startCheckIn(media) },
+                                            enabled = !(activeCheckIn?.optString("key") == media.key),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Text(if (activeCheckIn?.optString("key") == media.key) "Ya estás viendo este título"
+                                                else if (activeCheckIn != null) "Cambiar a viendo ahora" else "Viendo ahora")
+                                        }
+                                        Text("Valoración TMDB: " + "%.1f".format(media.rating))
+                                        if (media.type == "tv") {
+                                            val seasons = mediaDetails?.optJSONArray("seasons")
+                                            if (seasons != null) {
+                                                val seriesProgress = data.optJSONObject("eps")?.optJSONObject(media.key) ?: org.json.JSONObject()
+                                                val watchedEpisodes = seriesProgress.length()
+                                                val totalEpisodes = tmdbSeriesEpisodeTotal(mediaDetails)
+                                                val overallProgress = if (totalEpisodes == 0) 0f
+                                                    else (watchedEpisodes.toFloat() / totalEpisodes).coerceIn(0f, 1f)
+                                                Text("Progreso de la serie · $watchedEpisodes / $totalEpisodes episodios",
+                                                    color = Muted, fontSize = 12.sp)
+                                                Box(Modifier.fillMaxWidth().height(8.dp).background(Panel, RoundedCornerShape(8.dp))) {
+                                                    Box(Modifier.fillMaxWidth(overallProgress).fillMaxHeight()
+                                                        .background(Accent, RoundedCornerShape(8.dp)))
+                                                }
+                                                Text("Temporadas", fontWeight = FontWeight.SemiBold)
+                                                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                    for (i in 0 until seasons.length()) {
+                                                        val number = seasons.optJSONObject(i)?.optInt("season_number") ?: 0
+                                                        if (number > 0) NativeReelogFilterChip(selected = selectedSeason == number,
+                                                            onClick = { selectedSeason = number }, label = { Text("T$number") })
+                                                    }
+                                                }
+                                                val episodes = seasonEpisodes
+                                                if (episodes != null) {
+                                                    val seasonWatched = (0 until episodes.length()).count { episodeIndex ->
+                                                        val number = episodes.optJSONObject(episodeIndex)?.optInt("episode_number") ?: 0
+                                                        number > 0 && data.optJSONObject("eps")?.optJSONObject(media.key)?.has("${selectedSeason}x$number") == true
+                                                    }
+                                                    Text("Temporada $selectedSeason · $seasonWatched / ${episodes.length()} episodios vistos",
+                                                        color = Muted, fontSize = 12.sp)
+                                                    val fraction = if (episodes.length() == 0) 0f else seasonWatched.toFloat() / episodes.length()
+                                                    Box(Modifier.fillMaxWidth().height(6.dp).background(Panel, RoundedCornerShape(8.dp))) {
+                                                        Box(Modifier.fillMaxWidth(fraction).fillMaxHeight()
+                                                            .background(Accent, RoundedCornerShape(8.dp)))
+                                                    }
+                                                    for (i in 0 until episodes.length()) {
+                                                    val episode = episodes.optJSONObject(i) ?: continue
+                                                    val number = episode.optInt("episode_number")
+                                                    val episodeKey = "${selectedSeason}x${number}"
+                                                    val watched = data.optJSONObject("eps")?.optJSONObject(media.key)?.has(episodeKey) == true
+                                                    val shield = data.optJSONObject("prefs")?.optBoolean("spoil", false) == true
+                                                    val existingVote = data.optJSONObject("epv")?.optJSONObject(media.key)?.optJSONObject(episodeKey)
+                                                    val episodeVote = existingVote?.optInt("r") ?: 0
+                                                    val episodeMvp = existingVote?.optString("mvp").orEmpty()
+                                                    val episodeName = if (shield && !watched) "Episodio oculto"
+                                                        else episode.optString("name", "Episodio $number")
+                                                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                                                        verticalAlignment = Alignment.CenterVertically) {
+                                                        val toggleEpisode: (Boolean) -> Unit = { next ->
+                                                            if (next) {
+                                                                pendingEpisodeMark = Triple(media.key, selectedSeason, number)
+                                                                episodeDateError = null
+                                                            } else {
+                                                                onEpisode(media.key, selectedSeason, number, false, null,
+                                                                    totalEpisodes.takeIf { it > 0 })
+                                                            }
+                                                        }
+                                                        Checkbox(checked = watched, onCheckedChange = toggleEpisode,
+                                    colors = CheckboxDefaults.colors(
+                                        checkedColor = Accent,
+                                        checkmarkColor = Color.White,
+                                        uncheckedColor = Muted
                                     )
-                                } else {
-                                    Box(
-                                        Modifier.width(66.dp).height(82.dp)
-                                            .clip(RoundedCornerShape(16.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(16.dp)),
-                                        contentAlignment = Alignment.Center
-                                    ) { Text(personName.take(1), fontWeight = FontWeight.Bold, fontSize = 22.sp) }
-                                }
-                                Text(personName, fontSize = 11.sp, fontWeight = FontWeight.Medium,
-                                    maxLines = 2, minLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                                Text(person.optString("character"), color = Muted, fontSize = 10.sp,
-                                    maxLines = 2, minLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                            }
-                        }
+                        )
+                                                        Column(Modifier.weight(1f)) {
+                                                            Text("E$number · $episodeName", fontSize = 12.sp,
+                                                                modifier = Modifier.clickable { toggleEpisode(!watched) })
+                                                            if (episodeVote > 0 || episodeMvp.isNotBlank()) {
+                                                                Text((if (episodeVote > 0) listOf("😴", "😐", "🙂", "😮", "🤯")[episodeVote - 1] + " " else "") +
+                                                                    episodeMvp, color = Muted, fontSize = 10.sp, maxLines = 1)
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                                }
+                                            }
+                                        }
+                                        if (detailsBusy) LinearProgressIndicator(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            color = Accent,
+                                            trackColor = Line
+                                        )
+                                        if (media.type == "tv") {
+                                            val nextEpisode = mediaDetails?.optJSONObject("next_episode_to_air")
+                                            if (nextEpisode != null && !nextEpisode.isNull("air_date")) {
+                                                val shield = data.optJSONObject("prefs")?.optBoolean("spoil", false) == true
+                                                val episodeTitle = if (shield) " · Episodio oculto"
+                                                    else nextEpisode.optString("name").takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
+                                                Text("Próximo episodio: T${nextEpisode.optInt("season_number")} · E${nextEpisode.optInt("episode_number")}$episodeTitle",
+                                                    fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                                Text("Fecha prevista: ${nextEpisode.optString("air_date")}", color = Muted, fontSize = 12.sp)
+                                            }
+                                        }
+                                        val cast = mediaDetails?.optJSONObject("credits")?.optJSONArray("cast")
+                                        if (cast != null && cast.length() > 0) {
+                                            Text("Reparto", fontWeight = FontWeight.SemiBold)
+                                            Row(
+                                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                            ) {
+                                                for (index in 0 until minOf(cast.length(), 14)) {
+                                                    val person = cast.optJSONObject(index) ?: continue
+                                                    val personId = person.optInt("id")
+                                                    val personName = person.optString("name")
+                                                    if (personId <= 0 || personName.isBlank()) continue
+                                                    val photoPath = person.optString("profile_path")
+                                                        .takeIf { it.isNotBlank() && it != "null" }
+                                                    Column(
+                                                        Modifier.width(78.dp).clickable { openPerson(personId) },
+                                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                                    ) {
+                                                        if (photoPath != null) {
+                                                            AsyncImage(
+                                                                model = "https://image.tmdb.org/t/p/w185$photoPath",
+                                                                contentDescription = personName,
+                                                                modifier = Modifier.width(66.dp).height(82.dp),
+                                                                contentScale = ContentScale.Crop
+                                                            )
+                                                        } else {
+                                                            Box(
+                                                                Modifier.width(66.dp).height(82.dp)
+                                                                    .clip(RoundedCornerShape(16.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(16.dp)),
+                                                                contentAlignment = Alignment.Center
+                                                            ) { Text(personName.take(1), fontWeight = FontWeight.Bold, fontSize = 22.sp) }
+                                                        }
+                                                        Text(personName, fontSize = 11.sp, fontWeight = FontWeight.Medium,
+                                                            maxLines = 2, minLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                                        Text(person.optString("character"), color = Muted, fontSize = 10.sp,
+                                                            maxLines = 2, minLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        val directors = if (media.type == "tv") {
+                                            mediaDetails?.optJSONArray("created_by")
+                                        } else {
+                                            mediaDetails?.optJSONObject("credits")?.optJSONArray("crew")
+                                        }
+                                        val selectedCrew = directors?.let { rows ->
+                                            (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
+                                                .filter { media.type == "tv" || it.optString("job") == "Director" || it.optString("department") == "Directing" }
+                                                .distinctBy { it.optInt("id") }
+                                                .take(3)
+                                        }.orEmpty()
+                                        if (selectedCrew.isNotEmpty()) {
+                                            Text(if (media.type == "tv") "Creación" else "Dirección", fontWeight = FontWeight.SemiBold)
+                                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                                horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                                selectedCrew.forEach { creator ->
+                                                    val id = creator.optInt("id")
+                                                    val name = creator.optString("name")
+                                                    if (id > 0 && name.isNotBlank()) {
+                                                        NativeReelogFilterChip(selected = false, onClick = { openPerson(id) }, label = { Text(name) })
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        val providers = mediaDetails?.optJSONObject("watch/providers")?.optJSONObject("results")?.optJSONObject("ES")
+                                        if (providers != null) {
+                                            val names = mutableListOf<String>()
+                                            val includedRows = mutableListOf<org.json.JSONObject>()
+                                            listOf("flatrate", "free", "ads", "rent", "buy").forEach { kind ->
+                                                val rows = providers.optJSONArray(kind)
+                                                if (rows != null) for (i in 0 until rows.length()) {
+                                                    val provider = rows.optJSONObject(i) ?: continue
+                                                    val name = provider.optString("provider_name")
+                                                    if (name.isNotBlank()) names.add(name)
+                                                    if (kind in setOf("flatrate", "free", "ads")) includedRows.add(provider)
+                                                }
+                                            }
+                                            val mine = includedRows.filter { it.optInt("provider_id") in preferredProviderIds }
+                                                .distinctBy { it.optInt("provider_id") }
+                                                .map { it.optString("provider_name") }
+                                            if (mine.isNotEmpty()) {
+                                                Text("Disponible en tus plataformas", color = Accent, fontWeight = FontWeight.SemiBold)
+                                                Text(mine.joinToString(" · "), color = Accent, fontSize = 12.sp)
+                                            }
+                                            if (names.isNotEmpty()) {
+                                                Text("Dónde verla", fontWeight = FontWeight.SemiBold)
+                                                Text(names.distinct().joinToString(" · "), color = Muted, fontSize = 12.sp)
+                                            }
+                                        }
+                                        val recommendations = mediaDetails?.optJSONObject("recommendations")?.optJSONArray("results")
+                                            ?: mediaDetails?.optJSONObject("similar")?.optJSONArray("results")
+                                        if (recommendations != null && recommendations.length() > 0) {
+                                            Text("También te puede gustar", fontWeight = FontWeight.SemiBold)
+                                            for (i in 0 until minOf(recommendations.length(), 8)) {
+                                                val suggestion = recommendations.optJSONObject(i) ?: continue
+                                                val suggestionTitle = suggestion.optString(if (media.type == "tv") "name" else "title")
+                                                Row(Modifier.fillMaxWidth().clickable {
+                                                    scope.launch {
+                                                        try { selectedMedia = catalog.byKey((if (media.type == "tv") "t" else "m") + suggestion.optInt("id")) }
+                                                        catch (e: Exception) { catalogError = e.message }
+                                                    }
+                                                }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                    AsyncImage("https://image.tmdb.org/t/p/w185" + suggestion.optString("poster_path"), null,
+                                                        Modifier.width(36.dp).height(52.dp), contentScale = ContentScale.Crop)
+                                                    Spacer(Modifier.width(8.dp))
+                                                    Text(suggestionTitle, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                                }
+                                            }
+                                        }
+                                        if (media.type == "tv") {
+                                            val seasons = mediaDetails?.optJSONArray("seasons")
+                                            if (seasons != null) Text("${seasons.length()} temporadas", color = Muted, fontSize = 12.sp)
+                                        }
+                                        Text("Fecha de visionado", fontWeight = FontWeight.SemiBold)
+                                        OutlinedTextField(diaryDate, { diaryDate = it.take(10) }, Modifier.fillMaxWidth(),
+                                            label = { Text("AAAA-MM-DD") }, singleLine = true,
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = ReelogOutlinedFieldColors
+                        )
+                                        TextButton(onClick = { onDiaryDate(media.key, diaryDate) }, modifier = Modifier.align(Alignment.End)) { Text("Actualizar fecha existente") }
+                                        Text("Tu reseña", fontWeight = FontWeight.SemiBold)
+                                        OutlinedTextField(diaryNote, { diaryNote = it.take(2000) }, Modifier.fillMaxWidth(),
+                                            label = { Text("Añade una nota a tu diario") }, minLines = 2, maxLines = 5,
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = ReelogOutlinedFieldColors
+                        )
+                                        TextButton(onClick = { onDiaryNote(media.key, diaryNote) }, modifier = Modifier.align(Alignment.End)) { Text("Guardar nota") }
+                                        Button(onClick = { onAddDiaryEntry(media.key, diaryDate, diaryNote) },
+                                            modifier = Modifier.fillMaxWidth()) { Text("Añadir un nuevo visionado al diario") }
+                                        val diaryHistory = data.optJSONArray("diary") ?: org.json.JSONArray()
+                                        val mediaHistory = (0 until diaryHistory.length()).mapNotNull { diaryHistory.optJSONObject(it) }
+                                            .filter { it.optString("k") == media.key }
+                                            .sortedByDescending { it.optString("d") }
+                                        if (mediaHistory.isNotEmpty()) {
+                                            Text("Historial de visionados", fontWeight = FontWeight.SemiBold)
+                                            mediaHistory.take(10).forEach { entry ->
+                                                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(16.dp)).padding(10.dp)) {
+                                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                                        Text(entry.optString("d"), fontWeight = FontWeight.Medium)
+                                                        if (entry.optInt("r") > 0) Text("★ ${entry.optInt("r")}/5", color = Color(0xFFF5C518))
+                                                    }
+                                                    if (entry.optString("note").isNotBlank()) Text(entry.optString("note"), color = Muted, fontSize = 12.sp)
+                                                    TextButton(onClick = { editingDiaryEntry = org.json.JSONObject(entry.toString()) },
+                                                        modifier = Modifier.align(Alignment.End)) { Text("Editar") }
+                                                }
+                                            }
+                                        }
+                                        Text("Tu valoración", fontWeight = FontWeight.SemiBold)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            (1..5).forEach { score ->
+                                                TextButton(onClick = { onRate(media, score) }) {
+                                                    Text(if (score <= (data.optJSONObject("ratings")?.optInt(media.key) ?: 0)) "★" else "☆",
+                                                        color = Color(0xFFF5C518), fontSize = 21.sp)
+                                                }
+                                            }
+                                            TextButton(onClick = { onRate(media, 0) }) { Text("Quitar") }
+                                        }
+                                    } },
+                        Spacer(Modifier.height(32.dp))
                     }
                 }
-                val directors = if (media.type == "tv") {
-                    mediaDetails?.optJSONArray("created_by")
-                } else {
-                    mediaDetails?.optJSONObject("credits")?.optJSONArray("crew")
-                }
-                val selectedCrew = directors?.let { rows ->
-                    (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
-                        .filter { media.type == "tv" || it.optString("job") == "Director" || it.optString("department") == "Directing" }
-                        .distinctBy { it.optInt("id") }
-                        .take(3)
-                }.orEmpty()
-                if (selectedCrew.isNotEmpty()) {
-                    Text(if (media.type == "tv") "Creación" else "Dirección", fontWeight = FontWeight.SemiBold)
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        selectedCrew.forEach { creator ->
-                            val id = creator.optInt("id")
-                            val name = creator.optString("name")
-                            if (id > 0 && name.isNotBlank()) {
-                                NativeReelogFilterChip(selected = false, onClick = { openPerson(id) }, label = { Text(name) })
-                            }
-                        }
-                    }
-                }
-                val providers = mediaDetails?.optJSONObject("watch/providers")?.optJSONObject("results")?.optJSONObject("ES")
-                if (providers != null) {
-                    val names = mutableListOf<String>()
-                    val includedRows = mutableListOf<org.json.JSONObject>()
-                    listOf("flatrate", "free", "ads", "rent", "buy").forEach { kind ->
-                        val rows = providers.optJSONArray(kind)
-                        if (rows != null) for (i in 0 until rows.length()) {
-                            val provider = rows.optJSONObject(i) ?: continue
-                            val name = provider.optString("provider_name")
-                            if (name.isNotBlank()) names.add(name)
-                            if (kind in setOf("flatrate", "free", "ads")) includedRows.add(provider)
-                        }
-                    }
-                    val mine = includedRows.filter { it.optInt("provider_id") in preferredProviderIds }
-                        .distinctBy { it.optInt("provider_id") }
-                        .map { it.optString("provider_name") }
-                    if (mine.isNotEmpty()) {
-                        Text("Disponible en tus plataformas", color = Accent, fontWeight = FontWeight.SemiBold)
-                        Text(mine.joinToString(" · "), color = Accent, fontSize = 12.sp)
-                    }
-                    if (names.isNotEmpty()) {
-                        Text("Dónde verla", fontWeight = FontWeight.SemiBold)
-                        Text(names.distinct().joinToString(" · "), color = Muted, fontSize = 12.sp)
-                    }
-                }
-                val recommendations = mediaDetails?.optJSONObject("recommendations")?.optJSONArray("results")
-                    ?: mediaDetails?.optJSONObject("similar")?.optJSONArray("results")
-                if (recommendations != null && recommendations.length() > 0) {
-                    Text("También te puede gustar", fontWeight = FontWeight.SemiBold)
-                    for (i in 0 until minOf(recommendations.length(), 8)) {
-                        val suggestion = recommendations.optJSONObject(i) ?: continue
-                        val suggestionTitle = suggestion.optString(if (media.type == "tv") "name" else "title")
-                        Row(Modifier.fillMaxWidth().clickable {
-                            scope.launch {
-                                try { selectedMedia = catalog.byKey((if (media.type == "tv") "t" else "m") + suggestion.optInt("id")) }
-                                catch (e: Exception) { catalogError = e.message }
-                            }
-                        }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                            AsyncImage("https://image.tmdb.org/t/p/w185" + suggestion.optString("poster_path"), null,
-                                Modifier.width(36.dp).height(52.dp), contentScale = ContentScale.Crop)
-                            Spacer(Modifier.width(8.dp))
-                            Text(suggestionTitle, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                        }
-                    }
-                }
-                if (media.type == "tv") {
-                    val seasons = mediaDetails?.optJSONArray("seasons")
-                    if (seasons != null) Text("${seasons.length()} temporadas", color = Muted, fontSize = 12.sp)
-                }
-                Text("Fecha de visionado", fontWeight = FontWeight.SemiBold)
-                OutlinedTextField(diaryDate, { diaryDate = it.take(10) }, Modifier.fillMaxWidth(),
-                    label = { Text("AAAA-MM-DD") }, singleLine = true,
-            shape = RoundedCornerShape(14.dp),
-            colors = ReelogOutlinedFieldColors
-)
-                TextButton(onClick = { onDiaryDate(media.key, diaryDate) }, modifier = Modifier.align(Alignment.End)) { Text("Actualizar fecha existente") }
-                Text("Tu reseña", fontWeight = FontWeight.SemiBold)
-                OutlinedTextField(diaryNote, { diaryNote = it.take(2000) }, Modifier.fillMaxWidth(),
-                    label = { Text("Añade una nota a tu diario") }, minLines = 2, maxLines = 5,
-            shape = RoundedCornerShape(14.dp),
-            colors = ReelogOutlinedFieldColors
-)
-                TextButton(onClick = { onDiaryNote(media.key, diaryNote) }, modifier = Modifier.align(Alignment.End)) { Text("Guardar nota") }
-                Button(onClick = { onAddDiaryEntry(media.key, diaryDate, diaryNote) },
-                    modifier = Modifier.fillMaxWidth()) { Text("Añadir un nuevo visionado al diario") }
-                val diaryHistory = data.optJSONArray("diary") ?: org.json.JSONArray()
-                val mediaHistory = (0 until diaryHistory.length()).mapNotNull { diaryHistory.optJSONObject(it) }
-                    .filter { it.optString("k") == media.key }
-                    .sortedByDescending { it.optString("d") }
-                if (mediaHistory.isNotEmpty()) {
-                    Text("Historial de visionados", fontWeight = FontWeight.SemiBold)
-                    mediaHistory.take(10).forEach { entry ->
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(16.dp)).padding(10.dp)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(entry.optString("d"), fontWeight = FontWeight.Medium)
-                                if (entry.optInt("r") > 0) Text("★ ${entry.optInt("r")}/5", color = Color(0xFFF5C518))
-                            }
-                            if (entry.optString("note").isNotBlank()) Text(entry.optString("note"), color = Muted, fontSize = 12.sp)
-                            TextButton(onClick = { editingDiaryEntry = org.json.JSONObject(entry.toString()) },
-                                modifier = Modifier.align(Alignment.End)) { Text("Editar") }
-                        }
-                    }
-                }
-                Text("Tu valoración", fontWeight = FontWeight.SemiBold)
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    (1..5).forEach { score ->
-                        TextButton(onClick = { onRate(media, score) }) {
-                            Text(if (score <= (data.optJSONObject("ratings")?.optInt(media.key) ?: 0)) "★" else "☆",
-                                color = Color(0xFFF5C518), fontSize = 21.sp)
-                        }
-                    }
-                    TextButton(onClick = { onRate(media, 0) }) { Text("Quitar") }
-                }
-            } },
-            confirmButton = {
-                Column(horizontalAlignment = Alignment.End) {
-                    Row {
-                        val favorite = (data.optJSONArray("favorites") ?: org.json.JSONArray()).let { a -> (0 until a.length()).any { a.optString(it) == media.key } }
-                        val pending = (data.optJSONArray("watchlist") ?: org.json.JSONArray()).let { a -> (0 until a.length()).any { a.optString(it) == media.key } }
-                        TextButton(onClick = { onLibraryAction(media, "favorites", !favorite) }) { Text(if (favorite) "Quitar favorito" else "Favorito") }
-                        TextButton(onClick = { onLibraryAction(media, "watchlist", !pending); selectedMedia = null }) { Text(if (pending) "Quitar pendiente" else "Pendiente") }
-                    }
-                    val lists = data.optJSONArray("lists") ?: org.json.JSONArray()
-                    if (lists.length() > 0) {
-                        Text("Añadir a lista", color = Muted, fontSize = 11.sp)
-                        Row(Modifier.horizontalScroll(rememberScrollState())) {
-                            for (i in 0 until lists.length()) {
-                                val list = lists.optJSONObject(i) ?: continue
-                                TextButton(onClick = { onAddToList(list.optString("id"), media) }) { Text(list.optString("name"), fontSize = 11.sp) }
-                            }
-                        }
-                    }
-                    val friends = socialDashboard?.friends
-                    if (friends != null && friends.length() > 0) {
-                        Text("Recomendar a un amigo", color = Muted, fontSize = 11.sp)
-                        Row(Modifier.horizontalScroll(rememberScrollState())) {
-                            for (i in 0 until friends.length()) {
-                                val friend = friends.optJSONObject(i) ?: continue
-                                TextButton(onClick = { scope.launch {
-                                    try {
-                                        val item = org.json.JSONObject().put("key", media.key).put("title", media.title)
-                                            .put("poster", media.posterUrl ?: "").put("backdrop", media.backdropUrl ?: "")
-                                            .put("type", if (media.type == "tv") "serie" else "película")
-                                        social.sendRecommendation(listOf(friend.optString("user_id")), media.key, item)
-                                        socialNotice = "Recomendación enviada."
-                                    } catch (e: Exception) { socialNotice = e.message }
-                                } }) { Text("@${friend.optString("username")}", fontSize = 11.sp) }
-                            }
-                        }
-                    }
-                }
-            },
-            dismissButton = {
-                Row {
-                    val seen = (data.optJSONArray("watched") ?: org.json.JSONArray()).let { a -> (0 until a.length()).any { a.optString(it) == media.key } }
-                    TextButton(onClick = { onLibraryAction(media, "watched", !seen); selectedMedia = null }) { Text(if (seen) "Quitar de vistas" else "Marcar vista") }
-                    TextButton(onClick = { selectedMedia = null }) { Text("Cerrar") }
-                }
-            })
+            }
+        }
     }
 }
