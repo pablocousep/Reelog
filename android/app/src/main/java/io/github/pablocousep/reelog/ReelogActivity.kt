@@ -4697,10 +4697,11 @@ if (selected == "Inicio") {
                     color = Bg,
                     tonalElevation = 0.dp
                 ) {
-                    Column(
-                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
+                    Box(Modifier.fillMaxSize()) {
+                        Column(
+                            Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
                         Box(
                                             Modifier.fillMaxWidth().aspectRatio(16f / 13f)
                                                 .background(PanelElevated)
@@ -4729,16 +4730,6 @@ if (selected == "Inicio") {
                                                     )
                                                 )
                                             )
-                                            TextButton(
-                                                onClick = { selectedMedia = null },
-                                                modifier = Modifier.align(Alignment.TopStart)
-                                                    .statusBarsPadding().padding(14.dp).size(38.dp)
-                                                    .clip(CircleShape)
-                                                    .background(Color(0x80202020)),
-                                                contentPadding = PaddingValues(0.dp)
-                                            ) {
-                                                Text("×", fontSize = 25.sp, color = Color.White, lineHeight = 25.sp)
-                                            }
                                             Column(
                                                 Modifier.align(Alignment.BottomStart).padding(16.dp),
                                                 verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -5099,6 +5090,18 @@ if (selected == "Inicio") {
                                         }
                                     }
                         Spacer(Modifier.height(32.dp))
+                        }
+                        TextButton(
+                            onClick = { selectedMedia = null },
+                            modifier = Modifier.align(Alignment.TopStart)
+                                .statusBarsPadding().padding(14.dp).size(38.dp)
+                                .clip(CircleShape)
+                                .background(Color(0x80202020))
+                                .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape),
+                            contentPadding = PaddingValues(0.dp)
+                        ) {
+                            Text("×", fontSize = 25.sp, color = Color.White, lineHeight = 25.sp)
+                        }
                     }
                 }
             }
