@@ -927,7 +927,7 @@ private fun NativeStatisticsTab(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         row.forEach { (label, value) ->
                             Column(
-                                Modifier.weight(1f).background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)
+                                Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(14.dp)
                             ) {
                                 Text(value.toString(), fontSize = 25.sp, fontWeight = FontWeight.Bold)
                                 Text(label, color = Muted, fontSize = 12.sp)
@@ -939,7 +939,7 @@ private fun NativeStatisticsTab(
 
                 if (yearSummary.totalMinutes != null) {
                     val hours = yearSummary.totalMinutes / 60
-                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(14.dp)) {
                         Text("${hours} horas", fontSize = 26.sp, fontWeight = FontWeight.Bold)
                         Text("Calculadas con las duraciones guardadas en tu biblioteca.", color = Muted, fontSize = 12.sp)
                     }
@@ -948,7 +948,7 @@ private fun NativeStatisticsTab(
                 }
 
                 if (yearSummary.topSeries.isNotEmpty()) {
-                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp),
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Tu serie del año", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                         yearSummary.topSeries.forEachIndexed { index, item ->
@@ -970,7 +970,7 @@ private fun NativeStatisticsTab(
                 }
 
                 if (yearSummary.bestMovies.isNotEmpty()) {
-                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp),
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Lo que más te gustó", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                         yearSummary.bestMovies.forEach { item ->
@@ -991,13 +991,13 @@ private fun NativeStatisticsTab(
                 }
 
                 if (yearSummary.topGenres.isNotEmpty()) {
-                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(14.dp)) {
                         Text("Tus géneros", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                         Text(yearSummary.topGenres.joinToString(" · "), color = Muted)
                     }
                 }
 
-                Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp),
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Text("Tu actividad por meses", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                     val maxMonthly = maxOf(1, yearSummary.monthly.maxOrNull() ?: 0)
@@ -1017,7 +1017,7 @@ private fun NativeStatisticsTab(
                 }
 
                 yearSummary.firstMovie?.let { first ->
-                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(14.dp)) {
                         Text("La primera película del año", color = Muted, fontSize = 12.sp)
                         Text(first.title, fontWeight = FontWeight.SemiBold)
                         yearSummary.lastMovie?.takeIf { it.key != first.key || it.date != first.date }?.let { last ->
@@ -1043,14 +1043,14 @@ private fun NativeStatisticsTab(
             metricRows.forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { (label, value) ->
-                        Column(Modifier.weight(1f).background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {
+                        Column(Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(14.dp)) {
                             Text(value.toString(), fontSize = 25.sp, fontWeight = FontWeight.Bold)
                             Text(label, color = Muted, fontSize = 12.sp)
                         }
                     }
                 }
             }
-            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(16.dp),
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Valoraciones", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                 val averageLabel = analytics.averageRating?.let {
@@ -1071,7 +1071,7 @@ private fun NativeStatisticsTab(
                     }
                 }
             }
-            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(16.dp),
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Text("Actividad de los últimos 12 meses", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                 val maxMonthly = maxOf(1, analytics.monthly.maxOfOrNull { it.count } ?: 0)
@@ -1177,7 +1177,7 @@ private fun NativeCalendarTab(
         val days = activeDays.size
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf("Visionados" to entries.size, "Días activos" to days, "Total vistas" to watched.length()).forEach { (label, value) ->
-                Column(Modifier.weight(1f).background(Panel, RoundedCornerShape(12.dp)).padding(12.dp)) {
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(12.dp)) {
                     Text(value.toString(), fontWeight = FontWeight.Bold, fontSize = 22.sp)
                     Text(label, color = Muted, fontSize = 11.sp)
                 }
@@ -1186,7 +1186,7 @@ private fun NativeCalendarTab(
         if (entries.isEmpty()) Text(if (selectedCalendarDay == null) "No hay visionados registrados este mes." else "No hay visionados en este día.", color = Muted)
         entries.forEach { entry ->
             val item = data.optJSONObject("items")?.optJSONObject(entry.optString("k"))
-            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp))
                 .clickable { onOpenKey(entry.optString("k")) }
                 .padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 AsyncImage(item?.optString("poster")?.takeIf { it.isNotBlank() }, null, Modifier.width(48.dp).height(70.dp), contentScale = ContentScale.Crop)
@@ -1208,7 +1208,7 @@ private fun NativeCalendarTab(
             if (!calendarEventsBusy && events.isEmpty() && calendarEventsError == null)
                 Text(emptyText, color = Muted)
             events.forEach { event ->
-                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp))
                     .clickable { onOpenMedia(event.media) }
                     .padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     AsyncImage(event.media.posterUrl, event.media.title,
@@ -1322,7 +1322,7 @@ private fun NativeLibraryTab(
                     val item = data.optJSONObject("items")?.optJSONObject(key) ?: continue
                     val isTierList = activeList.optString("kind") == "tier"
                     val assignedTier = activeList.optJSONObject("tiers")?.optString(key).orEmpty()
-                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp))
                         .padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null,
                             Modifier.width(44.dp).height(64.dp).clickable {
@@ -1909,7 +1909,7 @@ private fun NativeHomeDashboard(
                 ) {
                     pair.forEach { (label, count) ->
                         Column(
-                            Modifier.weight(1f).background(Panel, RoundedCornerShape(14.dp))
+                            Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp))
                                 .padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
@@ -1948,7 +1948,7 @@ private fun NativeHomeDashboard(
                     ?: return@forEach
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-                        .background(Panel, RoundedCornerShape(12.dp)).padding(10.dp),
+                        .clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     AsyncImage(
@@ -2308,7 +2308,7 @@ private fun NativeActivityTab(
                     ?.let { "https://image.tmdb.org/t/p/w185${it}" }
                 Row(
                     Modifier.fillMaxWidth()
-                        .background(Panel, RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp))
                         .clickable {
                             if (!entry.read) {
                                 Notifier.markNewsRead(context, entry.id)
@@ -2351,7 +2351,7 @@ private fun NativeActivityTab(
                     java.text.SimpleDateFormat("d MMM yyyy · HH:mm", java.util.Locale("es", "ES"))
                         .format(java.util.Date(timestamp))
                 }.getOrDefault("") else ""
-                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp))
                     .clickable(enabled = key.matches(Regex("[mt]\\d+"))) { onOpenKey(key) }
                     .padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     AsyncImage(item?.optString("poster")?.takeIf { it.isNotBlank() }, null,
@@ -2482,7 +2482,7 @@ private fun NativeSocialTab(
             Text(if (socialBusy) "Buscando…" else "Buscar personas")
         }
         socialResults.forEach { person ->
-            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(person.optString("name").ifBlank { person.optString("username") }, fontWeight = FontWeight.SemiBold)
                     Text("@${person.optString("username")}", color = Muted, fontSize = 12.sp)
@@ -2503,7 +2503,7 @@ private fun NativeSocialTab(
             Text("Amigos", fontWeight = FontWeight.Bold, fontSize = 18.sp)
             for (i in 0 until dashboard.friends.length()) {
                 val friend = dashboard.friends.optJSONObject(i) ?: continue
-                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(12.dp),
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     AsyncImage(
                         friend.optString("photo").takeIf { it.isNotBlank() }, null,
@@ -2535,7 +2535,7 @@ private fun NativeSocialTab(
             if (blocked.isNotEmpty()) {
                 Text("Usuarios bloqueados", fontWeight = FontWeight.Bold)
                 blocked.forEach { entry ->
-                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(10.dp),
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(16.dp)).padding(10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         val person = socialPerson(entry.optString("addressee"))
                         Text(person?.let { it.optString("name").ifBlank { it.optString("username") } }
@@ -2555,7 +2555,7 @@ private fun NativeSocialTab(
                 outgoing.forEach { request ->
                     val target = request.optString("addressee")
                     val person = socialPerson(target)
-                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(10.dp),
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(16.dp)).padding(10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(person?.let { it.optString("name").ifBlank { it.optString("username") } }?.ifBlank { target } ?: target)
@@ -2575,7 +2575,7 @@ private fun NativeSocialTab(
                 incoming.forEach { request ->
                     val requester = request.optString("requester")
                     val person = socialPerson(requester)
-                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(person?.let { it.optString("name").ifBlank { it.optString("username") } }?.ifBlank { "Solicitud pendiente" } ?: "Solicitud pendiente", color = Muted)
                         TextButton(onClick = { scope.launch {
                             try { social.acceptFriend(requester); onDashboardChange(social.load()) }
@@ -2605,7 +2605,7 @@ private fun NativeSocialTab(
                         "added" -> "ha añadido a pendientes"
                         else -> "ha actualizado"
                     }
-                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         AsyncImage(media.optString("poster").takeIf { it.isNotBlank() }, null, Modifier.width(38.dp).height(54.dp), contentScale = ContentScale.Crop)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
@@ -2622,7 +2622,7 @@ private fun NativeSocialTab(
             for (i in 0 until dashboard.recommendations.length()) {
                 val rec = dashboard.recommendations.optJSONObject(i) ?: continue
                 val item = rec.optJSONObject("item")
-                Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(12.dp)) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(12.dp)) {
                     Text(item?.optString("title").orEmpty().ifBlank { "Título recomendado" }, fontWeight = FontWeight.SemiBold)
                     if (rec.optString("note").isNotBlank()) Text(rec.optString("note"), color = Muted, fontSize = 12.sp)
                 }
@@ -2665,7 +2665,7 @@ private fun NativeSocialTab(
                                 "Pendientes" to watchlist.length(),
                                 "Favoritos" to favorites.length()
                             ).forEach { (label, value) ->
-                                Column(Modifier.weight(1f).background(Panel, RoundedCornerShape(10.dp)).padding(9.dp)) {
+                                Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(16.dp)).padding(9.dp)) {
                                     Text(value.toString(), fontWeight = FontWeight.Bold, fontSize = 20.sp)
                                     Text(label, color = Muted, fontSize = 10.sp)
                                 }
@@ -3624,7 +3624,7 @@ private fun NativeMainScreen(
                 val seconds = remaining / 1000L
                 val countdown = String.format(java.util.Locale.US, "%02d:%02d:%02d",
                     seconds / 3600, (seconds / 60) % 60, seconds % 60)
-                Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp)).padding(14.dp),
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(24.dp)).padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically) {
@@ -3752,7 +3752,7 @@ private fun NativeMainScreen(
                             val item = data.optJSONObject("items")?.optJSONObject(key) ?: return@forEach
                             val progress = data.optJSONObject("eps")?.optJSONObject(key)
                             val episodeCount = progress?.length() ?: 0
-                            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).clickable {
+                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).clickable {
                                 selectedMedia = MediaTitle(key.drop(1).toIntOrNull() ?: 0, "tv", item.optString("title"),
                                     item.optString("overview"), null, null, item.optString("date"), item.optDouble("rating"))
                             }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -3767,7 +3767,7 @@ private fun NativeMainScreen(
                     }
                     if (selected == "Series") Text("Descubrir series", fontWeight = FontWeight.Bold, fontSize = 20.sp)
                     if (selected != "Inicio") titles.forEach { media ->
-                        Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp))
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(24.dp))
                             .clickable { selectedMedia = media }.padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             AsyncImage(model = media.posterUrl, contentDescription = media.title,
@@ -4139,7 +4139,7 @@ if (selected == "Inicio") {
                 Text("Activa, oculta y ordena los módulos de tu pantalla principal.",
                     color = Muted, fontSize = 12.sp)
                 homeBlocks.forEachIndexed { index, block ->
-                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(8.dp),
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(16.dp)).padding(8.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Column {
                             TextButton(onClick = {
@@ -4250,7 +4250,7 @@ if (selected == "Inicio") {
                                     .firstOrNull { it.optString("user_id") == authorId }
                                     ?.let { "@${it.optString("username")}" } ?: "Usuario"
                             }
-                            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(10.dp)) {
+                            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(16.dp)).padding(10.dp)) {
                                 Text(author, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                                 Text(comment.optString("body"), fontSize = 13.sp)
                                 TextButton(onClick = {
@@ -4548,7 +4548,7 @@ if (selected == "Inicio") {
                                 } else {
                                     Box(
                                         Modifier.width(66.dp).height(82.dp)
-                                            .background(Panel, RoundedCornerShape(10.dp)),
+                                            .clip(RoundedCornerShape(16.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(16.dp)),
                                         contentAlignment = Alignment.Center
                                     ) { Text(personName.take(1), fontWeight = FontWeight.Bold, fontSize = 22.sp) }
                                 }
@@ -4650,7 +4650,7 @@ if (selected == "Inicio") {
                 if (mediaHistory.isNotEmpty()) {
                     Text("Historial de visionados", fontWeight = FontWeight.SemiBold)
                     mediaHistory.take(10).forEach { entry ->
-                        Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(10.dp)) {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(16.dp)).padding(10.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text(entry.optString("d"), fontWeight = FontWeight.Medium)
                                 if (entry.optInt("r") > 0) Text("★ ${entry.optInt("r")}/5", color = Color(0xFFF5C518))
