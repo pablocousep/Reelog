@@ -3350,6 +3350,7 @@ private fun NativeMainScreen(
         } catch (e: Exception) { catalogError = e.message ?: "No se pudo exportar el diario." }
     }
     var selected by remember { mutableStateOf(if (initialSearch) "Explorar" else "Inicio") }
+    var showSettingsSheet by remember { mutableStateOf(false) }
     var calendarMonth by remember { mutableStateOf(java.time.YearMonth.now()) }
     var selectedCalendarDay by remember { mutableStateOf<String?>(null) }
     var calendarMode by remember { mutableStateOf("Diario") }
@@ -3791,12 +3792,14 @@ private fun NativeMainScreen(
                     horizontalArrangement = Arrangement.spacedBy(9.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val headerAvatar = socialDashboard?.profile?.optString("photo")
+                    val headerAvatar = profilePhoto.takeIf {
+                        it.startsWith("data:image/") || it.startsWith("https://")
+                    } ?: socialDashboard?.profile?.optString("photo")
                         ?.takeIf { it.startsWith("https://") }
                     Box(
                         Modifier.size(42.dp).clip(CircleShape)
                             .background(Color(0xFF2A2A2D))
-                            .clickable { selected = "Ajustes" },
+                            .clickable { showSettingsSheet = true },
                         contentAlignment = Alignment.Center
                     ) {
                         if (headerAvatar != null) {
@@ -3836,7 +3839,7 @@ private fun NativeMainScreen(
                         Modifier.size(42.dp).clip(CircleShape)
                             .background(Panel)
                             .border(1.dp, Color(0xFF2C2C2C), CircleShape)
-                            .clickable { selected = "Ajustes" },
+                            .clickable { showSettingsSheet = true },
                         contentAlignment = Alignment.Center
                     ) {
                         NativeReelogIcon("settings", Color.White, Modifier.size(21.dp))
@@ -4292,6 +4295,130 @@ if (selected == "Inicio") {
             if (message != null) Text(message, color = Muted, fontSize = 12.sp)
         }
     }
+    }
+
+
+    if (showSettingsSheet) {
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { showSettingsSheet = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                Modifier.fillMaxSize().background(Color(0x99000000)),
+                contentAlignment = Alignment.BottomCenter
+            ) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp).fillMaxHeight(0.9f),
+                    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                    color = Color(0xFF151515),
+                    border = BorderStroke(1.dp, Line),
+                    tonalElevation = 0.dp
+                ) {
+                    Column(Modifier.fillMaxSize()) {
+                        Box(
+                            Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                Modifier.width(38.dp).height(5.dp)
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(Color(0xFF48484D))
+                            )
+                        }
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Ajustes", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.weight(1f))
+                            TextButton(
+                                onClick = { showSettingsSheet = false },
+                                modifier = Modifier.size(38.dp).clip(CircleShape)
+                                    .background(Panel),
+                                contentPadding = PaddingValues(0.dp)
+                            ) {
+                                Text("×", fontSize = 24.sp, lineHeight = 24.sp)
+                            }
+                        }
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val settingsAvatar = profilePhoto.takeIf {
+                                it.startsWith("data:image/") || it.startsWith("https://")
+                            }
+                            Box(
+                                Modifier.size(64.dp).clip(CircleShape)
+                                    .background(Color(0xFF2A2A2D)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (settingsAvatar != null) {
+                                    AsyncImage(
+                                        model = settingsAvatar,
+                                        contentDescription = "Foto de perfil",
+                                        modifier = Modifier.fillMaxSize().clip(CircleShape),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                } else {
+                                    NativeReelogIcon("user", Color(0xFF8E8E93), Modifier.size(42.dp))
+                                }
+                            }
+                            Column(
+                                Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(
+                                    profileName.ifBlank { session.name.orEmpty().ifBlank { "Tu perfil" } },
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    session.email ?: "Cuenta conectada",
+                                    color = Muted,
+                                    fontSize = 12.sp,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                        Divider(color = Line)
+                        Column(
+                            Modifier.weight(1f).verticalScroll(rememberScrollState())
+                                .padding(horizontal = 18.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            NativeSettingsTab(
+                    session = session,
+                    data = data,
+                    syncing = syncing,
+                    notificationsEnabled = notificationsEnabled,
+                    onNotificationsEnabledChange = { enabled -> notificationsEnabled = enabled },
+                    updateState = updateState,
+                    onRefresh = onRefresh,
+                    onExportCopy = { exportLauncher.launch("reelog-copia.json") },
+                    onExportDiaryCsv = { diaryExportLauncher.launch("reelog-diario.csv") },
+                    onImportFile = {
+                        importLauncher.launch(arrayOf(
+                            "text/csv", "text/comma-separated-values", "application/json", "text/plain", "*/*"
+                        ))
+                    },
+                    onSetPreference = onSetPreference,
+                    providers = catalogProviders,
+                    onSetPreferredProviders = onSetPreferredProviders,
+                    onRequestNotificationPermission = {
+                        notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    },
+                    onCheckUpdate = onCheckUpdate,
+                    onInstallUpdate = onInstallUpdate,
+                    onSignOut = onSignOut,
+                    onDeleteAccount = onDeleteAccount
+                )
+                        }
+                    }
+                }
+            }
+        }
     }
 
     pendingImport?.let { (raw, fileName) ->
