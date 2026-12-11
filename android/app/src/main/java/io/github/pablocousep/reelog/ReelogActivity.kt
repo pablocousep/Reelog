@@ -2781,7 +2781,7 @@ private fun NativeSettingsTab(
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Guardar plataformas") }
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(20.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f)) {
                 Text("Escudo anti-spoilers", fontWeight = FontWeight.SemiBold)
@@ -2793,7 +2793,7 @@ private fun NativeSettingsTab(
                 onCheckedChange = { onSetPreference("spoil", it) }
             )
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(20.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f)) {
                 Text("Valorar episodios", fontWeight = FontWeight.SemiBold)
@@ -2805,7 +2805,7 @@ private fun NativeSettingsTab(
                 onCheckedChange = { onSetPreference("epPoll", it) }
             )
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(20.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f)) {
                 Text("Avisos de novedades", fontWeight = FontWeight.SemiBold)
                 Text("Episodios nuevos, temporadas y estrenos.", color = Muted, fontSize = 12.sp)
