@@ -57,9 +57,6 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel off
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
-          emulator-boot-timeout: 900
           script: cd android && ./gradlew --no-daemon connectedGithubDebugAndroidTest
 
       - name: Upload debug APK
