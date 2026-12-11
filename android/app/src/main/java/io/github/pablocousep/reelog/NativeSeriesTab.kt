@@ -1,6 +1,7 @@
 package io.github.pablocousep.reelog
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -42,8 +44,10 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.CancellationException
 import androidx.compose.ui.graphics.Color
 
-private val SeriesMuted = Color(0xFF9298A3)
-private val SeriesPanel = Color(0xFF15171B)
+private val SeriesMuted = Color(0xFFA1A1A6)
+private val SeriesPanel = Color(0xFF141414)
+private val SeriesLine = Color(0xFF2A2A2A)
+private val SeriesAccent = Color(0xFFFF453A)
 
 private data class SeriesScreenMetadata(
     val key: String,
@@ -171,13 +175,17 @@ internal fun NativeSeriesTab(
                 val displayTitle = metadataForSeries?.title?.takeIf { it != key } ?: item.title
                 val displayPoster = item.poster ?: metadataForSeries?.posterUrl
                 Row(
-                    Modifier.fillMaxWidth().background(SeriesPanel, RoundedCornerShape(14.dp))
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(SeriesPanel)
+                        .border(1.dp, SeriesLine, RoundedCornerShape(22.dp))
                         .clickable { onOpenKey(key) }.padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     AsyncImage(
                         displayPoster, displayTitle,
-                        Modifier.width(54.dp).height(78.dp), contentScale = ContentScale.Crop
+                        Modifier.width(56.dp).height(84.dp).clip(RoundedCornerShape(9.dp))
+                            .background(Color(0xFF1A1A1D)), contentScale = ContentScale.Crop
                     )
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -198,11 +206,11 @@ internal fun NativeSeriesTab(
                                 .coerceIn(0f, 1f)
                             androidx.compose.foundation.layout.Box(
                                 Modifier.fillMaxWidth().height(5.dp)
-                                    .background(Color(0xFF30343B), RoundedCornerShape(8.dp))
+                                    .background(SeriesLine, RoundedCornerShape(8.dp))
                             ) {
                                 androidx.compose.foundation.layout.Box(
                                     Modifier.fillMaxWidth(fraction).height(5.dp)
-                                        .background(Color(0xFF3B82F6), RoundedCornerShape(8.dp))
+                                        .background(SeriesAccent, RoundedCornerShape(8.dp))
                                 )
                             }
                             Text(
@@ -236,13 +244,17 @@ internal fun NativeSeriesTab(
             }
             upcoming.forEach { event ->
                 Row(
-                    Modifier.fillMaxWidth().background(SeriesPanel, RoundedCornerShape(14.dp))
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(SeriesPanel)
+                        .border(1.dp, SeriesLine, RoundedCornerShape(22.dp))
                         .clickable { onOpenKey(event.media.key) }.padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     AsyncImage(
                         event.media.posterUrl, event.media.title,
-                        Modifier.width(54.dp).height(78.dp), contentScale = ContentScale.Crop
+                        Modifier.width(56.dp).height(84.dp).clip(RoundedCornerShape(9.dp))
+                            .background(Color(0xFF1A1A1D)), contentScale = ContentScale.Crop
                     )
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
