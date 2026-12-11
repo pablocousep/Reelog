@@ -6,7 +6,7 @@ on:
     paths: ["android/**", ".github/workflows/android-kotlin-check.yml"]
   pull_request:
     branches: [main, migration/kotlin-compose]
-    paths: ["android/**"]
+    paths: ["android/**", ".github/workflows/android-kotlin-check.yml"]
 
 concurrency:
   group: kotlin-migration-${{ github.ref }}
