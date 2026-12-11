@@ -308,7 +308,16 @@ internal fun NativeSeriesTab(
             }
         ) {
             Column {
-                DatePicker(state = markDatePicker)
+                androidx.compose.material3.MaterialTheme(
+                    colorScheme = androidx.compose.material3.MaterialTheme.colorScheme.copy(
+                        primary = SeriesAccent,
+                        onPrimary = Color.White,
+                        secondary = SeriesAccent,
+                        onSecondary = Color.White
+                    )
+                ) {
+                    DatePicker(state = markDatePicker)
+                }
                 markDateError?.let {
                     Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error,
                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
