@@ -4717,4 +4717,5 @@ if (selected == "Inicio") {
                     TextButton(onClick = { selectedMedia = null }) { Text("Cerrar") }
                 }
             })
+    }
 }
