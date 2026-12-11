@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -1784,6 +1785,28 @@ private fun NativeReelogIcon(
 }
 
 @Composable
+private fun NativePosterRatingBadge(rating: Double, modifier: Modifier = Modifier) {
+    if (rating <= 0.0) return
+    Row(
+        modifier
+            .clip(RoundedCornerShape(7.dp))
+            .background(Color(0xB0000000))
+            .padding(horizontal = 6.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Text("★", color = Color(0xFFF5C518), fontSize = 10.sp, lineHeight = 12.sp)
+        Text(
+            String.format(java.util.Locale.US, "%.1f", rating),
+            color = Color.White,
+            fontSize = 11.sp,
+            lineHeight = 12.sp,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
 private fun NativePosterRail(
     title: String,
     items: List<MediaTitle>,
@@ -1799,8 +1822,7 @@ private fun NativePosterRail(
             modifier = Modifier
         )
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                ,
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(11.dp)
         ) {
             items.take(12).forEach { media ->
@@ -1808,21 +1830,29 @@ private fun NativePosterRail(
                     Modifier.width(112.dp).clickable { onOpenMedia(media) },
                     verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    AsyncImage(
-                        model = media.posterUrl,
-                        contentDescription = media.title,
-                        modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f)
+                    Box(
+                        Modifier.fillMaxWidth().aspectRatio(2f / 3f)
                             .shadow(4.dp, RoundedCornerShape(12.dp))
                             .clip(RoundedCornerShape(12.dp))
-                            .background(PanelElevated),
-                        contentScale = ContentScale.Crop
-                    )
+                            .background(PanelElevated)
+                    ) {
+                        AsyncImage(
+                            model = media.posterUrl,
+                            contentDescription = media.title,
+                            modifier = Modifier.matchParentSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                        NativePosterRatingBadge(
+                            media.rating,
+                            Modifier.align(Alignment.TopEnd).padding(7.dp)
+                        )
+                    }
                     Text(
                         media.title,
-                        fontSize = 12.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        maxLines = 2,
-                        lineHeight = 15.sp
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         media.releaseDate.take(4).ifBlank {
@@ -1859,8 +1889,7 @@ private fun NativeJsonPosterRail(
             modifier = Modifier
         )
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                ,
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(11.dp)
         ) {
             validKeys.take(12).forEach { key ->
@@ -1869,21 +1898,29 @@ private fun NativeJsonPosterRail(
                     Modifier.width(112.dp).clickable { onOpenKey(key) },
                     verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    AsyncImage(
-                        model = item.optString("poster").takeIf { it.isNotBlank() },
-                        contentDescription = item.optString("title"),
-                        modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f)
+                    Box(
+                        Modifier.fillMaxWidth().aspectRatio(2f / 3f)
                             .shadow(4.dp, RoundedCornerShape(12.dp))
                             .clip(RoundedCornerShape(12.dp))
-                            .background(PanelElevated),
-                        contentScale = ContentScale.Crop
-                    )
+                            .background(PanelElevated)
+                    ) {
+                        AsyncImage(
+                            model = item.optString("poster").takeIf { it.isNotBlank() },
+                            contentDescription = item.optString("title"),
+                            modifier = Modifier.matchParentSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                        NativePosterRatingBadge(
+                            item.optDouble("rating"),
+                            Modifier.align(Alignment.TopEnd).padding(7.dp)
+                        )
+                    }
                     Text(
                         item.optString("title").ifBlank { "Título" },
-                        fontSize = 12.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        maxLines = 2,
-                        lineHeight = 15.sp
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         supportingText(key, item),
@@ -2280,12 +2317,12 @@ private fun NativePosterKeyGrid(
     val watchedKeys = (0 until watchedRows.length()).map { watchedRows.optString(it) }.toSet()
     Column(
         Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         validKeys.chunked(3).forEach { rowKeys ->
             Row(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(11.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 rowKeys.forEach { key ->
                     val item = items?.optJSONObject(key) ?: return@forEach
@@ -2306,6 +2343,10 @@ private fun NativePosterKeyGrid(
                                 modifier = Modifier.matchParentSize(),
                                 contentScale = ContentScale.Crop
                             )
+                            NativePosterRatingBadge(
+                                item.optDouble("rating"),
+                                Modifier.align(Alignment.TopEnd).padding(7.dp)
+                            )
                             if (key in watchedKeys) {
                                 Text(
                                     "✓",
@@ -2318,10 +2359,10 @@ private fun NativePosterKeyGrid(
                         }
                         Text(
                             item.optString("title").ifBlank { "Título" },
-                            fontSize = 12.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
-                            lineHeight = 15.sp,
-                            maxLines = 2,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.clickable { onOpenKey(key) }
                         )
                         val detail = supportingText(key, item)
@@ -2343,10 +2384,10 @@ private fun NativePosterKeyGrid(
                                 }
                                 Text(
                                     detail,
-                                    fontSize = 10.sp,
+                                    fontSize = 11.sp,
                                     color = Muted,
-                                    maxLines = 2,
-                                    lineHeight = 13.sp
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -3739,13 +3780,24 @@ private fun NativeMainScreen(
                     horizontalArrangement = Arrangement.spacedBy(9.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val headerAvatar = socialDashboard?.profile?.optString("photo")
+                        ?.takeIf { it.startsWith("https://") }
                     Box(
                         Modifier.size(42.dp).clip(CircleShape)
                             .background(Color(0xFF2A2A2D))
                             .clickable { selected = "Ajustes" },
                         contentAlignment = Alignment.Center
                     ) {
-                        NativeReelogIcon("user", Color(0xFF8E8E93), Modifier.size(28.dp))
+                        if (headerAvatar != null) {
+                            AsyncImage(
+                                model = headerAvatar,
+                                contentDescription = "Foto de perfil",
+                                modifier = Modifier.fillMaxSize().clip(CircleShape),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            NativeReelogIcon("user", Color(0xFF8E8E93), Modifier.size(28.dp))
+                        }
                     }
                     Row(
                         Modifier.weight(1f).height(42.dp)
