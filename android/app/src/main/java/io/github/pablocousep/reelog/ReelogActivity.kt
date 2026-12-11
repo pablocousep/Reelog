@@ -1429,31 +1429,22 @@ private fun NativeLibraryTab(
             if (libraryQuery.isBlank()) "No hay títulos en esta sección todavía." else "No hay resultados para «$libraryQuery».",
             color = Muted
         )
-        sortedKeys.forEach { key ->
-            val item = data.optJSONObject("items")?.optJSONObject(key) ?: return@forEach
-            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp))
-                .clickable { onOpenKey(key) }
-                .padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(
-                    checked = key in selectedForExport,
-                    onCheckedChange = { checked ->
-                        selectedForExport = if (checked) selectedForExport + key else selectedForExport - key
-                    }
-                )
-                AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null,
-                    Modifier.width(54.dp).height(78.dp), contentScale = ContentScale.Crop)
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text(item.optString("title"), fontWeight = FontWeight.SemiBold)
-                    val status = when {
-                        key in watchedKeys -> "Vista"
-                        key in favoriteKeys -> "Favorito"
-                        else -> "Pendiente"
-                    }
-                    val rating = data.optJSONObject("ratings")?.optInt(key) ?: 0
-                    Text(if (rating > 0) "$status · ★ $rating/5" else status, color = Muted, fontSize = 12.sp)
-                }
+        NativePosterKeyGrid(
+            keys = sortedKeys,
+            data = data,
+            onOpenKey = onOpenKey,
+            selectedKeys = selectedForExport,
+            onSelectionChange = { key, checked ->
+                selectedForExport = if (checked) selectedForExport + key else selectedForExport - key
             }
+        ) { key, _ ->
+            val status = when {
+                key in watchedKeys -> "Vista"
+                key in favoriteKeys -> "Favorito"
+                else -> "Pendiente"
+            }
+            val rating = data.optJSONObject("ratings")?.optInt(key) ?: 0
+            if (rating > 0) "$status · ★ $rating/5" else status
         }
     }
 }
@@ -1809,71 +1800,211 @@ private fun NativeMoviesTab(
     var mode by remember { mutableStateOf("Mis películas") }
     val watchlist = data.optJSONArray("watchlist") ?: org.json.JSONArray()
     val watched = data.optJSONArray("watched") ?: org.json.JSONArray()
-    val items = data.optJSONObject("items") ?: org.json.JSONObject()
     val watchedAt = data.optJSONObject("watchedAt") ?: org.json.JSONObject()
     fun movieKeys(source: org.json.JSONArray): List<String> =
-        (0 until source.length()).map { source.optString(it) }.filter { it.startsWith("m") }.distinct()
-    val pending = movieKeys(watchlist)
+        (0 until source.length()).map { source.optString(it) }
+            .filter { it.startsWith("m") }.distinct()
+    val pending = movieKeys(watchlist).asReversed()
     val seen = movieKeys(watched).sortedByDescending { watchedAt.optString(it) }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(PanelElevated)
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
             listOf("Mis películas", "Calendario").forEach { tab ->
-                FilterChip(selected = mode == tab, onClick = { mode = tab }, label = { Text(tab) })
+                val selected = mode == tab
+                Box(
+                    Modifier.weight(1f).height(38.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(if (selected) Color.White else Color.Transparent)
+                        .clickable { mode = tab },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        tab,
+                        color = if (selected) Color.Black else Muted,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
         }
+
         if (mode == "Mis películas") {
-            Text("Pendientes · ${pending.size}", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            if (pending.isEmpty()) Text("No tienes películas pendientes.", color = Muted)
-            pending.forEach { key ->
-                val item = items.optJSONObject(key) ?: org.json.JSONObject()
-                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
-                    .clickable { onOpenKey(key) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null,
-                        Modifier.width(48.dp).height(70.dp), contentScale = ContentScale.Crop)
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(item.optString("title").ifBlank { key }, fontWeight = FontWeight.SemiBold)
-                        Text(item.optString("year").ifBlank { item.optString("date").take(4) },
-                            color = Muted, fontSize = 12.sp)
-                        Text("Pendiente de ver", color = Muted, fontSize = 12.sp)
-                    }
-                    Text("›", color = Muted, fontSize = 24.sp)
-                }
+            if (pending.isNotEmpty()) {
+                Text(
+                    "Pendiente de ver · ${pending.size}",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+                NativePosterKeyGrid(
+                    keys = pending,
+                    data = data,
+                    onOpenKey = onOpenKey
+                ) { key, item -> item.optString("year").ifBlank { "Pendiente" } }
+            } else {
+                Text(
+                    "No tienes películas pendientes.",
+                    color = Muted,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
             }
-            Text("Vistas recientemente · ${seen.size}", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            if (seen.isEmpty()) Text("Todavía no has marcado películas como vistas.", color = Muted)
-            seen.take(30).forEach { key ->
-                val item = items.optJSONObject(key) ?: org.json.JSONObject()
-                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
-                    .clickable { onOpenKey(key) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null,
-                        Modifier.width(48.dp).height(70.dp), contentScale = ContentScale.Crop)
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(item.optString("title").ifBlank { key }, fontWeight = FontWeight.SemiBold)
-                        Text(watchedAt.optString(key).ifBlank { "Vista" }, color = Muted, fontSize = 12.sp)
-                    }
-                    Text("›", color = Muted, fontSize = 24.sp)
-                }
+
+            if (seen.isNotEmpty()) {
+                Text(
+                    "Vistas recientemente · ${seen.size}",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+                NativePosterKeyGrid(
+                    keys = seen.take(60),
+                    data = data,
+                    onOpenKey = onOpenKey
+                ) { key, _ -> watchedAt.optString(key).ifBlank { "Vista" } }
+            } else {
+                Text(
+                    "Todavía no has marcado películas como vistas.",
+                    color = Muted,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
             }
         } else {
-            Text("Próximos estrenos de cine", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            if (upcomingBusy) CircularProgressIndicator()
-            if (upcomingError != null) Text(upcomingError, color = Muted)
-            if (!upcomingBusy && upcoming.isEmpty() && upcomingError == null)
-                Text("No hay estrenos próximos disponibles.", color = Muted)
-            upcoming.forEach { event ->
-                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
-                    .clickable { onOpenKey(event.media.key) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    AsyncImage(event.media.posterUrl, event.media.title, Modifier.width(48.dp).height(70.dp),
-                        contentScale = ContentScale.Crop)
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(event.media.title, fontWeight = FontWeight.SemiBold)
-                        Text(event.label, color = Muted, fontSize = 12.sp)
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    "Próximos estrenos de cine",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+                if (upcomingBusy) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = Accent)
                     }
-                    Text(event.date, color = Muted, fontSize = 12.sp)
                 }
+                upcomingError?.let {
+                    Text(it, color = Muted, modifier = Modifier.padding(horizontal = 16.dp))
+                }
+                if (!upcomingBusy && upcoming.isEmpty() && upcomingError == null) {
+                    Text(
+                        "No hay estrenos próximos disponibles.",
+                        color = Muted,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                }
+                upcoming.forEach { event ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                            .clickable { onOpenKey(event.media.key) },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        AsyncImage(
+                            event.media.posterUrl,
+                            event.media.title,
+                            Modifier.width(72.dp).height(104.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(PanelElevated),
+                            contentScale = ContentScale.Crop
+                        )
+                        Spacer(Modifier.width(13.dp))
+                        Column(
+                            Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text(event.media.title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                            Text(event.label, color = Muted, fontSize = 12.sp)
+                            Text(event.date, color = Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        Text("›", color = Muted, fontSize = 25.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativePosterKeyGrid(
+    keys: List<String>,
+    data: org.json.JSONObject,
+    onOpenKey: (String) -> Unit,
+    supportingText: (String, org.json.JSONObject) -> String,
+    selectedKeys: Set<String> = emptySet(),
+    onSelectionChange: ((String, Boolean) -> Unit)? = null
+) {
+    val items = data.optJSONObject("items")
+    val validKeys = keys.filter { items?.optJSONObject(it) != null }
+    if (validKeys.isEmpty()) return
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        validKeys.chunked(3).forEach { rowKeys ->
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(11.dp)
+            ) {
+                rowKeys.forEach { key ->
+                    val item = items?.optJSONObject(key) ?: return@forEach
+                    Column(
+                        Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Box(
+                            Modifier.fillMaxWidth().aspectRatio(2f / 3f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(PanelElevated)
+                                .clickable { onOpenKey(key) }
+                        ) {
+                            AsyncImage(
+                                model = item.optString("poster").takeIf { it.isNotBlank() },
+                                contentDescription = item.optString("title"),
+                                modifier = Modifier.matchParentSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
+                        Text(
+                            item.optString("title").ifBlank { "Título" },
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            lineHeight = 15.sp,
+                            maxLines = 2,
+                            modifier = Modifier.clickable { onOpenKey(key) }
+                        )
+                        val detail = supportingText(key, item)
+                        if (detail.isNotBlank() || onSelectionChange != null) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                if (onSelectionChange != null) {
+                                    Checkbox(
+                                        checked = key in selectedKeys,
+                                        onCheckedChange = { onSelectionChange(key, it) },
+                                        modifier = Modifier.size(25.dp),
+                                        colors = CheckboxDefaults.colors(
+                                            checkedColor = Accent,
+                                            uncheckedColor = Muted
+                                        )
+                                    )
+                                }
+                                Text(
+                                    detail,
+                                    fontSize = 10.sp,
+                                    color = Muted,
+                                    maxLines = 2,
+                                    lineHeight = 13.sp
+                                )
+                            }
+                        }
+                    }
+                }
+                repeat(3 - rowKeys.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
