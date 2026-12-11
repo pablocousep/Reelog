@@ -234,6 +234,10 @@ class ReelogActivity : ComponentActivity() {
                 surfaceVariant = PanelElevated,
                 primary = Accent,
                 secondary = AccentBlue,
+                secondaryContainer = Color.White,
+                onSecondaryContainer = Color.Black,
+                primaryContainer = Color(0xFF3D1715),
+                onPrimaryContainer = Color.White,
                 onPrimary = Color.White,
                 onBackground = Color.White,
                 onSurface = Color.White,
@@ -1264,14 +1268,31 @@ private fun NativeLibraryTab(
         for (i in 0 until customLists.length()) {
             val list = customLists.optJSONObject(i) ?: continue
             val count = list.optJSONArray("items")?.length() ?: 0
-            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp),
-                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).clickable { onSelectList(list.optString("id")) }) {
-                    Text(list.optString("name"))
-                    Text((if (list.optString("kind") == "tier") "Tier list" else "Lista") + " · $count títulos · Abrir",
-                        color = Muted, fontSize = 12.sp)
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
+                    .background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp))
+                    .padding(horizontal = 16.dp, vertical = 13.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    Modifier.weight(1f).clickable { onSelectList(list.optString("id")) },
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(list.optString("name"), fontWeight = FontWeight.SemiBold)
+                    Text(
+                        (if (list.optString("kind") == "tier") "Tier list" else "Lista") +
+                            " · $count títulos · Abrir",
+                        color = Muted,
+                        fontSize = 12.sp
+                    )
                 }
-                TextButton(onClick = { onDeleteList(list.optString("id")); if (selectedListId == list.optString("id")) onSelectList(null) }) { Text("Eliminar") }
+                TextButton(
+                    onClick = {
+                        onDeleteList(list.optString("id"))
+                        if (selectedListId == list.optString("id")) onSelectList(null)
+                    }
+                ) { Text("Eliminar", color = Accent) }
             }
         }
         selectedListId?.let { listId ->
@@ -1348,10 +1369,33 @@ private fun NativeLibraryTab(
                 }
             }
         }
-        counts.forEach { (label, count) ->
-            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp)).padding(18.dp),
-                horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(label, fontSize = 16.sp); Text(count.toString(), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        counts.chunked(3).forEach { group ->
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                group.forEach { (label, count) ->
+                    Column(
+                        Modifier.weight(1f).clip(RoundedCornerShape(20.dp))
+                            .background(Panel).border(1.dp, Line, RoundedCornerShape(20.dp))
+                            .padding(horizontal = 8.dp, vertical = 13.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text(
+                            count.toString(),
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            label,
+                            fontSize = 10.sp,
+                            color = Muted,
+                            maxLines = 1
+                        )
+                    }
+                }
+                repeat(3 - group.size) { Spacer(Modifier.weight(1f)) }
             }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -3379,15 +3423,22 @@ private fun NativeMainScreen(
         ) {
             Row(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(9.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    "reelog",
-                    fontSize = 25.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = (-1).sp
-                )
+                Box(
+                    Modifier.size(42.dp).clip(CircleShape)
+                        .background(Panel)
+                        .border(1.dp, Line, CircleShape)
+                        .clickable { selected = "Ajustes" },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        session.email?.firstOrNull()?.uppercaseChar()?.toString() ?: "R",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
                 Row(
                     Modifier.weight(1f).height(42.dp)
                         .clip(RoundedCornerShape(24.dp))
@@ -3399,35 +3450,45 @@ private fun NativeMainScreen(
                     horizontalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
                     Text("⌕", fontSize = 23.sp, color = Color(0xFFD1D1D6))
-                    Text("Buscar películas y series…", color = Muted, fontSize = 12.sp, maxLines = 1)
+                    Text("Buscar", color = Muted, fontSize = 14.sp, maxLines = 1)
                 }
                 Box(
-                    Modifier.size(42.dp).clip(RoundedCornerShape(50.dp))
+                    Modifier.size(42.dp).clip(CircleShape)
                         .background(Color(0x612C2C30))
-                        .border(1.dp, Color.White.copy(alpha = 0.13f), RoundedCornerShape(50.dp))
+                        .border(1.dp, Color.White.copy(alpha = 0.13f), CircleShape)
+                        .clickable { selected = "Explorar" },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("☷", fontSize = 20.sp, color = Color.White)
+                }
+                Box(
+                    Modifier.size(42.dp).clip(CircleShape)
+                        .background(Color(0x612C2C30))
+                        .border(1.dp, Color.White.copy(alpha = 0.13f), CircleShape)
                         .clickable { selected = "Ajustes" },
                     contentAlignment = Alignment.Center
                 ) {
                     Text("⚙", fontSize = 19.sp, color = Color.White)
                 }
             }
-            Text(
-                when (selected) {
-                    "Inicio" -> "Tu próxima historia."
-                    "Explorar" -> "Explorar"
-                    "Biblioteca" -> "Tu biblioteca"
-                    "Series" -> "Mis series"
-                    "Películas" -> "Mis películas"
-                    "Actividad" -> "Tu actividad"
-                    "Calendario" -> "Calendario"
-                    "Estadísticas" -> "Tus estadísticas"
-                    "Social" -> "Tu comunidad"
-                    else -> "Ajustes"
-                },
-                fontSize = 23.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.4).sp
-            )
+            if (selected != "Inicio") {
+                Text(
+                    when (selected) {
+                        "Explorar" -> "Explorar"
+                        "Biblioteca" -> "Biblioteca"
+                        "Series" -> "Series"
+                        "Películas" -> "Películas"
+                        "Actividad" -> "Actividad"
+                        "Calendario" -> "Calendario"
+                        "Estadísticas" -> "Estadísticas"
+                        "Social" -> "Comunidad"
+                        else -> "Ajustes"
+                    },
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.4).sp
+                )
+            }
             if (activeCheckIn != null) {
                 val timer = activeCheckIn
                 val startAt = timer.optLong("startedAt")
