@@ -1248,7 +1248,9 @@ private fun NativeCalendarTab(
             }
         }
         } else {
-            if (calendarEventsBusy) CircularProgressIndicator()
+            if (calendarEventsBusy) CircularProgressIndicator( ,
+color = Accent
+)
             calendarEventsError?.let { Text(it, color = Color(0xFFFF8B80)) }
             val events = if (calendarMode == "Series") calendarSeriesEvents else calendarMovieEvents
             val emptyText = if (calendarMode == "Series") "No hay episodios o estrenos próximos para las series de tu biblioteca."
@@ -1493,7 +1495,15 @@ private fun NativeLibraryTab(
         if (libraryRatingMode == "Valoradas") {
             Text("Nota mínima: $libraryMinRating/5", color = Muted, fontSize = 12.sp)
             Slider(value = libraryMinRating.toFloat(), onValueChange = { onLibraryMinRatingChange(it.toInt()) },
-                valueRange = 1f..5f, steps = 3)
+                valueRange = 1f..5f, steps = 3 ,
+colors = SliderDefaults.colors(
+                    thumbColor = Accent,
+                    activeTrackColor = Accent,
+                    inactiveTrackColor = Line,
+                    activeTickColor = Accent,
+                    inactiveTickColor = Line
+                )
+)
         }
         val sortedKeys = LibraryFilterEngine.keys(
             data = data,
@@ -2493,7 +2503,9 @@ private fun NativeActivityTab(
                 }) { Text("Marcar todo como leído") }
             }
             newsError?.let { Text(it, color = Color(0xFFFF8B80), fontSize = 12.sp) }
-            if (newsBusy && news.isEmpty()) CircularProgressIndicator()
+            if (newsBusy && news.isEmpty()) CircularProgressIndicator( ,
+color = Accent
+)
             if (news.isEmpty() && !newsBusy) {
                 Text(
                     "Todavía no hay novedades. Reelog comprobará episodios, temporadas, estrenos y plataformas disponibles para tus títulos.",
@@ -2715,7 +2727,9 @@ private fun NativeSocialTab(
                 } }) { Text("Añadir") }
             }
         }
-        if (socialBusy && socialDashboard == null) CircularProgressIndicator()
+        if (socialBusy && socialDashboard == null) CircularProgressIndicator( ,
+color = Accent
+)
         val dashboard = socialDashboard
         if (socialNotice != null) Text(socialNotice!!, color = Muted, fontSize = 12.sp)
         if (dashboard != null) {
@@ -3979,7 +3993,15 @@ private fun NativeMainScreen(
                             Column(Modifier.weight(2f)) {
                                 Text("Nota mínima " + String.format(java.util.Locale.US, "%.1f", catalogMinRating), color = Muted, fontSize = 12.sp)
                                 Slider(value = catalogMinRating, onValueChange = { catalogMinRating = it },
-                                    valueRange = 0f..9f, steps = 17)
+                                    valueRange = 0f..9f, steps = 17 ,
+colors = SliderDefaults.colors(
+                    thumbColor = Accent,
+                    activeTrackColor = Accent,
+                    inactiveTrackColor = Line,
+                    activeTickColor = Accent,
+                    inactiveTickColor = Line
+                )
+)
                             }
                         }
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -4037,7 +4059,9 @@ private fun NativeMainScreen(
                             }, modifier = Modifier.fillMaxWidth()) { Text("Aplicar filtros") }
                         }
                     } else Text(if (selected == "Series") "Descubre series y sigue tus temporadas." else "Descubre qué ver y guarda tus próximos títulos.", color = Muted)
-                    if (catalogBusy) CircularProgressIndicator()
+                    if (catalogBusy) CircularProgressIndicator( ,
+color = Accent
+)
                     if (catalogError != null) Text(catalogError!!, color = Color(0xFFFF8B80))
                     if (selected == "Series") {
                         Text("Tus series", fontWeight = FontWeight.Bold, fontSize = 20.sp)
@@ -4530,7 +4554,9 @@ if (selected == "Inicio") {
             text = {
                 Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (activityThreadBusy) CircularProgressIndicator()
+                    if (activityThreadBusy) CircularProgressIndicator( ,
+color = Accent
+)
                     activityThreadError?.let { Text(it, color = Color(0xFFFF8B80)) }
                     val current = activityThread
                     if (current != null) {
@@ -4828,7 +4854,10 @@ if (selected == "Inicio") {
                         }
                     }
                 }
-                if (detailsBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (detailsBusy) LinearProgressIndicator(Modifier.fillMaxWidth() ,
+color = Accent,
+                    trackColor = Line
+)
                 if (media.type == "tv") {
                     val nextEpisode = mediaDetails?.optJSONObject("next_episode_to_air")
                     if (nextEpisode != null && !nextEpisode.isNull("air_date")) {
