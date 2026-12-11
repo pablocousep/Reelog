@@ -4995,6 +4995,10 @@ if (selected == "Inicio") {
                         val isFavorite = (0 until favoriteRows.length()).any { favoriteRows.optString(it) == media.key }
                         val currentRating = data.optJSONObject("ratings")?.optInt(media.key) ?: 0
                         val mediaLists = data.optJSONArray("lists") ?: org.json.JSONArray()
+                        val mediaListCount = (0 until mediaLists.length()).count { listIndex ->
+                            val rows = mediaLists.optJSONObject(listIndex)?.optJSONArray("items") ?: org.json.JSONArray()
+                            (0 until rows.length()).any { rows.optString(it) == media.key }
+                        }
                         val friends = socialDashboard?.friends
 
                         Row(
@@ -5059,8 +5063,14 @@ if (selected == "Inicio") {
                             NativeMediaQuickAction(
                                 modifier = Modifier.weight(1f),
                                 icon = "list",
-                                label = if (showMediaLists) "Cerrar listas" else "Listas",
-                                selected = showMediaLists,
+                                label = when {
+                                    showMediaLists -> "Cerrar listas"
+                                    mediaListCount == 1 -> "En 1 lista"
+                                    mediaListCount > 1 -> "En $mediaListCount listas"
+                                    else -> "Listas"
+                                },
+                                selected = showMediaLists || mediaListCount > 0,
+                                selectedTint = Accent,
                                 onClick = { showMediaLists = !showMediaLists }
                             )
                             NativeMediaQuickAction(
@@ -5074,7 +5084,9 @@ if (selected == "Inicio") {
                             NativeMediaQuickAction(
                                 modifier = Modifier.weight(1f),
                                 icon = "play",
-                                label = if (activeCheckIn?.optString("key") == media.key) "Viendo" else "Viendo ahora",
+                                label = if (activeCheckIn?.optString("key") == media.key) {
+                                    if (media.type == "tv") "Viéndola" else "Viéndolo"
+                                } else "Viendo ahora",
                                 selected = activeCheckIn?.optString("key") == media.key,
                                 onClick = { startCheckIn(media) }
                             )
@@ -5094,9 +5106,13 @@ if (selected == "Inicio") {
                                     ) {
                                         for (i in 0 until mediaLists.length()) {
                                             val list = mediaLists.optJSONObject(i) ?: continue
+                                            val rows = list.optJSONArray("items") ?: org.json.JSONArray()
+                                            val alreadyInList = (0 until rows.length()).any { rows.optString(it) == media.key }
                                             NativeReelogFilterChip(
-                                                selected = false,
-                                                onClick = { onAddToList(list.optString("id"), media) },
+                                                selected = alreadyInList,
+                                                onClick = {
+                                                    if (!alreadyInList) onAddToList(list.optString("id"), media)
+                                                },
                                                 label = { Text(list.optString("name")) }
                                             )
                                         }
@@ -5172,14 +5188,34 @@ if (selected == "Inicio") {
                                         Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                                         verticalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
+                                        Text("Sinopsis", fontSize = 17.sp, fontWeight = FontWeight.Bold)
                                         Text(media.overview.ifBlank { "Sin sinopsis disponible." }, color = Color(0xFFD1D1D6),
                                             lineHeight = 21.sp)
                                         val videos = mediaDetails?.optJSONObject("videos")?.optJSONArray("results")
                                         val trailer = videos?.let { rows -> (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
                                             .firstOrNull { it.optString("site") == "YouTube" && it.optString("type") == "Trailer" }?.optString("key") }
-                                        if (!trailer.isNullOrBlank()) OutlinedButton(onClick = {
-                                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/watch?v=" + trailer))) }
-                                        }, modifier = Modifier.fillMaxWidth()) { Text("Ver tráiler") }
+                                        if (!trailer.isNullOrBlank()) {
+                                            OutlinedButton(
+                                                onClick = {
+                                                    runCatching {
+                                                        context.startActivity(
+                                                            Intent(
+                                                                Intent.ACTION_VIEW,
+                                                                android.net.Uri.parse("https://www.youtube.com/watch?v=" + trailer)
+                                                            )
+                                                        )
+                                                    }
+                                                },
+                                                modifier = Modifier.height(46.dp),
+                                                shape = RoundedCornerShape(24.dp),
+                                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                                                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp),
+                                                colors = ButtonDefaults.outlinedButtonColors(
+                                                    containerColor = Color.White.copy(alpha = 0.08f),
+                                                    contentColor = Color.White
+                                                )
+                                            ) { Text("Ver tráiler", fontWeight = FontWeight.SemiBold) }
+                                        }
                                         Text("Valoración TMDB: " + "%.1f".format(media.rating))
                                         if (media.type == "tv") {
                                             val seasons = mediaDetails?.optJSONArray("seasons")
