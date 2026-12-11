@@ -376,7 +376,7 @@ private fun ReelogRoot(
             } }
         )
     } else {
-        NativeMainScreen(session!!, data, busy, activeCheckIn, message, catalog, social, updateState, onCheckUpdate, onInstallUpdate, initialOpen, initialSearch,
+        NativeMainScreen(session!!, loadedLibraryUserId, data, busy, activeCheckIn, message, catalog, social, updateState, onCheckUpdate, onInstallUpdate, initialOpen, initialSearch,
             onRefresh = { scope.launch {
                 busy = true
                 try { data = library.sync(); message = "Biblioteca sincronizada." }
@@ -2362,7 +2362,7 @@ private fun NativePasswordRecoveryScreen(
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun NativeMainScreen(
-    session: SupabaseClient.Session, data: org.json.JSONObject, syncing: Boolean,
+    session: SupabaseClient.Session, loadedLibraryUserId: String?, data: org.json.JSONObject, syncing: Boolean,
     activeCheckIn: org.json.JSONObject?, message: String?, catalog: TmdbRepository, social: SocialRepository,
     updateState: org.json.JSONObject?, onCheckUpdate: () -> Unit, onInstallUpdate: () -> Unit,
     initialOpen: String?, initialSearch: Boolean,
