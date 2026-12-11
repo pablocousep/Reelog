@@ -2148,9 +2148,9 @@ private fun NativePosterKeyGrid(
     keys: List<String>,
     data: org.json.JSONObject,
     onOpenKey: (String) -> Unit,
-    supportingText: (String, org.json.JSONObject) -> String,
     selectedKeys: Set<String> = emptySet(),
-    onSelectionChange: ((String, Boolean) -> Unit)? = null
+    onSelectionChange: ((String, Boolean) -> Unit)? = null,
+    supportingText: (String, org.json.JSONObject) -> String
 ) {
     val items = data.optJSONObject("items")
     val validKeys = keys.filter { items?.optJSONObject(it) != null }
