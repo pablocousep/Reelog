@@ -1801,7 +1801,7 @@ private fun NativePosterRatingBadge(rating: Double, modifier: Modifier = Modifie
     Row(
         modifier
             .clip(RoundedCornerShape(7.dp))
-            .background(Color(0xB0000000))
+            .background(Color(0x9E000000))
             .padding(horizontal = 6.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp)
@@ -1843,7 +1843,7 @@ private fun NativePosterRail(
                 ) {
                     Box(
                         Modifier.fillMaxWidth().aspectRatio(2f / 3f)
-                            .shadow(4.dp, RoundedCornerShape(12.dp))
+                            .shadow(7.dp, RoundedCornerShape(12.dp))
                             .clip(RoundedCornerShape(12.dp))
                             .background(PanelElevated)
                     ) {
@@ -1869,8 +1869,8 @@ private fun NativePosterRail(
                         media.releaseDate.take(4).ifBlank {
                             if (media.type == "tv") "Serie" else "Película"
                         },
-                        fontSize = 11.sp,
-                        color = Muted,
+                        fontSize = 11.5.sp,
+                        color = Faint,
                         maxLines = 1
                     )
                 }
@@ -1911,7 +1911,7 @@ private fun NativeJsonPosterRail(
                 ) {
                     Box(
                         Modifier.fillMaxWidth().aspectRatio(2f / 3f)
-                            .shadow(4.dp, RoundedCornerShape(12.dp))
+                            .shadow(7.dp, RoundedCornerShape(12.dp))
                             .clip(RoundedCornerShape(12.dp))
                             .background(PanelElevated)
                     ) {
@@ -2343,7 +2343,7 @@ private fun NativePosterKeyGrid(
                     ) {
                         Box(
                             Modifier.fillMaxWidth().aspectRatio(2f / 3f)
-                                .shadow(4.dp, RoundedCornerShape(12.dp))
+                                .shadow(7.dp, RoundedCornerShape(12.dp))
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(PanelElevated)
                                 .clickable { onOpenKey(key) }
@@ -3857,7 +3857,15 @@ private fun NativeMainScreen(
                 Modifier.fillMaxWidth().widthIn(max = 452.dp)
                     .shadow(20.dp, RoundedCornerShape(36.dp))
                     .clip(RoundedCornerShape(36.dp))
-                    .background(Color(0x6B1E1E22))
+                    .background(Color(0x6B1E1E22), RoundedCornerShape(36.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.White.copy(alpha = 0.13f),
+                            0.34f to Color.White.copy(alpha = 0.03f),
+                            0.62f to Color.Transparent
+                        ),
+                        RoundedCornerShape(36.dp)
+                    )
                     .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(36.dp))
                     .padding(6.dp),
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -3874,10 +3882,10 @@ private fun NativeMainScreen(
                     Box(
                         Modifier.weight(1f).height(56.dp)
                             .clip(RoundedCornerShape(30.dp))
-                            .background(if (active) Color(0xFF232323) else Color.Transparent)
+                            .background(if (active) Color.White.copy(alpha = 0.14f) else Color.Transparent)
                             .border(
                                 1.dp,
-                                if (active) Color(0xFF343434) else Color.Transparent,
+                                if (active) Color.White.copy(alpha = 0.16f) else Color.Transparent,
                                 RoundedCornerShape(30.dp)
                             )
                             .clickable { selected = tab },
@@ -3885,7 +3893,7 @@ private fun NativeMainScreen(
                     ) {
                         NativeReelogIcon(
                             icon,
-                            if (active) Color.White else Color(0xB3EBEBF5),
+                            if (active) Color.White else Color(0xFF8E8E93),
                             Modifier.size(28.dp)
                         )
                     }
