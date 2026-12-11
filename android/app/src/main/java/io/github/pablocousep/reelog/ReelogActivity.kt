@@ -98,7 +98,10 @@ private fun NativeDiaryEntryDialog(
                     value = date, onValueChange = { onDateChange(it.take(10)) },
                     modifier = Modifier.fillMaxWidth(), label = { Text("Fecha · AAAA-MM-DD") },
                     singleLine = true
-                )
+                ,
+            shape = RoundedCornerShape(14.dp),
+            colors = ReelogOutlinedFieldColors
+)
                 Text("Valoración", fontWeight = FontWeight.SemiBold)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     (1..5).forEach { score ->
@@ -111,7 +114,10 @@ private fun NativeDiaryEntryDialog(
                     value = note, onValueChange = { onNoteChange(it.take(1000)) },
                     modifier = Modifier.fillMaxWidth(), label = { Text("Reseña") },
                     minLines = 2, maxLines = 4
-                )
+                ,
+            shape = RoundedCornerShape(14.dp),
+            colors = ReelogOutlinedFieldColors
+)
             }
         },
         confirmButton = {
@@ -206,6 +212,24 @@ private val Muted = Color(0xFFA1A1A6)
 private val Faint = Color(0xFF6E6E73)
 private val Accent = Color(0xFFFF453A)
 private val AccentBlue = Color(0xFF0A84FF)
+private val ReelogOutlinedFieldColors = OutlinedTextFieldDefaults.colors(
+    focusedTextColor = Color.White,
+    unfocusedTextColor = Color.White,
+    disabledTextColor = Muted,
+    focusedContainerColor = Panel,
+    unfocusedContainerColor = Panel,
+    disabledContainerColor = Panel,
+    cursorColor = Accent,
+    errorCursorColor = Accent,
+    focusedBorderColor = Color(0xFF48484D),
+    unfocusedBorderColor = Line,
+    disabledBorderColor = Line,
+    errorBorderColor = Accent,
+    focusedLabelColor = Muted,
+    unfocusedLabelColor = Faint,
+    disabledLabelColor = Faint,
+    errorLabelColor = Accent
+)
 private const val GOOGLE_WEB_CLIENT_ID = "1769914864-mnt8ci2kav4kn3caqm81jo0t7tso7jr5.apps.googleusercontent.com"
 
 class ReelogActivity : ComponentActivity() {
@@ -238,22 +262,43 @@ class ReelogActivity : ComponentActivity() {
         window.statusBarColor = android.graphics.Color.BLACK
         window.navigationBarColor = android.graphics.Color.BLACK
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(
-                background = Bg,
-                surface = Panel,
-                surfaceVariant = PanelElevated,
-                primary = Color.White,
-                secondary = AccentBlue,
-                secondaryContainer = Color.White,
-                onSecondaryContainer = Color.Black,
-                primaryContainer = Accent,
-                onPrimaryContainer = Color.White,
-                onPrimary = Color.Black,
-                onBackground = Color.White,
-                onSurface = Color.White,
-                outline = Line,
-                error = Color(0xFFFF6961)
-            )) {
+            MaterialTheme(
+                colorScheme = darkColorScheme(
+                    background = Bg,
+                    surface = Panel,
+                    surfaceVariant = PanelElevated,
+                    surfaceContainerLowest = Bg,
+                    surfaceContainerLow = Panel,
+                    surfaceContainer = Panel,
+                    surfaceContainerHigh = Panel,
+                    surfaceContainerHighest = PanelElevated,
+                    surfaceDim = Bg,
+                    surfaceBright = PanelElevated,
+                    surfaceTint = Color.Transparent,
+                    primary = Color.White,
+                    secondary = AccentBlue,
+                    tertiary = Accent,
+                    secondaryContainer = Color.White,
+                    onSecondaryContainer = Color.Black,
+                    primaryContainer = Accent,
+                    onPrimaryContainer = Color.White,
+                    onPrimary = Color.Black,
+                    onTertiary = Color.White,
+                    onBackground = Color.White,
+                    onSurface = Color.White,
+                    onSurfaceVariant = Muted,
+                    outline = Line,
+                    outlineVariant = Line,
+                    error = Color(0xFFFF6961)
+                ),
+                shapes = Shapes(
+                    extraSmall = RoundedCornerShape(8.dp),
+                    small = RoundedCornerShape(22.dp),
+                    medium = RoundedCornerShape(24.dp),
+                    large = RoundedCornerShape(28.dp),
+                    extraLarge = RoundedCornerShape(28.dp)
+                )
+            ) {
                 ReelogRoot(supabase, library, catalog, social, updateState, { updater.check(true) }, { updater.install() },
                     deepLinkOpen, deepLinkSearch, { googleSignIn() }, passwordRecovery, recoveryMessage,
                     { passwordRecovery = false; recoveryMessage = null })
@@ -1421,7 +1466,10 @@ private fun NativeLibraryTab(
             singleLine = true,
             label = { Text("Buscar en tu biblioteca") },
             leadingIcon = { Text("⌕") }
-        )
+        ,
+            shape = RoundedCornerShape(14.dp),
+            colors = ReelogOutlinedFieldColors
+)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("Añadidos", "Título", "Valoración", "Visionado").forEach { sort ->
                 NativeReelogFilterChip(selected = librarySort == sort, onClick = { onLibrarySortChange(sort) }, label = { Text(sort) })
@@ -1535,8 +1583,12 @@ internal fun NativeReelogFilterChip(
     onClick: () -> Unit,
     label: @Composable () -> Unit
 ) {
-    val fill = if (selected) Color.White else PanelElevated
+    val fill = if (selected) Color.White else Panel
     val foreground = if (selected) Color.Black else Color.White
+    val chipTextStyle = LocalTextStyle.current.copy(
+        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold
+    )
     Surface(
         modifier = Modifier.clip(CircleShape).clickable(onClick = onClick),
         shape = CircleShape,
@@ -1547,7 +1599,10 @@ internal fun NativeReelogFilterChip(
         shadowElevation = 0.dp
     ) {
         Box(Modifier.padding(horizontal = 13.dp, vertical = 7.dp)) {
-            CompositionLocalProvider(LocalContentColor provides foreground) {
+            CompositionLocalProvider(
+                LocalContentColor provides foreground,
+                LocalTextStyle provides chipTextStyle
+            ) {
                 label()
             }
         }
@@ -1566,6 +1621,16 @@ private fun NativeReelogIcon(
         fun p(x: Float, y: Float) = Offset(x * sx, y * sy)
         val stroke = 1.9f * ((sx + sy) / 2f)
         when (name) {
+            "user" -> {
+                drawCircle(tint, 4.2f * sx, p(12f, 7.6f))
+                val shoulders = Path().apply {
+                    moveTo(3f * sx, 21.5f * sy)
+                    cubicTo(3f * sx, 16.7f * sy, 6.6f * sx, 14f * sy, 12f * sx, 14f * sy)
+                    cubicTo(17.4f * sx, 14f * sy, 21f * sx, 16.7f * sy, 21f * sx, 21.5f * sy)
+                    close()
+                }
+                drawPath(shoulders, tint)
+            }
             "search" -> {
                 drawCircle(
                     tint,
@@ -1731,11 +1796,11 @@ private fun NativePosterRail(
             fontSize = 21.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.25).sp,
-            modifier = Modifier.padding(horizontal = 16.dp)
+            modifier = Modifier
         )
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
+                ,
             horizontalArrangement = Arrangement.spacedBy(11.dp)
         ) {
             items.take(12).forEach { media ->
@@ -1747,6 +1812,7 @@ private fun NativePosterRail(
                         model = media.posterUrl,
                         contentDescription = media.title,
                         modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f)
+                            .shadow(4.dp, RoundedCornerShape(12.dp))
                             .clip(RoundedCornerShape(12.dp))
                             .background(PanelElevated),
                         contentScale = ContentScale.Crop
@@ -1790,11 +1856,11 @@ private fun NativeJsonPosterRail(
             fontSize = 21.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.25).sp,
-            modifier = Modifier.padding(horizontal = 16.dp)
+            modifier = Modifier
         )
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
+                ,
             horizontalArrangement = Arrangement.spacedBy(11.dp)
         ) {
             validKeys.take(12).forEach { key ->
@@ -1807,6 +1873,7 @@ private fun NativeJsonPosterRail(
                         model = item.optString("poster").takeIf { it.isNotBlank() },
                         contentDescription = item.optString("title"),
                         modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f)
+                            .shadow(4.dp, RoundedCornerShape(12.dp))
                             .clip(RoundedCornerShape(12.dp))
                             .background(PanelElevated),
                         contentScale = ContentScale.Crop
@@ -1846,7 +1913,7 @@ private fun NativeHomeDashboard(
 ) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(22.dp)) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -1857,7 +1924,7 @@ private fun NativeHomeDashboard(
             when (block.first) {
                 "hero" -> titles.firstOrNull()?.let { media ->
                     Box(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                        Modifier.fillMaxWidth()
                             .aspectRatio(16f / 10f)
                             .clip(RoundedCornerShape(24.dp))
                             .clickable { onOpenMedia(media) }
@@ -1933,11 +2000,11 @@ private fun NativeHomeDashboard(
                                 "Recomendaciones para ti",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 21.sp,
-                                modifier = Modifier.padding(horizontal = 16.dp)
+                                modifier = Modifier
                             )
                             Row(
                                 Modifier.horizontalScroll(rememberScrollState())
-                                    .padding(horizontal = 16.dp),
+                                    ,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 for (i in 0 until minOf(recs.length(), 8)) {
@@ -1981,11 +2048,11 @@ private fun NativeHomeDashboard(
                 "Tu biblioteca",
                 fontWeight = FontWeight.Bold,
                 fontSize = 21.sp,
-                modifier = Modifier.padding(horizontal = 16.dp)
+                modifier = Modifier
             )
             counts.chunked(2).forEach { pair ->
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
                     pair.forEach { (label, count) ->
@@ -2003,7 +2070,7 @@ private fun NativeHomeDashboard(
             }
             TextButton(
                 onClick = onShowStats,
-                modifier = Modifier.padding(horizontal = 16.dp)
+                modifier = Modifier
             ) { Text("Ver estadísticas completas") }
         }
 
@@ -2012,7 +2079,7 @@ private fun NativeHomeDashboard(
                 "Diario reciente",
                 fontWeight = FontWeight.Bold,
                 fontSize = 21.sp,
-                modifier = Modifier.padding(horizontal = 16.dp)
+                modifier = Modifier
             )
             val diary = data.optJSONArray("diary") ?: org.json.JSONArray()
             val recentDiary = (0 until diary.length()).mapNotNull { diary.optJSONObject(it) }
@@ -2021,14 +2088,14 @@ private fun NativeHomeDashboard(
                 Text(
                     "Tus visionados aparecerán aquí.",
                     color = Muted,
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    modifier = Modifier
                 )
             }
             recentDiary.take(8).forEach { entry ->
                 val item = data.optJSONObject("items")?.optJSONObject(entry.optString("k"))
                     ?: return@forEach
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                    Modifier.fillMaxWidth()
                         .clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -2078,7 +2145,7 @@ private fun NativeMoviesTab(
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+            Modifier.fillMaxWidth()
                 .clip(RoundedCornerShape(22.dp))
                 .background(PanelElevated)
                 .padding(4.dp),
@@ -2109,7 +2176,7 @@ private fun NativeMoviesTab(
                     "Pendiente de ver · ${pending.size}",
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    modifier = Modifier
                 )
                 NativePosterKeyGrid(
                     keys = pending,
@@ -2120,7 +2187,7 @@ private fun NativeMoviesTab(
                 Text(
                     "No tienes películas pendientes.",
                     color = Muted,
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    modifier = Modifier
                 )
             }
 
@@ -2129,7 +2196,7 @@ private fun NativeMoviesTab(
                     "Vistas recientemente · ${seen.size}",
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    modifier = Modifier
                 )
                 NativePosterKeyGrid(
                     keys = seen.take(60),
@@ -2140,7 +2207,7 @@ private fun NativeMoviesTab(
                 Text(
                     "Todavía no has marcado películas como vistas.",
                     color = Muted,
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    modifier = Modifier
                 )
             }
         } else {
@@ -2149,7 +2216,7 @@ private fun NativeMoviesTab(
                     "Próximos estrenos de cine",
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    modifier = Modifier
                 )
                 if (upcomingBusy) {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -2157,18 +2224,18 @@ private fun NativeMoviesTab(
                     }
                 }
                 upcomingError?.let {
-                    Text(it, color = Muted, modifier = Modifier.padding(horizontal = 16.dp))
+                    Text(it, color = Muted, modifier = Modifier)
                 }
                 if (!upcomingBusy && upcoming.isEmpty() && upcomingError == null) {
                     Text(
                         "No hay estrenos próximos disponibles.",
                         color = Muted,
-                        modifier = Modifier.padding(horizontal = 16.dp)
+                        modifier = Modifier
                     )
                 }
                 upcoming.forEach { event ->
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                        Modifier.fillMaxWidth()
                             .clickable { onOpenKey(event.media.key) },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -2209,8 +2276,10 @@ private fun NativePosterKeyGrid(
     val items = data.optJSONObject("items")
     val validKeys = keys.filter { items?.optJSONObject(it) != null }
     if (validKeys.isEmpty()) return
+    val watchedRows = data.optJSONArray("watched") ?: org.json.JSONArray()
+    val watchedKeys = (0 until watchedRows.length()).map { watchedRows.optString(it) }.toSet()
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         validKeys.chunked(3).forEach { rowKeys ->
@@ -2226,6 +2295,7 @@ private fun NativePosterKeyGrid(
                     ) {
                         Box(
                             Modifier.fillMaxWidth().aspectRatio(2f / 3f)
+                                .shadow(4.dp, RoundedCornerShape(12.dp))
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(PanelElevated)
                                 .clickable { onOpenKey(key) }
@@ -2236,6 +2306,15 @@ private fun NativePosterKeyGrid(
                                 modifier = Modifier.matchParentSize(),
                                 contentScale = ContentScale.Crop
                             )
+                            if (key in watchedKeys) {
+                                Text(
+                                    "✓",
+                                    modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
+                                    color = Accent,
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
                         }
                         Text(
                             item.optString("title").ifBlank { "Título" },
@@ -2486,15 +2565,24 @@ private fun NativeSocialTab(
         if (myProfile == null) {
             Text("Crea tu perfil para que tus amigos puedan encontrarte.", fontWeight = FontWeight.SemiBold)
             OutlinedTextField(profileUsername, { onProfileUsernameChange(it.lowercase().filter { ch -> ch.isLetterOrDigit() || ch.code == 95 || ch.code == 46 }.take(20)) },
-                Modifier.fillMaxWidth(), label = { Text("@Nombre de usuario") }, singleLine = true)
+                Modifier.fillMaxWidth(), label = { Text("@Nombre de usuario") }, singleLine = true,
+            shape = RoundedCornerShape(14.dp),
+            colors = ReelogOutlinedFieldColors
+)
             OutlinedTextField(profileName, { onProfileNameChange(it.take(60)) }, Modifier.fillMaxWidth(),
-                label = { Text("Nombre (opcional)") }, singleLine = true)
+                label = { Text("Nombre (opcional)") }, singleLine = true,
+            shape = RoundedCornerShape(14.dp),
+            colors = ReelogOutlinedFieldColors
+)
             if (profilePhoto.startsWith("data:image/")) {
                 Text("Foto seleccionada y comprimida para Reelog.", color = Muted, fontSize = 12.sp)
                 TextButton(onClick = { onProfilePhotoChange("") }) { Text("Quitar foto") }
             } else {
                 OutlinedTextField(profilePhoto, { onProfilePhotoChange(it.take(2048)) }, Modifier.fillMaxWidth(),
-                    label = { Text("URL de avatar de Google (opcional)") }, singleLine = true)
+                    label = { Text("URL de avatar de Google (opcional)") }, singleLine = true,
+            shape = RoundedCornerShape(14.dp),
+            colors = ReelogOutlinedFieldColors
+)
             }
             OutlinedButton(onClick = { onPickProfilePhoto() },
                 enabled = !profilePhotoImportBusy, modifier = Modifier.fillMaxWidth()) {
@@ -2523,15 +2611,24 @@ private fun NativeSocialTab(
             }) { Text(if (editingProfile) "Cancelar edición" else "Editar perfil") }
             if (editingProfile) {
                 OutlinedTextField(profileUsername, { onProfileUsernameChange(it.lowercase().filter { ch -> ch.isLetterOrDigit() || ch.code == 95 || ch.code == 46 }.take(20)) },
-                    Modifier.fillMaxWidth(), label = { Text("@Nombre de usuario") }, singleLine = true)
+                    Modifier.fillMaxWidth(), label = { Text("@Nombre de usuario") }, singleLine = true,
+            shape = RoundedCornerShape(14.dp),
+            colors = ReelogOutlinedFieldColors
+)
                 OutlinedTextField(profileName, { onProfileNameChange(it.take(60)) }, Modifier.fillMaxWidth(),
-                    label = { Text("Nombre visible") }, singleLine = true)
+                    label = { Text("Nombre visible") }, singleLine = true,
+            shape = RoundedCornerShape(14.dp),
+            colors = ReelogOutlinedFieldColors
+)
                 if (profilePhoto.startsWith("data:image/")) {
                     Text("Foto seleccionada y comprimida para Reelog.", color = Muted, fontSize = 12.sp)
                     TextButton(onClick = { onProfilePhotoChange("") }) { Text("Quitar foto") }
                 } else {
                     OutlinedTextField(profilePhoto, { onProfilePhotoChange(it.take(2048)) }, Modifier.fillMaxWidth(),
-                        label = { Text("URL de avatar de Google") }, singleLine = true)
+                        label = { Text("URL de avatar de Google") }, singleLine = true,
+            shape = RoundedCornerShape(14.dp),
+            colors = ReelogOutlinedFieldColors
+)
                 }
                 OutlinedButton(onClick = { onPickProfilePhoto() },
                     enabled = !profilePhotoImportBusy, modifier = Modifier.fillMaxWidth()) {
@@ -2551,7 +2648,10 @@ private fun NativeSocialTab(
                 } }, enabled = !socialBusy && profileUsername.length >= 3) { Text("Guardar perfil") }
             }
         }
-        OutlinedTextField(socialQuery, { onSocialQueryChange(it) }, Modifier.fillMaxWidth(), label = { Text("Buscar por @usuario") }, singleLine = true)
+        OutlinedTextField(socialQuery, { onSocialQueryChange(it) }, Modifier.fillMaxWidth(), label = { Text("Buscar por @usuario") }, singleLine = true,
+            shape = RoundedCornerShape(14.dp),
+            colors = ReelogOutlinedFieldColors
+)
         Button(onClick = { scope.launch {
             onSocialBusyChange(true)
             try {
@@ -2872,7 +2972,16 @@ private fun NativeSettingsTab(
             Switch(
                 checked = data.optJSONObject("prefs")?.optBoolean("spoil", false) == true,
                 onCheckedChange = { onSetPreference("spoil", it) }
+            ,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Accent,
+                checkedTrackColor = Accent.copy(alpha = 0.28f),
+                checkedBorderColor = Accent,
+                uncheckedThumbColor = Muted,
+                uncheckedTrackColor = PanelElevated,
+                uncheckedBorderColor = Line
             )
+)
         }
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(20.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
@@ -2884,7 +2993,16 @@ private fun NativeSettingsTab(
             Switch(
                 checked = data.optJSONObject("prefs")?.optBoolean("epPoll", true) == true,
                 onCheckedChange = { onSetPreference("epPoll", it) }
+            ,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Accent,
+                checkedTrackColor = Accent.copy(alpha = 0.28f),
+                checkedBorderColor = Accent,
+                uncheckedThumbColor = Muted,
+                uncheckedTrackColor = PanelElevated,
+                uncheckedBorderColor = Line
             )
+)
         }
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(20.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f)) {
@@ -2915,7 +3033,16 @@ private fun NativeSettingsTab(
                 Notifier.schedule(context)
                 if (enabled && Build.VERSION.SDK_INT >= 33 && !Notifier.permitted(context))
                     onRequestNotificationPermission()
-            })
+            },
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Accent,
+                checkedTrackColor = Accent.copy(alpha = 0.28f),
+                checkedBorderColor = Accent,
+                uncheckedThumbColor = Muted,
+                uncheckedTrackColor = PanelElevated,
+                uncheckedBorderColor = Line
+            )
+)
         }
         if (notificationsEnabled) OutlinedButton(onClick = { Notifier.test(context) }, modifier = Modifier.fillMaxWidth()) { Text("Enviar notificación de prueba") }
         if (BuildConfig.SELF_UPDATE) {
@@ -2962,7 +3089,10 @@ private fun NativeSettingsTab(
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         label = { Text("Confirmación") }
-                    )
+                    ,
+            shape = RoundedCornerShape(14.dp),
+            colors = ReelogOutlinedFieldColors
+)
                 }
             },
             confirmButton = {
@@ -3010,13 +3140,19 @@ private fun NativePasswordRecoveryScreen(
                 value = password, onValueChange = { password = it; validation = null },
                 modifier = Modifier.fillMaxWidth(), label = { Text("Nueva contraseña") },
                 singleLine = true, visualTransformation = PasswordVisualTransformation()
-            )
+            ,
+            shape = RoundedCornerShape(14.dp),
+            colors = ReelogOutlinedFieldColors
+)
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(
                 value = confirmation, onValueChange = { confirmation = it; validation = null },
                 modifier = Modifier.fillMaxWidth(), label = { Text("Repite la contraseña") },
                 singleLine = true, visualTransformation = PasswordVisualTransformation()
-            )
+            ,
+            shape = RoundedCornerShape(14.dp),
+            colors = ReelogOutlinedFieldColors
+)
             if (validation != null) Text(validation!!, color = Color(0xFFFF8B80))
             if (message != null) Text(message, color = Muted)
             Spacer(Modifier.height(18.dp))
@@ -3580,7 +3716,72 @@ private fun NativeMainScreen(
             "Episodios vistos" to episodeCount,
             "Listas" to (data.optJSONArray("lists")?.length() ?: 0))
     }
-    Scaffold(containerColor = Bg, bottomBar = {
+    Box(
+        Modifier.fillMaxSize().background(Bg),
+        contentAlignment = Alignment.TopCenter
+    ) {
+    Scaffold(
+        modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().fillMaxHeight(),
+        containerColor = Bg,
+        topBar = {
+            Box(
+                Modifier.fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Bg,
+                            1f to Bg.copy(alpha = 0f)
+                        )
+                    )
+                    .statusBarsPadding()
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        Modifier.size(42.dp).clip(CircleShape)
+                            .background(Color(0xFF2A2A2D))
+                            .clickable { selected = "Ajustes" },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        NativeReelogIcon("user", Color(0xFF8E8E93), Modifier.size(28.dp))
+                    }
+                    Row(
+                        Modifier.weight(1f).height(42.dp)
+                            .clip(RoundedCornerShape(21.dp))
+                            .background(Color(0xFF161616))
+                            .border(1.dp, Color(0xFF2C2C2C), RoundedCornerShape(21.dp))
+                            .clickable { selected = "Explorar" }
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        NativeReelogIcon("search", Color(0xFFD1D1D6), Modifier.size(20.dp))
+                        Text("Buscar", color = Color(0xFF8E8E93), fontSize = 16.sp, maxLines = 1)
+                    }
+                    Box(
+                        Modifier.size(42.dp).clip(CircleShape)
+                            .background(Panel)
+                            .border(1.dp, Color(0xFF2C2C2C), CircleShape)
+                            .clickable { selected = "Explorar" },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        NativeReelogIcon("filters", Color.White, Modifier.size(21.dp))
+                    }
+                    Box(
+                        Modifier.size(42.dp).clip(CircleShape)
+                            .background(Panel)
+                            .border(1.dp, Color(0xFF2C2C2C), CircleShape)
+                            .clickable { selected = "Ajustes" },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        NativeReelogIcon("settings", Color.White, Modifier.size(21.dp))
+                    }
+                }
+            }
+        },
+        bottomBar = {
         Box(
             Modifier.fillMaxWidth().navigationBarsPadding()
                 .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -3590,14 +3791,8 @@ private fun NativeMainScreen(
                 Modifier.fillMaxWidth().widthIn(max = 452.dp)
                     .shadow(20.dp, RoundedCornerShape(36.dp))
                     .clip(RoundedCornerShape(36.dp))
-                    .background(
-                        Brush.verticalGradient(
-                            0f to Color(0x7845454A),
-                            0.34f to Color(0x63252529),
-                            1f to Color(0x7A141416)
-                        )
-                    )
-                    .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(36.dp))
+                    .background(Color(0xF2141414))
+                    .border(1.dp, Line, RoundedCornerShape(36.dp))
                     .padding(6.dp),
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -3613,14 +3808,19 @@ private fun NativeMainScreen(
                     Box(
                         Modifier.weight(1f).height(56.dp)
                             .clip(RoundedCornerShape(30.dp))
-                            .background(if (active) Color.White.copy(alpha = 0.14f) else Color.Transparent)
+                            .background(if (active) Color(0xFF232323) else Color.Transparent)
+                            .border(
+                                1.dp,
+                                if (active) Color(0xFF343434) else Color.Transparent,
+                                RoundedCornerShape(30.dp)
+                            )
                             .clickable { selected = tab },
                         contentAlignment = Alignment.Center
                     ) {
                         NativeReelogIcon(
                             icon,
                             if (active) Color.White else Color(0xB3EBEBF5),
-                            Modifier.size(25.dp)
+                            Modifier.size(28.dp)
                         )
                     }
                 }
@@ -3629,59 +3829,9 @@ private fun NativeMainScreen(
     }) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(9.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    Modifier.size(42.dp).clip(CircleShape)
-                        .background(Panel)
-                        .border(1.dp, Line, CircleShape)
-                        .clickable { selected = "Ajustes" },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        session.email?.firstOrNull()?.uppercaseChar()?.toString() ?: "R",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Row(
-                    Modifier.weight(1f).height(42.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(Color(0x612C2C30))
-                        .border(1.dp, Color.White.copy(alpha = 0.13f), RoundedCornerShape(24.dp))
-                        .clickable { selected = "Explorar" }
-                        .padding(horizontal = 13.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(9.dp)
-                ) {
-                    NativeReelogIcon("search", Color(0xFFD1D1D6), Modifier.size(20.dp))
-                    Text("Buscar", color = Muted, fontSize = 14.sp, maxLines = 1)
-                }
-                Box(
-                    Modifier.size(42.dp).clip(CircleShape)
-                        .background(Color(0x612C2C30))
-                        .border(1.dp, Color.White.copy(alpha = 0.13f), CircleShape)
-                        .clickable { selected = "Explorar" },
-                    contentAlignment = Alignment.Center
-                ) {
-                    NativeReelogIcon("filters", Color.White, Modifier.size(19.dp))
-                }
-                Box(
-                    Modifier.size(42.dp).clip(CircleShape)
-                        .background(Color(0x612C2C30))
-                        .border(1.dp, Color.White.copy(alpha = 0.13f), CircleShape)
-                        .clickable { selected = "Ajustes" },
-                    contentAlignment = Alignment.Center
-                ) {
-                    NativeReelogIcon("settings", Color.White, Modifier.size(21.dp))
-                }
-            }
             if (selected != "Inicio") {
                 Text(
                     when (selected) {
@@ -3755,7 +3905,10 @@ private fun NativeMainScreen(
                 "Inicio", "Explorar" -> {
                     if (selected == "Explorar") {
                         OutlinedTextField(query, { query = it },
-                            Modifier.fillMaxWidth(), label = { Text("Buscar películas y series") }, singleLine = true)
+                            Modifier.fillMaxWidth(), label = { Text("Buscar películas y series") }, singleLine = true,
+            shape = RoundedCornerShape(14.dp),
+            colors = ReelogOutlinedFieldColors
+)
                         Text("Filtros del catálogo", fontWeight = FontWeight.SemiBold)
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf("Todo", "Películas", "Series").forEach { type ->
@@ -3767,7 +3920,10 @@ private fun NativeMainScreen(
                             OutlinedTextField(
                                 value = catalogYear, onValueChange = { catalogYear = it.filter(Char::isDigit).take(4) },
                                 modifier = Modifier.weight(1f), label = { Text("Año") }, singleLine = true
-                            )
+                            ,
+            shape = RoundedCornerShape(14.dp),
+            colors = ReelogOutlinedFieldColors
+)
                             Column(Modifier.weight(2f)) {
                                 Text("Nota mínima " + String.format(java.util.Locale.US, "%.1f", catalogMinRating), color = Muted, fontSize = 12.sp)
                                 Slider(value = catalogMinRating, onValueChange = { catalogMinRating = it },
@@ -4062,6 +4218,7 @@ if (selected == "Inicio") {
             if (message != null) Text(message, color = Muted, fontSize = 12.sp)
         }
     }
+    }
 
     pendingImport?.let { (raw, fileName) ->
         val app = runCatching { org.json.JSONObject(raw).optString("app") }.getOrNull()
@@ -4104,7 +4261,10 @@ if (selected == "Inicio") {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(newListName, { newListName = it.take(60) },
-                    label = { Text("Nombre") }, singleLine = true)
+                    label = { Text("Nombre") }, singleLine = true,
+            shape = RoundedCornerShape(14.dp),
+            colors = ReelogOutlinedFieldColors
+)
                 Text("Una lista normal agrupa títulos. Una tier list permite clasificarlos por niveles S, A, B, C y D.",
                     color = Muted, fontSize = 12.sp)
             }
@@ -4245,7 +4405,16 @@ if (selected == "Inicio") {
                             modifier = Modifier.weight(1f), fontSize = 13.sp)
                         Switch(checked = block.second, onCheckedChange = { enabled ->
                             homeBlocks = homeBlocks.toMutableList().also { it[index] = block.first to enabled }
-                        })
+                        },
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Accent,
+                checkedTrackColor = Accent.copy(alpha = 0.28f),
+                checkedBorderColor = Accent,
+                uncheckedThumbColor = Muted,
+                uncheckedTrackColor = PanelElevated,
+                uncheckedBorderColor = Line
+            )
+)
                     }
                 }
             }
@@ -4278,7 +4447,10 @@ if (selected == "Inicio") {
                         label = { Text("Motivo de la denuncia") },
                         minLines = 3,
                         maxLines = 5
-                    )
+                    ,
+            shape = RoundedCornerShape(14.dp),
+            colors = ReelogOutlinedFieldColors
+)
                 }
             },
             confirmButton = {
@@ -4361,7 +4533,10 @@ if (selected == "Inicio") {
                             label = { Text("Escribe un comentario") },
                             minLines = 2,
                             maxLines = 4
-                        )
+                        ,
+            shape = RoundedCornerShape(14.dp),
+            colors = ReelogOutlinedFieldColors
+)
                     }
                 }
             },
@@ -4581,7 +4756,13 @@ if (selected == "Inicio") {
                                             totalEpisodes.takeIf { it > 0 })
                                     }
                                 }
-                                Checkbox(checked = watched, onCheckedChange = toggleEpisode)
+                                Checkbox(checked = watched, onCheckedChange = toggleEpisode,
+            colors = CheckboxDefaults.colors(
+                checkedColor = Accent,
+                checkmarkColor = Color.White,
+                uncheckedColor = Muted
+            )
+)
                                 Column(Modifier.weight(1f)) {
                                     Text("E$number · $episodeName", fontSize = 12.sp,
                                         modifier = Modifier.clickable { toggleEpisode(!watched) })
@@ -4723,11 +4904,17 @@ if (selected == "Inicio") {
                 }
                 Text("Fecha de visionado", fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(diaryDate, { diaryDate = it.take(10) }, Modifier.fillMaxWidth(),
-                    label = { Text("AAAA-MM-DD") }, singleLine = true)
+                    label = { Text("AAAA-MM-DD") }, singleLine = true,
+            shape = RoundedCornerShape(14.dp),
+            colors = ReelogOutlinedFieldColors
+)
                 TextButton(onClick = { onDiaryDate(media.key, diaryDate) }, modifier = Modifier.align(Alignment.End)) { Text("Actualizar fecha existente") }
                 Text("Tu reseña", fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(diaryNote, { diaryNote = it.take(2000) }, Modifier.fillMaxWidth(),
-                    label = { Text("Añade una nota a tu diario") }, minLines = 2, maxLines = 5)
+                    label = { Text("Añade una nota a tu diario") }, minLines = 2, maxLines = 5,
+            shape = RoundedCornerShape(14.dp),
+            colors = ReelogOutlinedFieldColors
+)
                 TextButton(onClick = { onDiaryNote(media.key, diaryNote) }, modifier = Modifier.align(Alignment.End)) { Text("Guardar nota") }
                 Button(onClick = { onAddDiaryEntry(media.key, diaryDate, diaryNote) },
                     modifier = Modifier.fillMaxWidth()) { Text("Añadir un nuevo visionado al diario") }
