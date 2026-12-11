@@ -25,6 +25,22 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Preparar clave de firma para pruebas (sin publicar)
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.REELOG_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.REELOG_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.REELOG_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.REELOG_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No están configurados todos los secretos de firma; se omite el APK de actualización firmado."
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/reelog.keystore"
+          echo "REELOG_KEYSTORE=$RUNNER_TEMP/reelog.keystore" >> "$GITHUB_ENV"
+          echo "available=true" >> "$GITHUB_OUTPUT"
       - name: Verificar que Android no conserva fuentes Java
         run: |
           if find android/app/src -type f -name '*.java' -print -quit | grep -q .; then
@@ -33,7 +49,22 @@ jobs:
             exit 1
           fi
       - name: Compilar variantes debug y distribución, y ejecutar pruebas
+        env:
+          REELOG_KEYSTORE_PASSWORD: ${{ secrets.REELOG_KEYSTORE_PASSWORD }}
+          REELOG_KEY_ALIAS: ${{ secrets.REELOG_KEY_ALIAS }}
+          REELOG_KEY_PASSWORD: ${{ secrets.REELOG_KEY_PASSWORD }}
         run: cd android && ./gradlew assembleGithubDebug assemblePlayDebug assembleGithubRelease bundlePlayRelease testGithubDebugUnitTest testPlayDebugUnitTest --no-daemon --stacktrace
+
+      - name: Guardar APK y AAB firmados para pruebas de instalación
+        if: steps.signing.outputs.available == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: reelog-native-signed-release
+          path: |
+            android/app/build/outputs/apk/github/release/app-github-release.apk
+            android/app/build/outputs/bundle/playRelease/app-play-release.aab
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Guardar APKs de depuración para pruebas manuales
         uses: actions/upload-artifact@v4
