@@ -81,6 +81,19 @@ La aplicación Android se está reescribiendo en Kotlin + Jetpack Compose. La ve
 - [ ] Validar carreras reales con dos dispositivos y cambios simultáneos en Supabase.
 - [ ] Paridad funcional completa, pruebas en dispositivo y publicación.
 
+## Identidad visual nativa
+
+La interfaz Compose adopta los tokens de diseño de la web Reelog, en lugar de la paleta por defecto de Material:
+
+- [x] Fondo negro `#000000`, superficies `#141414` / `#1F1F1F`, bordes `#2A2A2A`, texto secundario `#A1A1A6` y coral `#FF453A`; azul `#0A84FF` queda como color secundario.
+- [x] Inicio con destacado panorámico, degradado, carruseles horizontales y pósteres 2:3.
+- [x] Navegación inferior flotante translúcida con iconos vectoriales propios y reflejo/sombra de cristal.
+- [x] Cuadrículas de pósteres en Películas y Biblioteca; la selección de títulos para exportar solo aparece al entrar en modo Seleccionar.
+- [x] Fichas de películas/series con cabecera panorámica, degradado y contenido desplazable.
+- [x] Fichas de actores/directores con cabecera de perfil y filmografía en tarjetas oscuras.
+- [x] Tarjetas, controles y grupos de Ajustes con radios, bordes y contraste coherentes.
+- [ ] Revisión visual final en un dispositivo Android real (capturas comparadas con la web, tamaños compactos y tablet).
+
 ## Seguridad y datos
 La app usa la clave publishable de Supabase (no la clave `service_role`). El acceso a filas debe seguir protegido por RLS. La migración no ejecuta borrados ni cambios de esquema.
 
