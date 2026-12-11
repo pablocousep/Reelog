@@ -4758,7 +4758,6 @@ if (selected == "Inicio") {
                                                 )
                                             }
                                         }
-                                    },
                         Column(
                             Modifier.fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 6.dp)
@@ -4816,7 +4815,6 @@ if (selected == "Inicio") {
                                                     }
                                                 }
                                             }
-                                        },
                         }
                         Column(
                                         Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -5090,7 +5088,7 @@ if (selected == "Inicio") {
                                             }
                                             TextButton(onClick = { onRate(media, 0) }) { Text("Quitar") }
                                         }
-                                    } },
+                                    }
                         Spacer(Modifier.height(32.dp))
                     }
                 }
