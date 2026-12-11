@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -3533,9 +3534,16 @@ private fun NativeMainScreen(
         ) {
             Row(
                 Modifier.fillMaxWidth().widthIn(max = 452.dp)
+                    .shadow(20.dp, RoundedCornerShape(36.dp))
                     .clip(RoundedCornerShape(36.dp))
-                    .background(Color(0x6B1E1E22))
-                    .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(36.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color(0x7845454A),
+                            0.34f to Color(0x63252529),
+                            1f to Color(0x7A141416)
+                        )
+                    )
+                    .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(36.dp))
                     .padding(6.dp),
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
                 verticalAlignment = Alignment.CenterVertically
