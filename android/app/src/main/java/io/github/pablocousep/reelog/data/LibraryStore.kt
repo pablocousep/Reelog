@@ -18,9 +18,16 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
     private var revision: Long? = null
     private val syncMutex = Mutex()
     private val localLock = this
-    private fun scoped(key: String): String {
-        val uid = supabase.session()?.userId ?: return "signed_out:$key"
-        return "$uid:$key"
+    private val syncGeneration = mutableMapOf<String, Long>()
+    private fun scoped(userId: String, key: String): String = "$userId:$key"
+
+    private fun scoped(key: String): String =
+        scoped(supabase.session()?.userId ?: "signed_out", key)
+
+    private fun localFor(userId: String): JSONObject = synchronized(localLock) {
+        runCatching {
+            JSONObject(prefs.getString(scoped(userId, "library"), "{}") ?: "{}")
+        }.getOrElse { JSONObject() }
     }
 
     /**
@@ -79,6 +86,14 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
             .putBoolean(scoped("dirty"), true).apply()
     }
 
+    /** Cache TMDB runtime/genre metadata for already tracked titles used by statistics. */
+    @Synchronized
+    fun rememberMetadata(mediaKey: String, details: JSONObject) {
+        val data = local()
+        val enriched = LibraryMetadataEnricher.enrich(data, mediaKey, details) ?: return
+        if (enriched.toString() != data.toString()) saveLocal(enriched)
+    }
+
     /** Device-local playback timer, scoped per authenticated user and not synced to cloud. */
     fun activeCheckIn(): JSONObject? = synchronized(localLock) {
         val raw = prefs.getString(scoped("active_checkin"), null) ?: return@synchronized null
@@ -95,6 +110,7 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
     /** Removes this authenticated user's cached library only after the remote account deletion succeeds. */
     fun clearCurrentAccountLocalData() = synchronized(localLock) {
         val uid = supabase.session()?.userId ?: error("No hay una cuenta activa.")
+        syncGeneration[uid] = (syncGeneration[uid] ?: 0L) + 1L
         val editor = prefs.edit()
         listOf("library", "dirty", "synced_library", "active_checkin").forEach { key ->
             editor.remove("$uid:$key")
@@ -113,20 +129,24 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
     suspend fun sync(): JSONObject = withContext(Dispatchers.IO) {
         syncMutex.withLock {
             val accountId = supabase.session()?.userId ?: error("Inicia sesión para continuar.")
+            val generationAtStart = synchronized(localLock) { syncGeneration[accountId] ?: 0L }
             adoptGuestLibrary(accountId)
             var lastConflict: Exception? = null
             for (attempt in 0 until LibrarySyncRetryPolicy.MAX_ATTEMPTS) {
+                check(synchronized(localLock) { (syncGeneration[accountId] ?: 0L) == generationAtStart }) {
+                    "La cuenta se ha eliminado durante la sincronización."
+                }
                 // Reload the cloud snapshot after every revision conflict. The original
                 // local snapshot and synced base remain intact, so the next three-way
                 // merge can incorporate edits made by the other device.
-                val remote = supabase.loadLibrary()
+                val remote = supabase.loadLibrary(accountId)
                 val cloudData = remote.optJSONObject("data") ?: JSONObject()
                 revision = if (remote.isNull("rev")) null else remote.optLong("rev")
-                val localBeforeSync = local()
+                val localBeforeSync = localFor(accountId)
                 val base = try {
-                    JSONObject(prefs.getString(scoped("synced_library"), "{}") ?: "{}")
+                    JSONObject(prefs.getString(scoped(accountId, "synced_library"), "{}") ?: "{}")
                 } catch (_: Exception) { JSONObject() }
-                val dirty = prefs.getBoolean(scoped("dirty"), false)
+                val dirty = prefs.getBoolean(scoped(accountId, "dirty"), false)
                 val merged = if (dirty && localBeforeSync.length() > 0) {
                     LibraryMergeEngine.merge(localBeforeSync, cloudData, base)
                 } else {
@@ -135,7 +155,7 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
                 val changed = merged.toString() != cloudData.toString()
                 if (changed) {
                     try {
-                        revision = supabase.saveLibrary(merged, revision)
+                        revision = supabase.saveLibrary(merged, revision, accountId)
                     } catch (e: Exception) {
                         if (!LibrarySyncRetryPolicy.shouldRetry(e, attempt)) throw e
                         lastConflict = e
@@ -144,20 +164,22 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
                     }
                 }
                 synchronized(localLock) {
+                    check((syncGeneration[accountId] ?: 0L) == generationAtStart) {
+                        "La cuenta se ha eliminado durante la sincronización."
+                    }
                     val currentLocal = try {
-                        JSONObject(prefs.getString(scoped("library"), "{}") ?: "{}")
+                        JSONObject(prefs.getString(scoped(accountId, "library"), "{}") ?: "{}")
                     } catch (_: Exception) { JSONObject() }
                     val changedDuringSync = currentLocal.toString() != localBeforeSync.toString()
-                    if (!changedDuringSync) {
-                        prefs.edit().putString(scoped("library"), merged.toString())
-                            .putBoolean(scoped("dirty"), false)
-                            .putString(scoped("synced_library"), merged.toString()).apply()
-                    } else {
-                        // Keep edits made while the network request was in flight. The merged
-                        // cloud snapshot becomes the next three-way merge base.
-                        prefs.edit().putBoolean(scoped("dirty"), true)
-                            .putString(scoped("synced_library"), merged.toString()).apply()
-                    }
+                    // Rebase edits made while the request was in flight on top of the
+                    // snapshot that was just saved. Otherwise the next sync would mistake
+                    // cloud-only keys in that snapshot for local deletions.
+                    val localAfterSync = if (changedDuringSync) {
+                        LibraryMergeEngine.merge(currentLocal, merged, localBeforeSync)
+                    } else merged
+                    prefs.edit().putString(scoped(accountId, "library"), localAfterSync.toString())
+                        .putBoolean(scoped(accountId, "dirty"), changedDuringSync)
+                        .putString(scoped(accountId, "synced_library"), merged.toString()).apply()
                 }
                 clearGuestLibraryCache()
                 return@withLock merged
@@ -400,19 +422,63 @@ class LibraryStore(context: Context, private val supabase: SupabaseClient) {
     }
 
     @Synchronized
-    fun setEpisodeWatched(mediaKey: String, season: Int, episode: Int, watched: Boolean) {
+    fun setEpisodeWatched(
+        mediaKey: String,
+        season: Int,
+        episode: Int,
+        watched: Boolean,
+        watchedDate: String? = null,
+        totalEpisodes: Int? = null
+    ) {
         require(mediaKey.matches(Regex("[mt]\\d+")) && season > 0 && episode > 0)
+        require(totalEpisodes == null || totalEpisodes in 1..10_000) {
+            "El total de episodios no es válido."
+        }
+        val normalizedDate = if (watched) {
+            val parsed = try {
+                java.time.LocalDate.parse(
+                    watchedDate?.trim().takeUnless { it.isNullOrBlank() }
+                        ?: java.time.LocalDate.now().toString()
+                )
+            } catch (_: Exception) {
+                error("Usa una fecha válida con formato AAAA-MM-DD.")
+            }
+            require(!parsed.isAfter(java.time.LocalDate.now())) {
+                "No puedes registrar episodios en una fecha futura."
+            }
+            parsed.toString()
+        } else null
         val data = local()
         val all = data.optJSONObject("eps") ?: JSONObject()
         val progress = all.optJSONObject(mediaKey) ?: JSONObject()
         val episodeKey = "${season}x${episode}"
-        if (watched) progress.put(episodeKey, java.time.LocalDate.now().toString())
+        if (watched) progress.put(episodeKey, normalizedDate)
         else progress.remove(episodeKey)
         if (progress.length() == 0) all.remove(mediaKey) else all.put(mediaKey, progress)
         data.put("eps", all)
         val activity = data.optJSONArray("activity") ?: JSONArray()
         activity.put(0, JSONObject().put("k", mediaKey).put("verb", "ep")
             .put("x", "T$season · E$episode").put("t", System.currentTimeMillis()))
+
+        // Match the web client: completing every announced episode also completes the series.
+        if (watched && totalEpisodes != null && progress.length() >= totalEpisodes) {
+            val watchedKeys = data.optJSONArray("watched").asStringSet()
+            val newlyCompleted = watchedKeys.add(mediaKey)
+            data.put("watched", JSONArray(watchedKeys))
+            val pendingKeys = data.optJSONArray("watchlist").asStringSet()
+            pendingKeys.remove(mediaKey)
+            data.put("watchlist", JSONArray(pendingKeys))
+            val dates = data.optJSONObject("watchedAt") ?: JSONObject()
+            val lastEpisodeDate = progress.keys().asSequence()
+                .mapNotNull { progress.optString(it).takeIf(String::isNotBlank) }
+                .maxOrNull() ?: normalizedDate.orEmpty()
+            dates.put(mediaKey, lastEpisodeDate)
+            data.put("watchedAt", dates)
+            if (newlyCompleted) {
+                activity.put(0, JSONObject().put("k", mediaKey).put("verb", "watched")
+                    .put("x", "").put("t", System.currentTimeMillis()))
+            }
+        }
         while (activity.length() > 50) activity.remove(activity.length() - 1)
         data.put("activity", activity)
         saveLocal(data)

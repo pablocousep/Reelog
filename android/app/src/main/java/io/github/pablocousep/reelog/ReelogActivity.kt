@@ -12,11 +12,20 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
@@ -26,7 +35,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -39,6 +50,7 @@ import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import io.github.pablocousep.reelog.data.LibraryStore
 import io.github.pablocousep.reelog.data.LibraryAnalytics
+import io.github.pablocousep.reelog.data.YearSummary
 import io.github.pablocousep.reelog.data.LibraryBackupExporter
 import io.github.pablocousep.reelog.data.LibraryFilterEngine
 import io.github.pablocousep.reelog.data.LibraryCsvExporter
@@ -89,7 +101,7 @@ private fun NativeDiaryEntryDialog(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     (1..5).forEach { score ->
                         TextButton(onClick = { onRatingChange(if (rating == score) 0 else score) }) {
-                            Text(if (score <= rating) "★" else "☆", color = Color(0xFFFFD166), fontSize = 21.sp)
+                            Text(if (score <= rating) "★" else "☆", color = Color(0xFFF5C518), fontSize = 21.sp)
                         }
                     }
                 }
@@ -112,12 +124,24 @@ private fun NativeDiaryEntryDialog(
     )
 }
 
-private data class NativeCalendarEvent(
+internal data class NativeCalendarEvent(
     val date: String,
     val media: MediaTitle,
     val label: String,
     val detail: String = ""
 )
+
+private fun tmdbSeriesEpisodeTotal(details: org.json.JSONObject?): Int {
+    val seasons = details?.optJSONArray("seasons") ?: return 0
+    var total = 0
+    for (index in 0 until seasons.length()) {
+        val season = seasons.optJSONObject(index) ?: continue
+        if (season.optInt("season_number") > 0) {
+            total += season.optInt("episode_count").coerceAtLeast(0)
+        }
+    }
+    return total
+}
 
 private fun readAvatarDataUrl(context: android.content.Context, uri: android.net.Uri): String {
     val sourceSize = context.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } ?: -1L
@@ -172,10 +196,14 @@ private fun readImportBytes(context: android.content.Context, uri: android.net.U
     return output.toByteArray()
 }
 
-private val Bg = Color(0xFF08090B)
-private val Panel = Color(0xFF15171B)
-private val Muted = Color(0xFF9298A3)
-private val Accent = Color(0xFF3B82F6)
+private val Bg = Color(0xFF000000)
+private val Panel = Color(0xFF141414)
+private val PanelElevated = Color(0xFF1F1F1F)
+private val Line = Color(0xFF2A2A2A)
+private val Muted = Color(0xFFA1A1A6)
+private val Faint = Color(0xFF6E6E73)
+private val Accent = Color(0xFFFF453A)
+private val AccentBlue = Color(0xFF0A84FF)
 private const val GOOGLE_WEB_CLIENT_ID = "1769914864-mnt8ci2kav4kn3caqm81jo0t7tso7jr5.apps.googleusercontent.com"
 
 class ReelogActivity : ComponentActivity() {
@@ -205,12 +233,24 @@ class ReelogActivity : ComponentActivity() {
             }
         })
         if (intent.action == Updater.ACTION_STATUS) updater.onStatus(intent) else updater.check(false)
-        window.statusBarColor = android.graphics.Color.rgb(8, 9, 11)
-        window.navigationBarColor = android.graphics.Color.rgb(8, 9, 11)
+        window.statusBarColor = android.graphics.Color.BLACK
+        window.navigationBarColor = android.graphics.Color.BLACK
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(
-                background = Bg, surface = Panel, primary = Accent,
-                onBackground = Color.White, onSurface = Color.White
+                background = Bg,
+                surface = Panel,
+                surfaceVariant = PanelElevated,
+                primary = Color.White,
+                secondary = AccentBlue,
+                secondaryContainer = Color.White,
+                onSecondaryContainer = Color.Black,
+                primaryContainer = Accent,
+                onPrimaryContainer = Color.White,
+                onPrimary = Color.Black,
+                onBackground = Color.White,
+                onSurface = Color.White,
+                outline = Line,
+                error = Color(0xFFFF6961)
             )) {
                 ReelogRoot(supabase, library, catalog, social, updateState, { updater.check(true) }, { updater.install() },
                     deepLinkOpen, deepLinkSearch, { googleSignIn() }, passwordRecovery, recoveryMessage,
@@ -272,6 +312,7 @@ private fun ReelogRoot(
     val context = LocalContext.current
     var session by remember { mutableStateOf(supabase.session()) }
     var data by remember { mutableStateOf(library.local()) }
+    var loadedLibraryUserId by remember { mutableStateOf(session?.userId) }
     var activeCheckIn by remember(session?.userId) { mutableStateOf(library.activeCheckIn()) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -281,7 +322,17 @@ private fun ReelogRoot(
     }
 
     LaunchedEffect(session?.userId) {
-        if (session != null) {
+        val userId = session?.userId
+        if (userId == null) {
+            data = org.json.JSONObject()
+            activeCheckIn = null
+            loadedLibraryUserId = null
+        } else {
+            // Switch the visible cache before starting network sync. A new account must
+            // never briefly render or publish the previous account's library.
+            data = library.local()
+            activeCheckIn = library.activeCheckIn()
+            loadedLibraryUserId = userId
             busy = true
             try { data = library.sync(); message = null }
             catch (e: Exception) {
@@ -352,7 +403,7 @@ private fun ReelogRoot(
             } }
         )
     } else {
-        NativeMainScreen(session!!, data, busy, activeCheckIn, message, catalog, social, updateState, onCheckUpdate, onInstallUpdate, initialOpen, initialSearch,
+        NativeMainScreen(session!!, loadedLibraryUserId, data, busy, activeCheckIn, message, catalog, social, updateState, onCheckUpdate, onInstallUpdate, initialOpen, initialSearch,
             onRefresh = { scope.launch {
                 busy = true
                 try { data = library.sync(); message = "Biblioteca sincronizada." }
@@ -491,8 +542,8 @@ private fun ReelogRoot(
                         catch (_: Exception) { message = "Visionado eliminado localmente." } }
                 } catch (e: Exception) { message = e.message ?: "No se pudo eliminar el visionado." }
             },
-            onEpisode = { key, season, episode, watched ->
-                library.setEpisodeWatched(key, season, episode, watched)
+            onEpisode = { key, season, episode, watched, watchedDate, totalEpisodes ->
+                library.setEpisodeWatched(key, season, episode, watched, watchedDate, totalEpisodes)
                 data = library.local()
                 scope.launch { try { data = library.sync() } catch (_: Exception) { message = "Progreso guardado localmente." } }
             },
@@ -631,7 +682,21 @@ private fun ReelogRoot(
                     finally { busy = false }
                 }
             },
-            onExportBackup = { library.exportBackup() }
+            onExportBackup = { library.exportBackup() },
+            onRememberMetadata = { key, details ->
+                val before = library.local().toString()
+                library.rememberMetadata(key, details)
+                val updated = library.local()
+                data = updated
+                if (updated.toString() != before) {
+                    // Runtime/genre enrichment is part of the shared library snapshot,
+                    // not a device-only statistics cache.
+                    scope.launch {
+                        try { data = library.sync() }
+                        catch (_: Exception) { data = library.local() }
+                    }
+                }
+            }
         )
     }
 }
@@ -645,46 +710,134 @@ private fun NativeLoginScreen(
     var password by remember { mutableStateOf("") }
     var createAccount by remember { mutableStateOf(false) }
     Surface(Modifier.fillMaxSize(), color = Bg) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 26.dp).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.Center) {
-            Spacer(Modifier.height(90.dp))
-            Text("ree", fontSize = 42.sp, fontWeight = FontWeight.Black)
-            Text("Tu universo de películas y series", color = Muted, fontSize = 14.sp)
-            Spacer(Modifier.height(48.dp))
-            Text(if (createAccount) "Crea tu cuenta" else "Bienvenido de nuevo",
-                fontSize = 27.sp, fontWeight = FontWeight.Bold)
-            Text("Entra para tener tu biblioteca sincronizada.", color = Muted)
-            Spacer(Modifier.height(24.dp))
-            OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth(),
-                label = { Text("Correo electrónico") }, singleLine = true)
-            Spacer(Modifier.height(12.dp))
-            OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(),
-                label = { Text("Contraseña") }, singleLine = true,
-                visualTransformation = PasswordVisualTransformation())
-            Spacer(Modifier.height(18.dp))
-            Button(onClick = { if (createAccount) onSignUp(email, password) else onLogin(email, password) },
-                enabled = !busy && email.contains("@") && password.length >= 6,
-                modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) {
-                Text(if (busy) "Conectando…" else if (createAccount) "Crear cuenta" else "Iniciar sesión")
-            }
-            if (!createAccount) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(
+                Modifier.fillMaxWidth().widthIn(max = 420.dp)
+                    .padding(horizontal = 26.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Spacer(Modifier.height(42.dp))
+                Text(
+                    "reelog",
+                    fontSize = 42.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = (-1.5).sp,
+                    color = Color.White
+                )
+                Box(
+                    Modifier.padding(top = 10.dp).width(34.dp).height(4.dp)
+                        .background(Accent, RoundedCornerShape(4.dp))
+                )
+                Spacer(Modifier.height(8.dp))
+                Text("Tu universo de películas y series", color = Muted, fontSize = 14.sp)
+                Spacer(Modifier.height(52.dp))
+                Text(
+                    if (createAccount) "Crea tu cuenta" else "Bienvenido de nuevo",
+                    fontSize = 27.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.5).sp
+                )
+                Spacer(Modifier.height(7.dp))
+                Text(
+                    "Entra para tener tu biblioteca sincronizada.",
+                    color = Muted,
+                    fontSize = 14.sp
+                )
+                Spacer(Modifier.height(24.dp))
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = { email = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Correo electrónico") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        cursorColor = Accent,
+                        focusedContainerColor = Color(0xFF161616),
+                        unfocusedContainerColor = Color(0xFF161616),
+                        focusedBorderColor = Color.White.copy(alpha = 0.24f),
+                        unfocusedBorderColor = Line,
+                        focusedLabelColor = Muted,
+                        unfocusedLabelColor = Muted
+                    )
+                )
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Contraseña") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        cursorColor = Accent,
+                        focusedContainerColor = Color(0xFF161616),
+                        unfocusedContainerColor = Color(0xFF161616),
+                        focusedBorderColor = Color.White.copy(alpha = 0.24f),
+                        unfocusedBorderColor = Line,
+                        focusedLabelColor = Muted,
+                        unfocusedLabelColor = Muted
+                    )
+                )
+                Spacer(Modifier.height(18.dp))
+                Button(
+                    onClick = {
+                        if (createAccount) onSignUp(email, password) else onLogin(email, password)
+                    },
+                    enabled = !busy && email.contains("@") && password.length >= 6,
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.White,
+                        contentColor = Color.Black,
+                        disabledContainerColor = Color.White.copy(alpha = 0.35f),
+                        disabledContentColor = Color.Black.copy(alpha = 0.55f)
+                    )
+                ) {
+                    Text(
+                        if (busy) "Conectando…"
+                        else if (createAccount) "Crear cuenta"
+                        else "Iniciar sesión",
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                if (!createAccount) {
+                    TextButton(
+                        onClick = { onForgot(email.trim()) },
+                        enabled = !busy && email.contains("@"),
+                        modifier = Modifier.align(Alignment.End)
+                    ) { Text("¿Has olvidado la contraseña?") }
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onGoogle,
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                ) {
+                    Text("Continuar con Google")
+                }
                 TextButton(
-                    onClick = { onForgot(email.trim()) },
-                    enabled = !busy && email.contains("@"),
-                    modifier = Modifier.align(Alignment.End)
-                ) { Text("¿Has olvidado la contraseña?") }
+                    onClick = { createAccount = !createAccount },
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                ) {
+                    Text(
+                        if (createAccount) "Ya tengo una cuenta" else "Crear una cuenta",
+                        color = Muted
+                    )
+                }
+                if (message != null) {
+                    Text(message, color = Color(0xFFFF8B80), fontSize = 13.sp)
+                }
+                Spacer(Modifier.height(42.dp))
             }
-            Spacer(Modifier.height(10.dp))
-            OutlinedButton(onClick = onGoogle, enabled = !busy,
-                modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) {
-                Text("Continuar con Google")
-            }
-            TextButton(onClick = { createAccount = !createAccount },
-                modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text(if (createAccount) "Ya tengo una cuenta" else "Crear una cuenta")
-            }
-            if (message != null) Text(message, color = Color(0xFFFF8B80))
-            Spacer(Modifier.height(80.dp))
         }
     }
 }
@@ -695,72 +848,250 @@ private fun NativeStatisticsTab(
     onBack: () -> Unit,
     onExportImage: (LibraryAnalytics) -> Unit
 ) {
+    val analytics = remember(data.toString()) { LibraryAnalytics.from(data) }
+    val years = remember(data.toString()) { YearSummary.availableYears(data) }
+    var showYear by remember { mutableStateOf(false) }
+    var selectedYear by remember(years) {
+        mutableIntStateOf(years.firstOrNull() ?: java.time.LocalDate.now().year)
+    }
+    val yearSummary = remember(data.toString(), selectedYear) { YearSummary.from(data, selectedYear) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var yearExportNotice by remember { mutableStateOf<String?>(null) }
+    val monthLabels = listOf("Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic")
+
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        val analytics = remember(data.toString()) { LibraryAnalytics.from(data) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically) {
-            Text("Resumen de tu actividad", color = Muted)
-            TextButton(onClick = onBack) { Text("Volver") }
+            Text(if (showYear) "Tu año en Reelog" else "Resumen de tu actividad", color = Muted)
+            TextButton(onClick = { if (showYear) showYear = false else onBack() }) {
+                Text(if (showYear) "Volver a estadísticas" else "Volver")
+            }
         }
-        OutlinedButton(onClick = { onExportImage(analytics) }, modifier = Modifier.fillMaxWidth()) {
-            Text("Exportar estadísticas como PNG")
-        }
-        val metricRows = listOf(
-            listOf("Películas vistas" to analytics.moviesWatched, "Series vistas" to analytics.seriesWatched),
-            listOf("Pendientes" to analytics.watchlist, "Favoritos" to analytics.favorites),
-            listOf("Episodios vistos" to analytics.episodesWatched, "Días activos" to analytics.activeDays)
-        )
-        metricRows.forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                row.forEach { (label, value) ->
-                    Column(Modifier.weight(1f).background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {
-                        Text(value.toString(), fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                        Text(label, color = Muted, fontSize = 12.sp)
+
+        if (showYear) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                years.forEach { year ->
+                    FilterChip(
+                        selected = selectedYear == year,
+                        onClick = { selectedYear = year; yearExportNotice = null },
+                        label = { Text(year.toString()) }
+                    )
+                }
+            }
+            Text("${selectedYear} delante de la pantalla", fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            OutlinedButton(
+                onClick = {
+                    scope.launch {
+                        var bitmap: android.graphics.Bitmap? = null
+                        try {
+                            bitmap = withContext(Dispatchers.IO) { YearSummaryExporter.render(yearSummary) }
+                            val uri = withContext(Dispatchers.IO) {
+                                TierListExporter.saveToGallery(context, bitmap!!, "reelog-${yearSummary.year}")
+                            }
+                            val share = Intent(Intent.ACTION_SEND).apply {
+                                type = "image/png"
+                                putExtra(Intent.EXTRA_STREAM, uri)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            context.startActivity(Intent.createChooser(share, "Compartir tu año en Reelog"))
+                            yearExportNotice = "Imagen guardada en Imágenes/Reelog."
+                        } catch (e: Exception) {
+                            yearExportNotice = e.message ?: "No se pudo crear la imagen del resumen anual."
+                        } finally {
+                            bitmap?.recycle()
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Crear imagen para compartir") }
+            yearExportNotice?.let { Text(it, color = Muted, fontSize = 12.sp) }
+
+            if (yearSummary.movieEntries == 0 && yearSummary.episodes == 0) {
+                Text(
+                    "Aún no hay visionados registrados en ${yearSummary.year}. Marca películas o episodios como vistos y aquí aparecerá tu resumen.",
+                    color = Muted, lineHeight = 21.sp
+                )
+            } else {
+                val metrics = listOf(
+                    "Películas vistas" to yearSummary.movieEntries,
+                    "Películas distintas" to yearSummary.uniqueMovies,
+                    "Episodios" to yearSummary.episodes,
+                    "Series" to yearSummary.seriesCount,
+                    "Re-visionados" to yearSummary.rewatches
+                )
+                metrics.chunked(2).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        row.forEach { (label, value) ->
+                            Column(
+                                Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(14.dp)
+                            ) {
+                                Text(value.toString(), fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                                Text(label, color = Muted, fontSize = 12.sp)
+                            }
+                        }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+
+                if (yearSummary.totalMinutes != null) {
+                    val hours = yearSummary.totalMinutes / 60
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(14.dp)) {
+                        Text("${hours} horas", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                        Text("Calculadas con las duraciones guardadas en tu biblioteca.", color = Muted, fontSize = 12.sp)
+                    }
+                } else {
+                    Text("No mostramos horas estimadas porque faltan duraciones guardadas para algunos títulos.", color = Muted, fontSize = 11.sp)
+                }
+
+                if (yearSummary.topSeries.isNotEmpty()) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Tu serie del año", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                        yearSummary.topSeries.forEachIndexed { index, item ->
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                AsyncImage(
+                                    model = item.poster, contentDescription = item.title,
+                                    modifier = Modifier.width(42.dp).height(62.dp),
+                                    contentScale = ContentScale.Crop
+                                )
+                                Column(Modifier.weight(1f)) {
+                                    Text(if (index == 0) item.title else "${index + 1}. ${item.title}",
+                                        fontWeight = if (index == 0) FontWeight.Bold else FontWeight.Medium)
+                                    Text("${item.episodes} episodios", color = Muted, fontSize = 12.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (yearSummary.bestMovies.isNotEmpty()) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Lo que más te gustó", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                        yearSummary.bestMovies.forEach { item ->
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                AsyncImage(
+                                    model = item.poster, contentDescription = item.title,
+                                    modifier = Modifier.width(42.dp).height(62.dp),
+                                    contentScale = ContentScale.Crop
+                                )
+                                Column(Modifier.weight(1f)) {
+                                    Text(item.title, fontWeight = FontWeight.Medium)
+                                    Text("★".repeat(item.rating), color = Color(0xFFF5C518), fontSize = 13.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (yearSummary.topGenres.isNotEmpty()) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(14.dp)) {
+                        Text("Tus géneros", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                        Text(yearSummary.topGenres.joinToString(" · "), color = Muted)
+                    }
+                }
+
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("Tu actividad por meses", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                    val maxMonthly = maxOf(1, yearSummary.monthly.maxOrNull() ?: 0)
+                    yearSummary.monthly.forEachIndexed { index, count ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(monthLabels[index], color = Muted, fontSize = 11.sp, modifier = Modifier.width(34.dp))
+                            Box(Modifier.weight(1f).height(9.dp).background(Bg, RoundedCornerShape(8.dp))) {
+                                Box(
+                                    Modifier.fillMaxWidth(count.toFloat() / maxMonthly).fillMaxHeight()
+                                        .background(Accent, RoundedCornerShape(8.dp))
+                                )
+                            }
+                            Text(count.toString(), fontSize = 11.sp, modifier = Modifier.width(24.dp))
+                        }
+                    }
+                }
+
+                yearSummary.firstMovie?.let { first ->
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(14.dp)) {
+                        Text("La primera película del año", color = Muted, fontSize = 12.sp)
+                        Text(first.title, fontWeight = FontWeight.SemiBold)
+                        yearSummary.lastMovie?.takeIf { it.key != first.key || it.date != first.date }?.let { last ->
+                            Spacer(Modifier.height(7.dp))
+                            Text("La última película del año", color = Muted, fontSize = 12.sp)
+                            Text(last.title, fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 }
             }
-        }
-        Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Valoraciones", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-            val averageLabel = analytics.averageRating?.let {
-                "Media: " + String.format(java.util.Locale.getDefault(), "%.1f", it) +
-                    " / 5 · " + analytics.ratedTitles + " títulos"
-            } ?: "Todavía no has valorado ningún título."
-            Text(averageLabel, color = Muted, fontSize = 13.sp)
-            for (score in 5 downTo 1) {
-                val count = analytics.ratingDistribution[score] ?: 0
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("$score ★", color = Color(0xFFFFD166), modifier = Modifier.width(42.dp))
-                    Box(Modifier.weight(1f).height(8.dp).background(Bg, RoundedCornerShape(8.dp))) {
-                        val fraction = if (analytics.ratedTitles == 0) 0f else count.toFloat() / analytics.ratedTitles
-                        Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(Accent, RoundedCornerShape(8.dp)))
+        } else {
+            OutlinedButton(onClick = { showYear = true }, modifier = Modifier.fillMaxWidth()) {
+                Text("Tu año en Reelog")
+            }
+            OutlinedButton(onClick = { onExportImage(analytics) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Exportar estadísticas como PNG")
+            }
+            val metricRows = listOf(
+                listOf("Películas vistas" to analytics.moviesWatched, "Series vistas" to analytics.seriesWatched),
+                listOf("Pendientes" to analytics.watchlist, "Favoritos" to analytics.favorites),
+                listOf("Episodios vistos" to analytics.episodesWatched, "Días activos" to analytics.activeDays)
+            )
+            metricRows.forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { (label, value) ->
+                        Column(Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(14.dp)) {
+                            Text(value.toString(), fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                            Text(label, color = Muted, fontSize = 12.sp)
+                        }
                     }
-                    Text(count.toString(), color = Muted, modifier = Modifier.width(28.dp))
                 }
             }
-        }
-        Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            Text("Actividad de los últimos 12 meses", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-            val maxMonthly = maxOf(1, analytics.monthly.maxOfOrNull { it.count } ?: 0)
-            analytics.monthly.forEach { month ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(month.label, color = Muted, fontSize = 11.sp, modifier = Modifier.width(62.dp))
-                    Box(Modifier.weight(1f).height(9.dp).background(Bg, RoundedCornerShape(8.dp))) {
-                        Box(Modifier.fillMaxWidth(month.count.toFloat() / maxMonthly).fillMaxHeight()
-                            .background(Accent, RoundedCornerShape(8.dp)))
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Valoraciones", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                val averageLabel = analytics.averageRating?.let {
+                    "Media: " + String.format(java.util.Locale.getDefault(), "%.1f", it) +
+                        " / 5 · " + analytics.ratedTitles + " títulos"
+                } ?: "Todavía no has valorado ningún título."
+                Text(averageLabel, color = Muted, fontSize = 13.sp)
+                for (score in 5 downTo 1) {
+                    val count = analytics.ratingDistribution[score] ?: 0
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("$score ★", color = Color(0xFFF5C518), modifier = Modifier.width(42.dp))
+                        Box(Modifier.weight(1f).height(8.dp).background(Bg, RoundedCornerShape(8.dp))) {
+                            val fraction = if (analytics.ratedTitles == 0) 0f else count.toFloat() / analytics.ratedTitles
+                            Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(Accent, RoundedCornerShape(8.dp)))
+                        }
+                        Text(count.toString(), color = Muted, modifier = Modifier.width(28.dp))
                     }
-                    Text(month.count.toString(), fontSize = 11.sp, modifier = Modifier.width(24.dp))
                 }
             }
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text("Actividad de los últimos 12 meses", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                val maxMonthly = maxOf(1, analytics.monthly.maxOfOrNull { it.count } ?: 0)
+                analytics.monthly.forEach { month ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(month.label, color = Muted, fontSize = 11.sp, modifier = Modifier.width(62.dp))
+                        Box(Modifier.weight(1f).height(9.dp).background(Bg, RoundedCornerShape(8.dp))) {
+                            Box(Modifier.fillMaxWidth(month.count.toFloat() / maxMonthly).fillMaxHeight()
+                                .background(Accent, RoundedCornerShape(8.dp)))
+                        }
+                        Text(month.count.toString(), fontSize = 11.sp, modifier = Modifier.width(24.dp))
+                    }
+                }
+            }
+            Text(analytics.totalWatched.toString() + " títulos marcados como vistos · " +
+                analytics.diaryEntries + " registros en el diario.", color = Muted, fontSize = 12.sp)
+            Text("Las horas de reproducción y los géneros no se estiman: solo aparecerán cuando esos metadatos estén guardados en la biblioteca.",
+                color = Muted, fontSize = 11.sp)
         }
-        Text(analytics.totalWatched.toString() + " títulos marcados como vistos · " +
-            analytics.diaryEntries + " registros en el diario.", color = Muted, fontSize = 12.sp)
-        Text("Las horas de reproducción y los géneros no se estiman: solo aparecerán cuando esos metadatos estén guardados en la biblioteca.",
-            color = Muted, fontSize = 11.sp)
     }
 }
 
@@ -846,7 +1177,7 @@ private fun NativeCalendarTab(
         val days = activeDays.size
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf("Visionados" to entries.size, "Días activos" to days, "Total vistas" to watched.length()).forEach { (label, value) ->
-                Column(Modifier.weight(1f).background(Panel, RoundedCornerShape(12.dp)).padding(12.dp)) {
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(12.dp)) {
                     Text(value.toString(), fontWeight = FontWeight.Bold, fontSize = 22.sp)
                     Text(label, color = Muted, fontSize = 11.sp)
                 }
@@ -855,7 +1186,7 @@ private fun NativeCalendarTab(
         if (entries.isEmpty()) Text(if (selectedCalendarDay == null) "No hay visionados registrados este mes." else "No hay visionados en este día.", color = Muted)
         entries.forEach { entry ->
             val item = data.optJSONObject("items")?.optJSONObject(entry.optString("k"))
-            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp))
                 .clickable { onOpenKey(entry.optString("k")) }
                 .padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 AsyncImage(item?.optString("poster")?.takeIf { it.isNotBlank() }, null, Modifier.width(48.dp).height(70.dp), contentScale = ContentScale.Crop)
@@ -865,7 +1196,7 @@ private fun NativeCalendarTab(
                     Text(entry.optString("d"), color = Muted, fontSize = 12.sp)
                     if (entry.optString("note").isNotBlank()) Text(entry.optString("note"), color = Muted, fontSize = 12.sp, maxLines = 2)
                 }
-                if (entry.optInt("r") > 0) Text("★ ${entry.optInt("r")}", color = Color(0xFFFFD166))
+                if (entry.optInt("r") > 0) Text("★ ${entry.optInt("r")}", color = Color(0xFFF5C518))
             }
         }
         } else {
@@ -877,7 +1208,7 @@ private fun NativeCalendarTab(
             if (!calendarEventsBusy && events.isEmpty() && calendarEventsError == null)
                 Text(emptyText, color = Muted)
             events.forEach { event ->
-                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp))
                     .clickable { onOpenMedia(event.media) }
                     .padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     AsyncImage(event.media.posterUrl, event.media.title,
@@ -922,6 +1253,7 @@ private fun NativeLibraryTab(
 ) {
     val context = LocalContext.current
     var selectedForExport by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var selectionMode by remember { mutableStateOf(false) }
     var pendingExportKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
     var exportNotice by remember { mutableStateOf<String?>(null) }
     val selectedBackupLauncher = rememberLauncherForActivityResult(
@@ -945,14 +1277,31 @@ private fun NativeLibraryTab(
         for (i in 0 until customLists.length()) {
             val list = customLists.optJSONObject(i) ?: continue
             val count = list.optJSONArray("items")?.length() ?: 0
-            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp),
-                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).clickable { onSelectList(list.optString("id")) }) {
-                    Text(list.optString("name"))
-                    Text((if (list.optString("kind") == "tier") "Tier list" else "Lista") + " · $count títulos · Abrir",
-                        color = Muted, fontSize = 12.sp)
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
+                    .background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp))
+                    .padding(horizontal = 16.dp, vertical = 13.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    Modifier.weight(1f).clickable { onSelectList(list.optString("id")) },
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(list.optString("name"), fontWeight = FontWeight.SemiBold)
+                    Text(
+                        (if (list.optString("kind") == "tier") "Tier list" else "Lista") +
+                            " · $count títulos · Abrir",
+                        color = Muted,
+                        fontSize = 12.sp
+                    )
                 }
-                TextButton(onClick = { onDeleteList(list.optString("id")); if (selectedListId == list.optString("id")) onSelectList(null) }) { Text("Eliminar") }
+                TextButton(
+                    onClick = {
+                        onDeleteList(list.optString("id"))
+                        if (selectedListId == list.optString("id")) onSelectList(null)
+                    }
+                ) { Text("Eliminar", color = Accent) }
             }
         }
         selectedListId?.let { listId ->
@@ -974,7 +1323,7 @@ private fun NativeLibraryTab(
                     val item = data.optJSONObject("items")?.optJSONObject(key) ?: continue
                     val isTierList = activeList.optString("kind") == "tier"
                     val assignedTier = activeList.optJSONObject("tiers")?.optString(key).orEmpty()
-                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp))
                         .padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null,
                             Modifier.width(44.dp).height(64.dp).clickable {
@@ -1029,10 +1378,33 @@ private fun NativeLibraryTab(
                 }
             }
         }
-        counts.forEach { (label, count) ->
-            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp)).padding(18.dp),
-                horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(label, fontSize = 16.sp); Text(count.toString(), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        counts.chunked(3).forEach { group ->
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                group.forEach { (label, count) ->
+                    Column(
+                        Modifier.weight(1f).clip(RoundedCornerShape(20.dp))
+                            .background(Panel).border(1.dp, Line, RoundedCornerShape(20.dp))
+                            .padding(horizontal = 8.dp, vertical = 13.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text(
+                            count.toString(),
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            label,
+                            fontSize = 10.sp,
+                            color = Muted,
+                            maxLines = 1
+                        )
+                    }
+                }
+                repeat(3 - group.size) { Spacer(Modifier.weight(1f)) }
             }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1081,26 +1453,49 @@ private fun NativeLibraryTab(
             minRating = libraryMinRating,
             sort = librarySort
         )
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Seleccionados: ${selectedForExport.size}", color = Muted, fontSize = 12.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (selectionMode) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("Seleccionados: ${selectedForExport.size}", color = Muted, fontSize = 12.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = {
+                        selectedForExport = if (
+                            sortedKeys.isNotEmpty() && sortedKeys.all { it in selectedForExport }
+                        ) selectedForExport - sortedKeys.toSet()
+                        else selectedForExport + sortedKeys
+                    }, enabled = sortedKeys.isNotEmpty()) {
+                        Text("Seleccionar visibles")
+                    }
+                    TextButton(onClick = {
+                        selectedForExport = emptySet()
+                        selectionMode = false
+                    }) { Text("Cancelar") }
+                }
+            }
+            OutlinedButton(
+                onClick = {
+                    pendingExportKeys = selectedForExport
+                    selectedBackupLauncher.launch("reelog-seleccion.json")
+                },
+                enabled = selectedForExport.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Exportar selección como copia JSON") }
+        } else {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("${sortedKeys.size} títulos", color = Muted, fontSize = 12.sp)
                 TextButton(onClick = {
-                    selectedForExport = if (sortedKeys.isNotEmpty() && sortedKeys.all { it in selectedForExport })
-                        selectedForExport - sortedKeys.toSet() else selectedForExport + sortedKeys
-                }, enabled = sortedKeys.isNotEmpty()) { Text("Seleccionar visibles") }
-                TextButton(onClick = { selectedForExport = emptySet() },
-                    enabled = selectedForExport.isNotEmpty()) { Text("Limpiar") }
+                    selectionMode = true
+                    selectedForExport = emptySet()
+                }) { Text("Seleccionar") }
             }
         }
-        OutlinedButton(
-            onClick = {
-                pendingExportKeys = selectedForExport
-                selectedBackupLauncher.launch("reelog-seleccion.json")
-            },
-            enabled = selectedForExport.isNotEmpty(),
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Exportar selección como copia JSON") }
         exportNotice?.let { Text(it, color = Muted, fontSize = 12.sp) }
         val watchedRows = data.optJSONArray("watched") ?: org.json.JSONArray()
         val watchedKeys = (0 until watchedRows.length()).map { watchedRows.optString(it) }.toSet()
@@ -1110,29 +1505,270 @@ private fun NativeLibraryTab(
             if (libraryQuery.isBlank()) "No hay títulos en esta sección todavía." else "No hay resultados para «$libraryQuery».",
             color = Muted
         )
-        sortedKeys.forEach { key ->
-            val item = data.optJSONObject("items")?.optJSONObject(key) ?: return@forEach
-            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp))
-                .clickable { onOpenKey(key) }
-                .padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(
-                    checked = key in selectedForExport,
-                    onCheckedChange = { checked ->
-                        selectedForExport = if (checked) selectedForExport + key else selectedForExport - key
-                    }
+        NativePosterKeyGrid(
+            keys = sortedKeys,
+            data = data,
+            onOpenKey = onOpenKey,
+            selectedKeys = selectedForExport,
+            onSelectionChange = if (selectionMode) {
+                { key, checked ->
+                    selectedForExport = if (checked) selectedForExport + key else selectedForExport - key
+                }
+            } else null
+        ) { key, _ ->
+            val status = when {
+                key in watchedKeys -> "Vista"
+                key in favoriteKeys -> "Favorito"
+                else -> "Pendiente"
+            }
+            val rating = data.optJSONObject("ratings")?.optInt(key) ?: 0
+            if (rating > 0) "$status · ★ $rating/5" else status
+        }
+    }
+}
+
+@Composable
+private fun NativeReelogIcon(
+    name: String,
+    tint: Color = Color.White,
+    modifier: Modifier = Modifier.size(24.dp)
+) {
+    Canvas(modifier) {
+        val sx = size.width / 24f
+        val sy = size.height / 24f
+        fun p(x: Float, y: Float) = Offset(x * sx, y * sy)
+        val stroke = 1.9f * ((sx + sy) / 2f)
+        when (name) {
+            "search" -> {
+                drawCircle(
+                    tint,
+                    radius = 6.4f * sx,
+                    center = p(10.3f, 10.3f),
+                    style = Stroke(stroke)
                 )
-                AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null,
-                    Modifier.width(54.dp).height(78.dp), contentScale = ContentScale.Crop)
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text(item.optString("title"), fontWeight = FontWeight.SemiBold)
-                    val status = when {
-                        key in watchedKeys -> "Vista"
-                        key in favoriteKeys -> "Favorito"
-                        else -> "Pendiente"
-                    }
-                    val rating = data.optJSONObject("ratings")?.optInt(key) ?: 0
-                    Text(if (rating > 0) "$status · ★ $rating/5" else status, color = Muted, fontSize = 12.sp)
+                drawLine(tint, p(15.1f, 15.1f), p(21f, 21f),
+                    strokeWidth = stroke, cap = StrokeCap.Round)
+            }
+            "filters" -> {
+                listOf(6f, 12f, 18f).forEachIndexed { index, y ->
+                    drawLine(tint, p(3f, y), p(21f, y),
+                        strokeWidth = stroke, cap = StrokeCap.Round)
+                    val x = listOf(9f, 15f, 7f)[index]
+                    drawCircle(Color(0xFF141414), 3f * sx, p(x, y))
+                    drawCircle(tint, 3f * sx, p(x, y), style = Stroke(stroke))
+                }
+            }
+            "settings" -> {
+                drawCircle(tint, 7.3f * sx, p(12f, 12f), style = Stroke(stroke))
+                drawCircle(tint, 2.7f * sx, p(12f, 12f), style = Stroke(stroke))
+                for (i in 0 until 8) {
+                    val angle = Math.toRadians(i * 45.0)
+                    val x1 = 8.6f * kotlin.math.cos(angle).toFloat()
+                    val y1 = 8.6f * kotlin.math.sin(angle).toFloat()
+                    val x2 = 10.4f * kotlin.math.cos(angle).toFloat()
+                    val y2 = 10.4f * kotlin.math.sin(angle).toFloat()
+                    drawLine(tint, p(12f + x1, 12f + y1), p(12f + x2, 12f + y2),
+                        strokeWidth = 2.1f * sx, cap = StrokeCap.Round)
+                }
+            }
+            "home" -> {
+                val roof = Path().apply {
+                    moveTo(2.3f * sx, 11.2f * sy)
+                    lineTo(12f * sx, 3.1f * sy)
+                    lineTo(21.7f * sx, 11.2f * sy)
+                    lineTo(19.2f * sx, 13.1f * sy)
+                    lineTo(12f * sx, 7.1f * sy)
+                    lineTo(4.8f * sx, 13.1f * sy)
+                    close()
+                }
+                drawPath(roof, tint)
+                drawRoundRect(
+                    tint,
+                    topLeft = p(5.2f, 11.2f),
+                    size = Size(13.6f * sx, 10.3f * sy),
+                    cornerRadius = CornerRadius(1.2f * sx, 1.2f * sy)
+                )
+                drawRoundRect(
+                    Color(0xFF141414),
+                    topLeft = p(10.1f, 15.7f),
+                    size = Size(3.8f * sx, 5.8f * sy),
+                    cornerRadius = CornerRadius(1.4f * sx, 1.4f * sy)
+                )
+            }
+            "series" -> {
+                drawRoundRect(
+                    tint,
+                    topLeft = p(2f, 3.8f),
+                    size = Size(20f * sx, 13.6f * sy),
+                    cornerRadius = CornerRadius(2.6f * sx, 2.6f * sy)
+                )
+                drawRoundRect(
+                    tint,
+                    topLeft = p(7f, 19.3f),
+                    size = Size(10f * sx, 2.1f * sy),
+                    cornerRadius = CornerRadius(1f * sx, 1f * sy)
+                )
+            }
+            "movies" -> {
+                drawRoundRect(
+                    tint,
+                    topLeft = p(3f, 11.4f),
+                    size = Size(18f * sx, 9.2f * sy),
+                    cornerRadius = CornerRadius(1.8f * sx, 1.8f * sy)
+                )
+                val slate = Path().apply {
+                    moveTo(2.5f * sx, 8.7f * sy)
+                    lineTo(19.3f * sx, 4.2f * sy)
+                    lineTo(20.2f * sx, 7.5f * sy)
+                    lineTo(3.4f * sx, 12f * sy)
+                    close()
+                }
+                drawPath(slate, tint)
+            }
+            "activity" -> {
+                drawCircle(tint, 8.8f * sx, p(12f, 12f), style = Stroke(stroke))
+                drawLine(tint, p(12f, 6.7f), p(12f, 12f),
+                    strokeWidth = stroke, cap = StrokeCap.Round)
+                drawLine(tint, p(12f, 12f), p(16.1f, 14.3f),
+                    strokeWidth = stroke, cap = StrokeCap.Round)
+            }
+            "library" -> {
+                drawRoundRect(
+                    tint, topLeft = p(3.2f, 8.6f),
+                    size = Size(17.6f * sx, 12.4f * sy),
+                    cornerRadius = CornerRadius(3f * sx, 3f * sy)
+                )
+                drawRoundRect(
+                    tint, topLeft = p(5.4f, 5f),
+                    size = Size(13.2f * sx, 2.1f * sy),
+                    cornerRadius = CornerRadius(1f * sx, 1f * sy)
+                )
+                drawRoundRect(
+                    tint, topLeft = p(7.6f, 1.8f),
+                    size = Size(8.8f * sx, 2.1f * sy),
+                    cornerRadius = CornerRadius(1f * sx, 1f * sy)
+                )
+            }
+            "profile" -> {
+                drawCircle(tint, 7.4f * sx, p(20f, 15.4f))
+                val body = Path().apply {
+                    moveTo(3.2f * sx, 40f * sy)
+                    cubicTo(3.2f * sx, 33.6f * sy, 10.7f * sx, 27f * sy, 20f * sx, 27f * sy)
+                    cubicTo(29.3f * sx, 27f * sy, 36.8f * sx, 33.6f * sy, 36.8f * sx, 40f * sy)
+                    close()
+                }
+                drawPath(body, tint)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativePosterRail(
+    title: String,
+    items: List<MediaTitle>,
+    onOpenMedia: (MediaTitle) -> Unit
+) {
+    if (items.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            title,
+            fontSize = 21.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.25).sp,
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(11.dp)
+        ) {
+            items.take(12).forEach { media ->
+                Column(
+                    Modifier.width(112.dp).clickable { onOpenMedia(media) },
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    AsyncImage(
+                        model = media.posterUrl,
+                        contentDescription = media.title,
+                        modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(PanelElevated),
+                        contentScale = ContentScale.Crop
+                    )
+                    Text(
+                        media.title,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        lineHeight = 15.sp
+                    )
+                    Text(
+                        media.releaseDate.take(4).ifBlank {
+                            if (media.type == "tv") "Serie" else "Película"
+                        },
+                        fontSize = 11.sp,
+                        color = Muted,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativeJsonPosterRail(
+    title: String,
+    keys: List<String>,
+    data: org.json.JSONObject,
+    onOpenKey: (String) -> Unit,
+    supportingText: (String, org.json.JSONObject) -> String
+) {
+    if (keys.isEmpty()) return
+    val items = data.optJSONObject("items")
+    val validKeys = keys.filter { items?.optJSONObject(it) != null }
+    if (validKeys.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            title,
+            fontSize = 21.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.25).sp,
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(11.dp)
+        ) {
+            validKeys.take(12).forEach { key ->
+                val item = items?.optJSONObject(key) ?: return@forEach
+                Column(
+                    Modifier.width(112.dp).clickable { onOpenKey(key) },
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    AsyncImage(
+                        model = item.optString("poster").takeIf { it.isNotBlank() },
+                        contentDescription = item.optString("title"),
+                        modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(PanelElevated),
+                        contentScale = ContentScale.Crop
+                    )
+                    Text(
+                        item.optString("title").ifBlank { "Título" },
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        lineHeight = 15.sp
+                    )
+                    Text(
+                        supportingText(key, item),
+                        fontSize = 11.sp,
+                        color = Muted,
+                        maxLines = 1
+                    )
                 }
             }
         }
@@ -1153,31 +1789,63 @@ private fun NativeHomeDashboard(
     onOpenMedia: (MediaTitle) -> Unit,
     onOpenKey: (String) -> Unit
 ) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Tu Inicio", fontWeight = FontWeight.Bold, fontSize = 20.sp)
-            TextButton(onClick = { onCustomizeHome() }) { Text("Personalizar") }
-        }
-        OutlinedButton(onClick = { onShowStats() }, modifier = Modifier.fillMaxWidth()) {
-            Text("Ver estadísticas completas")
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("Para ti", fontWeight = FontWeight.Bold, fontSize = 21.sp)
+            TextButton(onClick = onCustomizeHome) { Text("Personalizar") }
         }
         homeBlocks.filter { it.second }.forEach { block ->
             when (block.first) {
                 "hero" -> titles.firstOrNull()?.let { media ->
-                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp))
-                        .clickable { onOpenMedia(media) }.padding(14.dp)) {
-                        Text("DESTACADO DE LA SEMANA", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            AsyncImage(media.posterUrl, media.title, Modifier.width(82.dp).height(120.dp),
-                                contentScale = ContentScale.Crop)
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(media.title, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                                Text(if (media.type == "tv") "Serie" else "Película", color = Muted, fontSize = 12.sp)
-                                Text("★ " + String.format(java.util.Locale.US, "%.1f", media.rating),
-                                    color = Color(0xFFFFD166), fontSize = 12.sp)
-                            }
+                    Box(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                            .aspectRatio(16f / 10f)
+                            .clip(RoundedCornerShape(24.dp))
+                            .clickable { onOpenMedia(media) }
+                    ) {
+                        AsyncImage(
+                            model = media.backdropUrl ?: media.posterUrl,
+                            contentDescription = media.title,
+                            modifier = Modifier.matchParentSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                        Box(
+                            Modifier.matchParentSize().background(
+                                Brush.verticalGradient(
+                                    0f to Color.Transparent,
+                                    0.42f to Color.Black.copy(alpha = 0.22f),
+                                    1f to Color.Black.copy(alpha = 0.94f)
+                                )
+                            )
+                        )
+                        Column(
+                            Modifier.align(Alignment.BottomStart).padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                "DESTACADO DE LA SEMANA",
+                                color = Color.White.copy(alpha = 0.78f),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.1.sp
+                            )
+                            Text(
+                                media.title,
+                                fontSize = 24.sp,
+                                lineHeight = 27.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 2
+                            )
+                            Text(
+                                (if (media.type == "tv") "Serie" else "Película") +
+                                    "  ·  ★ " + String.format(java.util.Locale.US, "%.1f", media.rating),
+                                color = Color.White.copy(alpha = 0.86f),
+                                fontSize = 12.sp
+                            )
                         }
                     }
                 }
@@ -1185,111 +1853,146 @@ private fun NativeHomeDashboard(
                     val eps = data.optJSONObject("eps")
                     val keys = eps?.keys()?.asSequence()?.toList().orEmpty()
                         .filter { eps?.optJSONObject(it)?.length()?.let { count -> count > 0 } == true }
-                    if (keys.isNotEmpty()) {
-                        Text("Continuar viendo", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        keys.take(5).forEach { key ->
-                            val item = data.optJSONObject("items")?.optJSONObject(key) ?: return@forEach
-                            val count = eps?.optJSONObject(key)?.length() ?: 0
-                            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
-                                .clickable { onOpenKey(key) }
-                                .padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null,
-                                    Modifier.width(42.dp).height(62.dp), contentScale = ContentScale.Crop)
-                                Spacer(Modifier.width(10.dp))
-                                Column {
-                                    Text(item.optString("title"), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                    Text("$count episodios vistos", color = Muted, fontSize = 11.sp)
-                                }
-                            }
-                        }
-                    }
+                    NativeJsonPosterRail(
+                        title = "Continuar viendo",
+                        keys = keys,
+                        data = data,
+                        onOpenKey = onOpenKey
+                    ) { key, _ -> "${eps?.optJSONObject(key)?.length() ?: 0} episodios" }
                 }
                 "wl" -> {
                     val watchlist = data.optJSONArray("watchlist") ?: org.json.JSONArray()
-                    if (watchlist.length() > 0) {
-                        Text("Pendiente de ver", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        for (i in 0 until minOf(watchlist.length(), 5)) {
-                            val key = watchlist.optString(i)
-                            val item = data.optJSONObject("items")?.optJSONObject(key) ?: continue
-                            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
-                                .clickable { onOpenKey(key) }
-                                .padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null,
-                                    Modifier.width(42.dp).height(62.dp), contentScale = ContentScale.Crop)
-                                Spacer(Modifier.width(10.dp))
-                                Column {
-                                    Text(item.optString("title"), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                    Text(if (key.startsWith("t")) "Serie" else "Película", color = Muted, fontSize = 11.sp)
-                                }
-                            }
-                        }
-                    }
+                    val keys = (0 until watchlist.length()).map { watchlist.optString(it) }.asReversed()
+                    NativeJsonPosterRail(
+                        title = "Pendiente de ver",
+                        keys = keys,
+                        data = data,
+                        onOpenKey = onOpenKey
+                    ) { key, _ -> if (key.startsWith("t")) "Serie" else "Película" }
                 }
                 "rec" -> {
                     val recs = recommendations
                     if (recs != null && recs.length() > 0) {
-                        Text("Para ti", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        for (i in 0 until minOf(recs.length(), 5)) {
-                            val rec = recs.optJSONObject(i) ?: continue
-                            val item = rec.optJSONObject("item")
-                            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(12.dp)) {
-                                Text(item?.optString("title").orEmpty().ifBlank { "Título recomendado" }, fontWeight = FontWeight.SemiBold)
-                                if (rec.optString("note").isNotBlank()) Text(rec.optString("note"), color = Muted, fontSize = 12.sp)
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                "Recomendaciones para ti",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 21.sp,
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            )
+                            Row(
+                                Modifier.horizontalScroll(rememberScrollState())
+                                    .padding(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                for (i in 0 until minOf(recs.length(), 8)) {
+                                    val rec = recs.optJSONObject(i) ?: continue
+                                    val item = rec.optJSONObject("item")
+                                    Column(
+                                        Modifier.width(190.dp).background(
+                                            Panel,
+                                            RoundedCornerShape(14.dp)
+                                        ).padding(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            item?.optString("title").orEmpty()
+                                                .ifBlank { "Título recomendado" },
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 2
+                                        )
+                                        if (rec.optString("note").isNotBlank()) {
+                                            Text(
+                                                rec.optString("note"),
+                                                color = Muted,
+                                                fontSize = 12.sp,
+                                                maxLines = 3
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
                 }
-                "trend" -> {
-                    Text("Tendencias", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    titles.take(6).forEach { media ->
-                        Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
-                            .clickable { onOpenMedia(media) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            AsyncImage(media.posterUrl, media.title, Modifier.width(42.dp).height(62.dp), contentScale = ContentScale.Crop)
-                            Spacer(Modifier.width(10.dp))
-                            Text(media.title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                        }
-                    }
-                }
-                "movies", "series" -> {
-                    val blockMovies = block.first == "movies"
-                    val items = if (blockMovies) homeMovies else homeSeries
-                    if (items.isNotEmpty()) {
-                        Text(if (blockMovies) "Películas populares" else "Series que arrasan",
-                            fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        items.take(6).forEach { media ->
-                            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
-                                .clickable { onOpenMedia(media) }.padding(10.dp),
-                                verticalAlignment = Alignment.CenterVertically) {
-                                AsyncImage(media.posterUrl, media.title, Modifier.width(42.dp).height(62.dp), contentScale = ContentScale.Crop)
-                                Spacer(Modifier.width(10.dp))
-                                Text(media.title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                            }
-                        }
-                    }
-                }
+                "trend" -> NativePosterRail("Tendencias", titles, onOpenMedia)
+                "movies" -> NativePosterRail("Películas populares", homeMovies, onOpenMedia)
+                "series" -> NativePosterRail("Series que arrasan", homeSeries, onOpenMedia)
             }
         }
-        Text("Tu biblioteca", fontWeight = FontWeight.Bold, fontSize = 20.sp)
-        counts.forEach { (label, count) ->
-            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween) { Text(label); Text(count.toString()) }
-        }
-        Text("Diario reciente", fontWeight = FontWeight.Bold, fontSize = 20.sp)
-        val diary = data.optJSONArray("diary") ?: org.json.JSONArray()
-        val recentDiary = (0 until diary.length()).mapNotNull { diary.optJSONObject(it) }
-            .sortedByDescending { it.optString("d") }
-        if (recentDiary.isEmpty()) Text("Tus visionados aparecerán aquí.", color = Muted)
-        recentDiary.take(8).forEach { entry ->
-            val item = data.optJSONObject("items")?.optJSONObject(entry.optString("k"))
-            if (item == null) return@forEach
-            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null, Modifier.width(42.dp).height(62.dp), contentScale = ContentScale.Crop)
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(item.optString("title"), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                    Text(entry.optString("d"), color = Muted, fontSize = 11.sp)
+
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                "Tu biblioteca",
+                fontWeight = FontWeight.Bold,
+                fontSize = 21.sp,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+            counts.chunked(2).forEach { pair ->
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    pair.forEach { (label, count) ->
+                        Column(
+                            Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp))
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(count.toString(), fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                            Text(label, color = Muted, fontSize = 11.sp, maxLines = 1)
+                        }
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
-                if (entry.optInt("r") > 0) Text("★ ${entry.optInt("r")}/5", color = Color(0xFFFFD166), fontSize = 12.sp)
+            }
+            TextButton(
+                onClick = onShowStats,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            ) { Text("Ver estadísticas completas") }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                "Diario reciente",
+                fontWeight = FontWeight.Bold,
+                fontSize = 21.sp,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+            val diary = data.optJSONArray("diary") ?: org.json.JSONArray()
+            val recentDiary = (0 until diary.length()).mapNotNull { diary.optJSONObject(it) }
+                .sortedByDescending { it.optString("d") }
+            if (recentDiary.isEmpty()) {
+                Text(
+                    "Tus visionados aparecerán aquí.",
+                    color = Muted,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+            }
+            recentDiary.take(8).forEach { entry ->
+                val item = data.optJSONObject("items")?.optJSONObject(entry.optString("k"))
+                    ?: return@forEach
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                        .clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AsyncImage(
+                        item.optString("poster").takeIf { it.isNotBlank() },
+                        contentDescription = null,
+                        modifier = Modifier.width(42.dp).height(62.dp)
+                            .clip(RoundedCornerShape(7.dp)),
+                        contentScale = ContentScale.Crop
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(item.optString("title"), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text(entry.optString("d"), color = Muted, fontSize = 11.sp)
+                    }
+                    if (entry.optInt("r") > 0) {
+                        Text("★ ${entry.optInt("r")}/5", color = Color(0xFFF5C518), fontSize = 12.sp)
+                    }
+                }
             }
         }
     }
@@ -1311,71 +2014,211 @@ private fun NativeMoviesTab(
     var mode by remember { mutableStateOf("Mis películas") }
     val watchlist = data.optJSONArray("watchlist") ?: org.json.JSONArray()
     val watched = data.optJSONArray("watched") ?: org.json.JSONArray()
-    val items = data.optJSONObject("items") ?: org.json.JSONObject()
     val watchedAt = data.optJSONObject("watchedAt") ?: org.json.JSONObject()
     fun movieKeys(source: org.json.JSONArray): List<String> =
-        (0 until source.length()).map { source.optString(it) }.filter { it.startsWith("m") }.distinct()
-    val pending = movieKeys(watchlist)
+        (0 until source.length()).map { source.optString(it) }
+            .filter { it.startsWith("m") }.distinct()
+    val pending = movieKeys(watchlist).asReversed()
     val seen = movieKeys(watched).sortedByDescending { watchedAt.optString(it) }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(PanelElevated)
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
             listOf("Mis películas", "Calendario").forEach { tab ->
-                FilterChip(selected = mode == tab, onClick = { mode = tab }, label = { Text(tab) })
+                val selected = mode == tab
+                Box(
+                    Modifier.weight(1f).height(38.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(if (selected) Color.White else Color.Transparent)
+                        .clickable { mode = tab },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        tab,
+                        color = if (selected) Color.Black else Muted,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
         }
+
         if (mode == "Mis películas") {
-            Text("Pendientes · ${pending.size}", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            if (pending.isEmpty()) Text("No tienes películas pendientes.", color = Muted)
-            pending.forEach { key ->
-                val item = items.optJSONObject(key) ?: org.json.JSONObject()
-                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
-                    .clickable { onOpenKey(key) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null,
-                        Modifier.width(48.dp).height(70.dp), contentScale = ContentScale.Crop)
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(item.optString("title").ifBlank { key }, fontWeight = FontWeight.SemiBold)
-                        Text(item.optString("year").ifBlank { item.optString("date").take(4) },
-                            color = Muted, fontSize = 12.sp)
-                        Text("Pendiente de ver", color = Muted, fontSize = 12.sp)
-                    }
-                    Text("›", color = Muted, fontSize = 24.sp)
-                }
+            if (pending.isNotEmpty()) {
+                Text(
+                    "Pendiente de ver · ${pending.size}",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+                NativePosterKeyGrid(
+                    keys = pending,
+                    data = data,
+                    onOpenKey = onOpenKey
+                ) { key, item -> item.optString("year").ifBlank { "Pendiente" } }
+            } else {
+                Text(
+                    "No tienes películas pendientes.",
+                    color = Muted,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
             }
-            Text("Vistas recientemente · ${seen.size}", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            if (seen.isEmpty()) Text("Todavía no has marcado películas como vistas.", color = Muted)
-            seen.take(30).forEach { key ->
-                val item = items.optJSONObject(key) ?: org.json.JSONObject()
-                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
-                    .clickable { onOpenKey(key) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    AsyncImage(item.optString("poster").takeIf { it.isNotBlank() }, null,
-                        Modifier.width(48.dp).height(70.dp), contentScale = ContentScale.Crop)
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(item.optString("title").ifBlank { key }, fontWeight = FontWeight.SemiBold)
-                        Text(watchedAt.optString(key).ifBlank { "Vista" }, color = Muted, fontSize = 12.sp)
-                    }
-                    Text("›", color = Muted, fontSize = 24.sp)
-                }
+
+            if (seen.isNotEmpty()) {
+                Text(
+                    "Vistas recientemente · ${seen.size}",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+                NativePosterKeyGrid(
+                    keys = seen.take(60),
+                    data = data,
+                    onOpenKey = onOpenKey
+                ) { key, _ -> watchedAt.optString(key).ifBlank { "Vista" } }
+            } else {
+                Text(
+                    "Todavía no has marcado películas como vistas.",
+                    color = Muted,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
             }
         } else {
-            Text("Próximos estrenos de cine", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            if (upcomingBusy) CircularProgressIndicator()
-            if (upcomingError != null) Text(upcomingError, color = Muted)
-            if (!upcomingBusy && upcoming.isEmpty() && upcomingError == null)
-                Text("No hay estrenos próximos disponibles.", color = Muted)
-            upcoming.forEach { event ->
-                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
-                    .clickable { onOpenKey(event.media.key) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    AsyncImage(event.media.posterUrl, event.media.title, Modifier.width(48.dp).height(70.dp),
-                        contentScale = ContentScale.Crop)
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(event.media.title, fontWeight = FontWeight.SemiBold)
-                        Text(event.label, color = Muted, fontSize = 12.sp)
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    "Próximos estrenos de cine",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+                if (upcomingBusy) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = Accent)
                     }
-                    Text(event.date, color = Muted, fontSize = 12.sp)
                 }
+                upcomingError?.let {
+                    Text(it, color = Muted, modifier = Modifier.padding(horizontal = 16.dp))
+                }
+                if (!upcomingBusy && upcoming.isEmpty() && upcomingError == null) {
+                    Text(
+                        "No hay estrenos próximos disponibles.",
+                        color = Muted,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                }
+                upcoming.forEach { event ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                            .clickable { onOpenKey(event.media.key) },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        AsyncImage(
+                            event.media.posterUrl,
+                            event.media.title,
+                            Modifier.width(72.dp).height(104.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(PanelElevated),
+                            contentScale = ContentScale.Crop
+                        )
+                        Spacer(Modifier.width(13.dp))
+                        Column(
+                            Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text(event.media.title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                            Text(event.label, color = Muted, fontSize = 12.sp)
+                            Text(event.date, color = Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        Text("›", color = Muted, fontSize = 25.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativePosterKeyGrid(
+    keys: List<String>,
+    data: org.json.JSONObject,
+    onOpenKey: (String) -> Unit,
+    supportingText: (String, org.json.JSONObject) -> String,
+    selectedKeys: Set<String> = emptySet(),
+    onSelectionChange: ((String, Boolean) -> Unit)? = null
+) {
+    val items = data.optJSONObject("items")
+    val validKeys = keys.filter { items?.optJSONObject(it) != null }
+    if (validKeys.isEmpty()) return
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        validKeys.chunked(3).forEach { rowKeys ->
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(11.dp)
+            ) {
+                rowKeys.forEach { key ->
+                    val item = items?.optJSONObject(key) ?: return@forEach
+                    Column(
+                        Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Box(
+                            Modifier.fillMaxWidth().aspectRatio(2f / 3f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(PanelElevated)
+                                .clickable { onOpenKey(key) }
+                        ) {
+                            AsyncImage(
+                                model = item.optString("poster").takeIf { it.isNotBlank() },
+                                contentDescription = item.optString("title"),
+                                modifier = Modifier.matchParentSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
+                        Text(
+                            item.optString("title").ifBlank { "Título" },
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            lineHeight = 15.sp,
+                            maxLines = 2,
+                            modifier = Modifier.clickable { onOpenKey(key) }
+                        )
+                        val detail = supportingText(key, item)
+                        if (detail.isNotBlank() || onSelectionChange != null) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                if (onSelectionChange != null) {
+                                    Checkbox(
+                                        checked = key in selectedKeys,
+                                        onCheckedChange = { onSelectionChange(key, it) },
+                                        modifier = Modifier.size(25.dp),
+                                        colors = CheckboxDefaults.colors(
+                                            checkedColor = Accent,
+                                            uncheckedColor = Muted
+                                        )
+                                    )
+                                }
+                                Text(
+                                    detail,
+                                    fontSize = 10.sp,
+                                    color = Muted,
+                                    maxLines = 2,
+                                    lineHeight = 13.sp
+                                )
+                            }
+                        }
+                    }
+                }
+                repeat(3 - rowKeys.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -1384,8 +2227,39 @@ private fun NativeMoviesTab(
 @Composable
 private fun NativeActivityTab(
     data: org.json.JSONObject,
-    onOpenKey: (String) -> Unit
+    onOpenKey: (String) -> Unit,
+    onOpenSocial: () -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var selectedTab by remember { mutableStateOf("Novedades") }
+    var news by remember { mutableStateOf(Notifier.news(context)) }
+    var newsBusy by remember { mutableStateOf(false) }
+    var newsError by remember { mutableStateOf<String?>(null) }
+
+    fun refreshNews(force: Boolean) {
+        if (newsBusy) return
+        scope.launch {
+            newsBusy = true
+            newsError = null
+            try {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    Notifier.checkIfDue(context, force = force, allowWhenDisabled = true)
+                }
+            } catch (e: Exception) {
+                newsError = e.message ?: "No se pudieron comprobar las novedades."
+            } finally {
+                news = Notifier.news(context)
+                newsBusy = false
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        news = Notifier.news(context)
+        refreshNews(force = false)
+    }
+
     val activity = data.optJSONArray("activity") ?: org.json.JSONArray()
     val items = data.optJSONObject("items") ?: org.json.JSONObject()
     val verbs = mapOf(
@@ -1399,35 +2273,123 @@ private fun NativeActivityTab(
         "removed" to "Quitaste de pendientes"
     )
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Tu actividad", fontWeight = FontWeight.Bold, fontSize = 20.sp)
-        Text("Tus últimos movimientos en Reelog.", color = Muted, fontSize = 12.sp)
-        if (activity.length() == 0) {
-            Text("Todavía no hay actividad. Cuando añadas películas, marques episodios o valores títulos, aparecerá aquí.",
-                color = Muted)
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            FilterChip(
+                selected = selectedTab == "Novedades",
+                onClick = { selectedTab = "Novedades" },
+                label = { Text("Novedades") }
+            )
+            FilterChip(
+                selected = selectedTab == "Tu actividad",
+                onClick = { selectedTab = "Tu actividad" },
+                label = { Text("Tu actividad") }
+            )
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = onOpenSocial) { Text("Amigos") }
         }
-        for (i in 0 until activity.length()) {
-            val event = activity.optJSONObject(i) ?: continue
-            val key = event.optString("k")
-            val item = items.optJSONObject(key)
-            val title = item?.optString("title").orEmpty().ifBlank { key.ifBlank { "Título" } }
-            val verb = verbs[event.optString("verb")] ?: "Actualizaste"
-            val timestamp = event.optLong("t")
-            val date = if (timestamp > 0) runCatching {
-                java.text.SimpleDateFormat("d MMM yyyy · HH:mm", java.util.Locale("es", "ES"))
-                    .format(java.util.Date(timestamp))
-            }.getOrDefault("") else ""
-            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
-                .clickable(enabled = key.matches(Regex("[mt]\\d+"))) { onOpenKey(key) }
-                .padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                AsyncImage(item?.optString("poster")?.takeIf { it.isNotBlank() }, null,
-                    Modifier.width(42.dp).height(62.dp), contentScale = ContentScale.Crop)
-                Spacer(Modifier.width(10.dp))
+
+        if (selectedTab == "Novedades") {
+            val unread = news.count { !it.read }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Column(Modifier.weight(1f)) {
-                    Text(title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                    Text(verb, color = Muted, fontSize = 12.sp)
-                    if (date.isNotBlank()) Text(date, color = Muted, fontSize = 11.sp)
+                    Text("Lo nuevo de tus títulos", fontWeight = FontWeight.Bold, fontSize = 19.sp)
+                    Text(
+                        if (unread > 0) "${unread} sin leer · ${news.size} en el historial"
+                        else "${news.size} novedades guardadas",
+                        color = Muted, fontSize = 12.sp
+                    )
                 }
-                Text("›", color = Muted, fontSize = 22.sp)
+                TextButton(onClick = { refreshNews(force = true) }, enabled = !newsBusy) {
+                    Text(if (newsBusy) "Comprobando…" else "Actualizar")
+                }
+            }
+            if (unread > 0) {
+                TextButton(onClick = {
+                    Notifier.markNewsRead(context)
+                    news = Notifier.news(context)
+                }) { Text("Marcar todo como leído") }
+            }
+            newsError?.let { Text(it, color = Color(0xFFFF8B80), fontSize = 12.sp) }
+            if (newsBusy && news.isEmpty()) CircularProgressIndicator()
+            if (news.isEmpty() && !newsBusy) {
+                Text(
+                    "Todavía no hay novedades. Reelog comprobará episodios, temporadas, estrenos y plataformas disponibles para tus títulos.",
+                    color = Muted, fontSize = 13.sp
+                )
+            }
+            news.forEach { entry ->
+                val date = if (entry.createdAt > 0) runCatching {
+                    java.text.SimpleDateFormat("d MMM · HH:mm", java.util.Locale("es", "ES"))
+                        .format(java.util.Date(entry.createdAt))
+                }.getOrDefault("") else ""
+                val poster = entry.posterPath.takeIf { it.isNotBlank() }
+                    ?.let { "https://image.tmdb.org/t/p/w185${it}" }
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp))
+                        .clickable {
+                            if (!entry.read) {
+                                Notifier.markNewsRead(context, entry.id)
+                                news = Notifier.news(context)
+                            }
+                            onOpenKey(entry.mediaKey)
+                        }
+                        .padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AsyncImage(
+                        poster, entry.title,
+                        Modifier.width(46.dp).height(68.dp),
+                        contentScale = ContentScale.Crop
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(entry.title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text(entry.message, color = Muted, fontSize = 12.sp)
+                        if (date.isNotBlank()) Text(date, color = Muted, fontSize = 10.sp)
+                    }
+                    if (!entry.read) Text("●", color = Accent, fontSize = 12.sp)
+                }
+            }
+        } else {
+            Text("Tu actividad", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Text("Tus últimos movimientos en Reelog.", color = Muted, fontSize = 12.sp)
+            if (activity.length() == 0) {
+                Text("Todavía no hay actividad. Cuando añadas películas, marques episodios o valores títulos, aparecerá aquí.",
+                    color = Muted)
+            }
+            for (i in 0 until activity.length()) {
+                val event = activity.optJSONObject(i) ?: continue
+                val key = event.optString("k")
+                val item = items.optJSONObject(key)
+                val title = item?.optString("title").orEmpty().ifBlank { key.ifBlank { "Título" } }
+                val verb = verbs[event.optString("verb")] ?: "Actualizaste"
+                val timestamp = event.optLong("t")
+                val date = if (timestamp > 0) runCatching {
+                    java.text.SimpleDateFormat("d MMM yyyy · HH:mm", java.util.Locale("es", "ES"))
+                        .format(java.util.Date(timestamp))
+                }.getOrDefault("") else ""
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp))
+                    .clickable(enabled = key.matches(Regex("[mt]\\d+"))) { onOpenKey(key) }
+                    .padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    AsyncImage(item?.optString("poster")?.takeIf { it.isNotBlank() }, null,
+                        Modifier.width(42.dp).height(62.dp), contentScale = ContentScale.Crop)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text(verb, color = Muted, fontSize = 12.sp)
+                        if (date.isNotBlank()) Text(date, color = Muted, fontSize = 11.sp)
+                    }
+                    Text("›", color = Muted, fontSize = 22.sp)
+                }
             }
         }
     }
@@ -1546,7 +2508,7 @@ private fun NativeSocialTab(
             Text(if (socialBusy) "Buscando…" else "Buscar personas")
         }
         socialResults.forEach { person ->
-            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(person.optString("name").ifBlank { person.optString("username") }, fontWeight = FontWeight.SemiBold)
                     Text("@${person.optString("username")}", color = Muted, fontSize = 12.sp)
@@ -1567,7 +2529,7 @@ private fun NativeSocialTab(
             Text("Amigos", fontWeight = FontWeight.Bold, fontSize = 18.sp)
             for (i in 0 until dashboard.friends.length()) {
                 val friend = dashboard.friends.optJSONObject(i) ?: continue
-                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(12.dp),
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     AsyncImage(
                         friend.optString("photo").takeIf { it.isNotBlank() }, null,
@@ -1599,7 +2561,7 @@ private fun NativeSocialTab(
             if (blocked.isNotEmpty()) {
                 Text("Usuarios bloqueados", fontWeight = FontWeight.Bold)
                 blocked.forEach { entry ->
-                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(10.dp),
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(16.dp)).padding(10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         val person = socialPerson(entry.optString("addressee"))
                         Text(person?.let { it.optString("name").ifBlank { it.optString("username") } }
@@ -1619,7 +2581,7 @@ private fun NativeSocialTab(
                 outgoing.forEach { request ->
                     val target = request.optString("addressee")
                     val person = socialPerson(target)
-                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(10.dp),
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(16.dp)).padding(10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(person?.let { it.optString("name").ifBlank { it.optString("username") } }?.ifBlank { target } ?: target)
@@ -1639,7 +2601,7 @@ private fun NativeSocialTab(
                 incoming.forEach { request ->
                     val requester = request.optString("requester")
                     val person = socialPerson(requester)
-                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(person?.let { it.optString("name").ifBlank { it.optString("username") } }?.ifBlank { "Solicitud pendiente" } ?: "Solicitud pendiente", color = Muted)
                         TextButton(onClick = { scope.launch {
                             try { social.acceptFriend(requester); onDashboardChange(social.load()) }
@@ -1669,7 +2631,7 @@ private fun NativeSocialTab(
                         "added" -> "ha añadido a pendientes"
                         else -> "ha actualizado"
                     }
-                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         AsyncImage(media.optString("poster").takeIf { it.isNotBlank() }, null, Modifier.width(38.dp).height(54.dp), contentScale = ContentScale.Crop)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
@@ -1686,7 +2648,7 @@ private fun NativeSocialTab(
             for (i in 0 until dashboard.recommendations.length()) {
                 val rec = dashboard.recommendations.optJSONObject(i) ?: continue
                 val item = rec.optJSONObject("item")
-                Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(12.dp)) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(12.dp)) {
                     Text(item?.optString("title").orEmpty().ifBlank { "Título recomendado" }, fontWeight = FontWeight.SemiBold)
                     if (rec.optString("note").isNotBlank()) Text(rec.optString("note"), color = Muted, fontSize = 12.sp)
                 }
@@ -1729,7 +2691,7 @@ private fun NativeSocialTab(
                                 "Pendientes" to watchlist.length(),
                                 "Favoritos" to favorites.length()
                             ).forEach { (label, value) ->
-                                Column(Modifier.weight(1f).background(Panel, RoundedCornerShape(10.dp)).padding(9.dp)) {
+                                Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(16.dp)).padding(9.dp)) {
                                     Text(value.toString(), fontWeight = FontWeight.Bold, fontSize = 20.sp)
                                     Text(label, color = Muted, fontSize = 10.sp)
                                 }
@@ -1845,7 +2807,7 @@ private fun NativeSettingsTab(
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Guardar plataformas") }
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(20.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f)) {
                 Text("Escudo anti-spoilers", fontWeight = FontWeight.SemiBold)
@@ -1857,7 +2819,7 @@ private fun NativeSettingsTab(
                 onCheckedChange = { onSetPreference("spoil", it) }
             )
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(20.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f)) {
                 Text("Valorar episodios", fontWeight = FontWeight.SemiBold)
@@ -1869,7 +2831,7 @@ private fun NativeSettingsTab(
                 onCheckedChange = { onSetPreference("epPoll", it) }
             )
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(20.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f)) {
                 Text("Avisos de novedades", fontWeight = FontWeight.SemiBold)
                 Text("Episodios nuevos, temporadas y estrenos.", color = Muted, fontSize = 12.sp)
@@ -2024,9 +2986,10 @@ private fun NativePasswordRecoveryScreen(
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun NativeMainScreen(
-    session: SupabaseClient.Session, data: org.json.JSONObject, syncing: Boolean,
+    session: SupabaseClient.Session, loadedLibraryUserId: String?, data: org.json.JSONObject, syncing: Boolean,
     activeCheckIn: org.json.JSONObject?, message: String?, catalog: TmdbRepository, social: SocialRepository,
     updateState: org.json.JSONObject?, onCheckUpdate: () -> Unit, onInstallUpdate: () -> Unit,
     initialOpen: String?, initialSearch: Boolean,
@@ -2042,7 +3005,7 @@ private fun NativeMainScreen(
     onAddDiaryEntry: (String, String, String) -> Unit,
     onUpdateDiaryEntry: (String, String, String, Int) -> Unit,
     onDeleteDiaryEntry: (String) -> Unit,
-    onEpisode: (String, Int, Int, Boolean) -> Unit,
+    onEpisode: (String, Int, Int, Boolean, String?, Int?) -> Unit,
     onSetEpisodeVote: (String, Int, Int, Int, String) -> Unit,
     onCreateList: (String) -> Unit,
     onCreateTierList: (String) -> Unit,
@@ -2055,7 +3018,8 @@ private fun NativeMainScreen(
     onAddToList: (String, MediaTitle) -> Unit,
     onDeleteList: (String) -> Unit,
     onImportBackup: (String, String) -> Unit,
-    onExportBackup: () -> String
+    onExportBackup: () -> String,
+    onRememberMetadata: (String, org.json.JSONObject) -> Unit
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -2093,27 +3057,39 @@ private fun NativeMainScreen(
         if (!granted) catalogError = "Permite las notificaciones en Ajustes de Android para recibir novedades."
     }
     var notificationsEnabled by remember { mutableStateOf(Notifier.enabled(context)) }
-    LaunchedEffect(data.toString(), notificationsEnabled) {
-        if (notificationsEnabled) {
-            val keys = LinkedHashSet<String>()
-            listOf("watchlist", "watched", "favorites").forEach { field ->
-                val arr = data.optJSONArray(field) ?: org.json.JSONArray()
-                for (i in 0 until arr.length()) keys.add(arr.optString(i))
-            }
-            (data.optJSONObject("eps")?.keys()?.asSequence()?.toList() ?: emptyList()).forEach { keys.add(it) }
-            val pending = data.optJSONArray("watchlist") ?: org.json.JSONArray()
-            val pendingKeys = (0 until pending.length()).map { pending.optString(it) }.toSet()
-            val items = org.json.JSONArray()
-            keys.filter { it.matches(Regex("[mt]\\d+")) }.take(60).forEach { key ->
-                val item = data.optJSONObject("items")?.optJSONObject(key)
-                items.put(org.json.JSONObject().put("k", key).put("t", item?.optString("title").orEmpty())
-                    .put("w", if (key in pendingKeys) 1 else 0))
-            }
-            Notifier.prefs(context).edit().putString("follow",
-                org.json.JSONObject().put("key", TmdbRepository.API_KEY)
-                    .put("prov", org.json.JSONArray(preferredProviderIds))
-                    .put("items", items).toString()).apply()
+    LaunchedEffect(session?.userId, loadedLibraryUserId, data.toString(), notificationsEnabled, preferredProviderIds) {
+        // Do not publish a previous account's follow list while the new user's local
+        // cache is being loaded or when the app is signed out.
+        if (session == null || loadedLibraryUserId != session?.userId) {
+            Notifier.prefs(context).edit().remove("follow").apply()
+            return@LaunchedEffect
         }
+        // Keep the novelty source configured even when OS notifications are disabled:
+        // the in-app Activity feed still uses the same TMDB change detector.
+        val keys = LinkedHashSet<String>()
+        listOf("watchlist", "watched", "favorites").forEach { field ->
+            val arr = data.optJSONArray(field) ?: org.json.JSONArray()
+            for (i in 0 until arr.length()) keys.add(arr.optString(i))
+        }
+        (data.optJSONObject("eps")?.keys()?.asSequence()?.toList() ?: emptyList()).forEach { keys.add(it) }
+        val customLists = data.optJSONArray("lists") ?: org.json.JSONArray()
+        for (index in 0 until customLists.length()) {
+            val list = customLists.optJSONObject(index) ?: continue
+            val listItems = list.optJSONArray("items") ?: org.json.JSONArray()
+            for (itemIndex in 0 until listItems.length()) keys.add(listItems.optString(itemIndex))
+        }
+        val pending = data.optJSONArray("watchlist") ?: org.json.JSONArray()
+        val pendingKeys = (0 until pending.length()).map { pending.optString(it) }.toSet()
+        val items = org.json.JSONArray()
+        keys.filter { it.matches(Regex("[mt]\\d+")) }.take(60).forEach { key ->
+            val item = data.optJSONObject("items")?.optJSONObject(key)
+            items.put(org.json.JSONObject().put("k", key).put("t", item?.optString("title").orEmpty())
+                .put("w", if (key in pendingKeys) 1 else 0))
+        }
+        Notifier.prefs(context).edit().putString("follow",
+            org.json.JSONObject().put("key", TmdbRepository.API_KEY)
+                .put("prov", org.json.JSONArray(preferredProviderIds))
+                .put("items", items).toString()).apply()
     }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) try {
@@ -2131,7 +3107,6 @@ private fun NativeMainScreen(
         } catch (e: Exception) { catalogError = e.message ?: "No se pudo exportar el diario." }
     }
     var selected by remember { mutableStateOf(if (initialSearch) "Explorar" else "Inicio") }
-    var showMoreMenu by remember { mutableStateOf(false) }
     var calendarMonth by remember { mutableStateOf(java.time.YearMonth.now()) }
     var selectedCalendarDay by remember { mutableStateOf<String?>(null) }
     var calendarMode by remember { mutableStateOf("Diario") }
@@ -2190,8 +3165,21 @@ private fun NativeMainScreen(
     var homeMovies by remember { mutableStateOf<List<MediaTitle>>(emptyList()) }
     var homeSeries by remember { mutableStateOf<List<MediaTitle>>(emptyList()) }
     var selectedMedia by remember { mutableStateOf<MediaTitle?>(null) }
+    var selectedPersonId by remember { mutableIntStateOf(0) }
+    var selectedPerson by remember { mutableStateOf<org.json.JSONObject?>(null) }
+    var personBusy by remember { mutableStateOf(false) }
+    var personError by remember { mutableStateOf<String?>(null) }
     var episodePoll by remember { mutableStateOf<Triple<String, Int, Int>?>(null) }
     var episodePollTitle by remember { mutableStateOf("") }
+    var pendingEpisodeMark by remember { mutableStateOf<Triple<String, Int, Int>?>(null) }
+    var episodeDateError by remember { mutableStateOf<String?>(null) }
+    val episodeDateToday = remember { java.time.LocalDate.now() }
+    val episodeDateTodayMillis = remember(episodeDateToday) {
+        episodeDateToday.atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
+    }
+    val episodeDatePicker = androidx.compose.material3.rememberDatePickerState(
+        initialSelectedDateMillis = episodeDateTodayMillis
+    )
     var episodePollCast by remember { mutableStateOf<List<String>>(emptyList()) }
     var episodePollRating by remember { mutableIntStateOf(0) }
     var episodePollMvp by remember { mutableStateOf("") }
@@ -2281,26 +3269,20 @@ private fun NativeMainScreen(
                 if (media.type == "tv") {
                     val seasons = details.optJSONArray("seasons") ?: org.json.JSONArray()
                     val watchedEpisodes = data.optJSONObject("eps")?.optJSONObject(media.key) ?: org.json.JSONObject()
-                    var chosenEpisode: org.json.JSONObject? = null
-                    seasonLoop@ for (seasonIndex in 0 until seasons.length()) {
-                        val season = seasons.optJSONObject(seasonIndex) ?: continue
-                        val candidateSeason = season.optInt("season_number")
-                        if (candidateSeason <= 0 || season.optInt("episode_count") <= 0) continue
-                        val episodes = catalog.seasonDetails(media, candidateSeason).optJSONArray("episodes")
-                            ?: continue
-                        for (episodeIndex in 0 until episodes.length()) {
-                            val episode = episodes.optJSONObject(episodeIndex) ?: continue
-                            val number = episode.optInt("episode_number")
-                            if (number <= 0 || watchedEpisodes.has("${candidateSeason}x$number")) continue
-                            val airDate = episode.optString("air_date")
-                            if (airDate.length >= 10 && airDate > java.time.LocalDate.now().toString()) continue
-                            seasonNumber = candidateSeason
-                            episodeNumber = number
-                            chosenEpisode = episode
-                            break@seasonLoop
-                        }
-                    }
-                    val episode = chosenEpisode ?: error("No hay episodios emitidos pendientes de ver.")
+                    val lastAired = details.optJSONObject("last_episode_to_air")
+                    val nextEpisode = SeriesNextEpisode.find(
+                        seasons,
+                        watchedEpisodes,
+                        lastAired?.optInt("season_number")?.takeIf { it > 0 },
+                        lastAired?.optInt("episode_number")?.takeIf { it > 0 }
+                    ) ?: error("No hay episodios emitidos pendientes de ver.")
+                    seasonNumber = nextEpisode.season
+                    episodeNumber = nextEpisode.episode
+                    val episodes = catalog.seasonDetails(media, seasonNumber).optJSONArray("episodes")
+                        ?: org.json.JSONArray()
+                    val episode = (0 until episodes.length()).mapNotNull { episodes.optJSONObject(it) }
+                        .firstOrNull { it.optInt("episode_number") == episodeNumber }
+                        ?: error("No se pudo recuperar el próximo episodio.")
                     episodeName = episode.optString("name")
                     val averageRuntime = details.optJSONArray("episode_run_time")?.optInt(0) ?: 0
                     durationMinutes = episode.optInt("runtime").takeIf { it > 0 }
@@ -2335,7 +3317,14 @@ private fun NativeMainScreen(
                 val season = current.optInt("season")
                 val episode = current.optInt("episode")
                 if (season > 0 && episode > 0) {
-                    onEpisode(key, season, episode, true)
+                    val details = runCatching {
+                        if (selectedMedia?.key == key && mediaDetails != null) mediaDetails!!
+                        else catalog.details(media)
+                    }.getOrNull()
+                    onEpisode(
+                        key, season, episode, true, null,
+                        tmdbSeriesEpisodeTotal(details).takeIf { it > 0 }
+                    )
                     if (data.optJSONObject("prefs")?.optBoolean("epPoll", true) == true) {
                         episodePoll = Triple(key, season, episode)
                         episodePollTitle = media.title
@@ -2343,9 +3332,7 @@ private fun NativeMainScreen(
                             ?.optJSONObject("${season}x$episode")
                         episodePollRating = savedVote?.optInt("r") ?: 0
                         episodePollMvp = savedVote?.optString("mvp").orEmpty()
-                        val details = if (selectedMedia?.key == key && mediaDetails != null) mediaDetails!!
-                            else catalog.details(media)
-                        val castRows = details.optJSONObject("credits")?.optJSONArray("cast")
+                        val castRows = details?.optJSONObject("credits")?.optJSONArray("cast")
                         episodePollCast = if (castRows == null) emptyList() else
                             (0 until minOf(castRows.length(), 12)).mapNotNull { castRows.optJSONObject(it) }
                                 .map { it.optString("character").ifBlank { it.optString("name") } }
@@ -2375,7 +3362,7 @@ private fun NativeMainScreen(
         }
     }
     LaunchedEffect(selected, calendarMode, data.toString()) {
-        if ((selected == "Calendario" && calendarMode != "Diario") || selected == "Películas") {
+        if ((selected == "Calendario" && calendarMode != "Diario") || selected == "Películas" || selected == "Series") {
             calendarEventsBusy = true
             calendarEventsError = null
             try {
@@ -2396,16 +3383,7 @@ private fun NativeMainScreen(
                         .distinctBy { it.media.key }
                         .sortedBy { it.date }.take(40)
                 } else {
-                    val trackedKeys = linkedSetOf<String>()
-                    listOf("watched", "watchlist", "favorites").forEach { field ->
-                        val rows = data.optJSONArray(field) ?: org.json.JSONArray()
-                        for (i in 0 until rows.length()) {
-                            val key = rows.optString(i)
-                            if (key.startsWith("t")) trackedKeys.add(key)
-                        }
-                    }
-                    val episodes = data.optJSONObject("eps")
-                    episodes?.keys()?.asSequence()?.filter { it.startsWith("t") }?.forEach { trackedKeys.add(it) }
+                    val trackedKeys = SeriesLibraryProjection.entries(data).map { it.key }
                     val tracked = kotlinx.coroutines.coroutineScope {
                         trackedKeys.take(20).map { key ->
                             async {
@@ -2426,8 +3404,21 @@ private fun NativeMainScreen(
                         }.awaitAll().flatten()
                     }
                     val seen = tracked.map { it.media.key }.toSet()
-                    val premieres = catalog.upcomingSeries(today, 1)
-                        .filter { it.releaseDate.length >= 10 && it.releaseDate >= today && it.key !in seen }
+                    val premierePages = kotlinx.coroutines.coroutineScope {
+                        (1..2).map { page ->
+                            async { catalog.upcomingSeries(today, page) }
+                        }.awaitAll().flatten()
+                    }
+                    val latestPremiereDate = java.time.LocalDate.parse(today).plusDays(150).toString()
+                    val premieres = premierePages
+                        .filter {
+                            it.releaseDate.length >= 10 &&
+                                it.releaseDate >= today &&
+                                it.releaseDate <= latestPremiereDate &&
+                                it.posterPath != null &&
+                                it.key !in seen
+                        }
+                        .distinctBy { it.key }
                         .map { NativeCalendarEvent(it.releaseDate, it, "Estreno de serie") }
                     calendarSeriesEvents = (tracked + premieres).distinctBy { it.media.key }
                         .sortedBy { it.date }.take(40)
@@ -2439,7 +3430,7 @@ private fun NativeMainScreen(
         }
     }
     LaunchedEffect(selected, query) {
-        if (selected == "Inicio" || selected == "Explorar" || selected == "Series") {
+        if (selected == "Inicio" || selected == "Explorar") {
             // Debounce search input so typing quickly does not fire one TMDB request per character.
             if (selected == "Explorar" && query.isNotBlank()) kotlinx.coroutines.delay(350)
             catalogBusy = true
@@ -2447,7 +3438,6 @@ private fun NativeMainScreen(
             try {
                 catalogPage = 1
                 val firstPage = when {
-                    selected == "Series" -> catalog.popularSeries(1)
                     selected == "Explorar" && query.isNotBlank() -> catalog.search(query.trim(), 1)
                     selected == "Explorar" -> catalog.discover(
                         catalogType, catalogYear.toIntOrNull(), catalogMinRating.toDouble(),
@@ -2479,7 +3469,9 @@ private fun NativeMainScreen(
         if (current != null) {
             detailsBusy = true
             try {
-                mediaDetails = catalog.details(current)
+                val details = catalog.details(current)
+                mediaDetails = details
+                onRememberMetadata(current.key, details)
                 if (socialDashboard == null) socialDashboard = social.load()
             } catch (_: Exception) { mediaDetails = null }
             finally { detailsBusy = false }
@@ -2491,6 +3483,25 @@ private fun NativeMainScreen(
         if (current?.type == "tv") {
             try { seasonEpisodes = catalog.seasonDetails(current, selectedSeason).optJSONArray("episodes") }
             catch (_: Exception) { seasonEpisodes = null }
+        }
+    }
+
+    val openPerson: (Int) -> Unit = { personId ->
+        if (personId > 0) {
+            selectedPersonId = personId
+            selectedPerson = null
+            personError = null
+            personBusy = true
+            scope.launch {
+                try {
+                    val details = catalog.personDetails(personId)
+                    if (selectedPersonId == personId) selectedPerson = details
+                } catch (e: Exception) {
+                    if (selectedPersonId == personId) personError = e.message ?: "No se pudo cargar la ficha de esta persona."
+                } finally {
+                    if (selectedPersonId == personId) personBusy = false
+                }
+            }
         }
     }
     LaunchedEffect(selected) {
@@ -2515,40 +3526,118 @@ private fun NativeMainScreen(
             "Listas" to (data.optJSONArray("lists")?.length() ?: 0))
     }
     Scaffold(containerColor = Bg, bottomBar = {
-        NavigationBar(containerColor = Panel) {
-            listOf("Inicio", "Series", "Películas", "Actividad", "Biblioteca").forEach { tab ->
-                NavigationBarItem(selected == tab, { selected = tab },
-                    icon = { Text(when(tab) { "Inicio" -> "⌂"; "Series" -> "▣"; "Películas" -> "▤"; "Actividad" -> "◷"; else -> "▥" }, fontSize = 20.sp) },
-                    label = { Text(tab, maxLines = 1) })
-            }
-            NavigationBarItem(selected in setOf("Explorar", "Calendario", "Social", "Ajustes"),
-                { showMoreMenu = true },
-                icon = {
-                    Box {
-                        Text("•••", fontSize = 18.sp)
-                        DropdownMenu(expanded = showMoreMenu, onDismissRequest = { showMoreMenu = false }) {
-                            listOf("Explorar", "Calendario", "Social", "Ajustes").forEach { tab ->
-                                DropdownMenuItem(text = { Text(tab) }, onClick = { selected = tab; showMoreMenu = false })
-                            }
-                        }
+        Box(
+            Modifier.fillMaxWidth().navigationBarsPadding()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Row(
+                Modifier.fillMaxWidth().widthIn(max = 452.dp)
+                    .clip(RoundedCornerShape(36.dp))
+                    .background(Color(0x6B1E1E22))
+                    .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(36.dp))
+                    .padding(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                listOf(
+                    "Inicio" to "home",
+                    "Series" to "series",
+                    "Películas" to "movies",
+                    "Actividad" to "activity",
+                    "Biblioteca" to "library"
+                ).forEach { (tab, icon) ->
+                    val active = selected == tab
+                    Box(
+                        Modifier.weight(1f).height(56.dp)
+                            .clip(RoundedCornerShape(30.dp))
+                            .background(if (active) Color.White.copy(alpha = 0.14f) else Color.Transparent)
+                            .clickable { selected = tab },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        NativeReelogIcon(
+                            icon,
+                            if (active) Color.White else Color(0xB3EBEBF5),
+                            Modifier.size(25.dp)
+                        )
                     }
-                },
-                label = { Text("Más") })
+                }
+            }
         }
     }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically) {
-                Column { Text("ree", fontSize = 30.sp, fontWeight = FontWeight.Black)
-                    Text("Tu universo de películas y series", color = Muted, fontSize = 12.sp) }
-                Text(if (syncing) "Sincronizando…" else "●",
-                    color = if (syncing) Muted else Color(0xFF75D69C))
+        Column(
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(9.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier.size(42.dp).clip(CircleShape)
+                        .background(Panel)
+                        .border(1.dp, Line, CircleShape)
+                        .clickable { selected = "Ajustes" },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        session.email?.firstOrNull()?.uppercaseChar()?.toString() ?: "R",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Row(
+                    Modifier.weight(1f).height(42.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(Color(0x612C2C30))
+                        .border(1.dp, Color.White.copy(alpha = 0.13f), RoundedCornerShape(24.dp))
+                        .clickable { selected = "Explorar" }
+                        .padding(horizontal = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    NativeReelogIcon("search", Color(0xFFD1D1D6), Modifier.size(20.dp))
+                    Text("Buscar", color = Muted, fontSize = 14.sp, maxLines = 1)
+                }
+                Box(
+                    Modifier.size(42.dp).clip(CircleShape)
+                        .background(Color(0x612C2C30))
+                        .border(1.dp, Color.White.copy(alpha = 0.13f), CircleShape)
+                        .clickable { selected = "Explorar" },
+                    contentAlignment = Alignment.Center
+                ) {
+                    NativeReelogIcon("filters", Color.White, Modifier.size(19.dp))
+                }
+                Box(
+                    Modifier.size(42.dp).clip(CircleShape)
+                        .background(Color(0x612C2C30))
+                        .border(1.dp, Color.White.copy(alpha = 0.13f), CircleShape)
+                        .clickable { selected = "Ajustes" },
+                    contentAlignment = Alignment.Center
+                ) {
+                    NativeReelogIcon("settings", Color.White, Modifier.size(21.dp))
+                }
             }
-            Text(when(selected) { "Inicio" -> "Tu próxima historia."; "Explorar" -> "Explorar"
-                "Biblioteca" -> "Tu biblioteca"; "Series" -> "Mis series"; "Películas" -> "Mis películas"
-                "Actividad" -> "Tu actividad"; "Calendario" -> "Calendario"; "Estadísticas" -> "Tus estadísticas"; "Social" -> "Tu comunidad"; else -> "Ajustes" },
-                fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            if (selected != "Inicio") {
+                Text(
+                    when (selected) {
+                        "Explorar" -> "Explorar"
+                        "Biblioteca" -> "Biblioteca"
+                        "Series" -> "Series"
+                        "Películas" -> "Películas"
+                        "Actividad" -> "Actividad"
+                        "Calendario" -> "Calendario"
+                        "Estadísticas" -> "Estadísticas"
+                        "Social" -> "Comunidad"
+                        else -> "Ajustes"
+                    },
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.4).sp
+                )
+            }
             if (activeCheckIn != null) {
                 val timer = activeCheckIn
                 val startAt = timer.optLong("startedAt")
@@ -2561,7 +3650,7 @@ private fun NativeMainScreen(
                 val seconds = remaining / 1000L
                 val countdown = String.format(java.util.Locale.US, "%02d:%02d:%02d",
                     seconds / 3600, (seconds / 60) % 60, seconds % 60)
-                Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp)).padding(14.dp),
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(24.dp)).padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically) {
@@ -2601,7 +3690,7 @@ private fun NativeMainScreen(
                 }
             }
             when (selected) {
-                "Inicio", "Explorar", "Series" -> {
+                "Inicio", "Explorar" -> {
                     if (selected == "Explorar") {
                         OutlinedTextField(query, { query = it },
                             Modifier.fillMaxWidth(), label = { Text("Buscar películas y series") }, singleLine = true)
@@ -2689,7 +3778,7 @@ private fun NativeMainScreen(
                             val item = data.optJSONObject("items")?.optJSONObject(key) ?: return@forEach
                             val progress = data.optJSONObject("eps")?.optJSONObject(key)
                             val episodeCount = progress?.length() ?: 0
-                            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).clickable {
+                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).clickable {
                                 selectedMedia = MediaTitle(key.drop(1).toIntOrNull() ?: 0, "tv", item.optString("title"),
                                     item.optString("overview"), null, null, item.optString("date"), item.optDouble("rating"))
                             }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -2704,7 +3793,7 @@ private fun NativeMainScreen(
                     }
                     if (selected == "Series") Text("Descubrir series", fontWeight = FontWeight.Bold, fontSize = 20.sp)
                     if (selected != "Inicio") titles.forEach { media ->
-                        Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp))
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(24.dp))
                             .clickable { selectedMedia = media }.padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             AsyncImage(model = media.posterUrl, contentDescription = media.title,
@@ -2714,7 +3803,7 @@ private fun NativeMainScreen(
                                 Text(media.title, fontWeight = FontWeight.SemiBold)
                                 Text(if (media.type == "tv") "Serie" else "Película", color = Muted, fontSize = 12.sp)
                                 Text(media.releaseDate.take(4), color = Muted, fontSize = 12.sp)
-                                Text("★ " + "%.1f".format(media.rating), color = Color(0xFFFFD166), fontSize = 12.sp)
+                                Text("★ " + "%.1f".format(media.rating), color = Color(0xFFF5C518), fontSize = 12.sp)
                             }
                             Text("＋", color = Color.White, fontSize = 23.sp)
                         }
@@ -2727,7 +3816,6 @@ private fun NativeMainScreen(
                                     try {
                                         val next = catalogPage + 1
                                         val extra = when {
-                                            selected == "Series" -> catalog.popularSeries(next)
                                             selected == "Explorar" && query.isNotBlank() -> catalog.search(query.trim(), next)
                                             selected == "Explorar" -> catalog.discover(
                                                 catalogType, catalogYear.toIntOrNull(), catalogMinRating.toDouble(),
@@ -2764,7 +3852,39 @@ if (selected == "Inicio") {
                         )
                     }
                 }
-"Películas" -> NativeMoviesTab(
+"Series" -> NativeSeriesTab(
+                    data = data,
+                    catalog = catalog,
+                    upcoming = calendarSeriesEvents,
+                    upcomingBusy = calendarEventsBusy,
+                    upcomingError = calendarEventsError,
+                    onOpenKey = { key -> scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } } },
+                    onMarkNextEpisode = { key, season, episode, date, totalEpisodes ->
+                        scope.launch {
+                            try {
+                                val media = catalog.byKey(key) ?: error("No se pudo recuperar la serie.")
+                                onEpisode(key, season, episode, true, date, totalEpisodes.takeIf { it > 0 })
+                                if (data.optJSONObject("prefs")?.optBoolean("epPoll", true) == true) {
+                                    episodePoll = Triple(key, season, episode)
+                                    episodePollTitle = media.title
+                                    episodePollRating = 0
+                                    episodePollMvp = ""
+                                    val details = if (selectedMedia?.key == key && mediaDetails != null)
+                                        mediaDetails!! else catalog.details(media)
+                                    val castRows = details.optJSONObject("credits")?.optJSONArray("cast")
+                                    episodePollCast = if (castRows == null) emptyList() else
+                                        (0 until minOf(castRows.length(), 12)).mapNotNull { castRows.optJSONObject(it) }
+                                            .map { it.optString("character").ifBlank { it.optString("name") } }
+                                            .filter { it.isNotBlank() }.distinct()
+                                }
+                                checkInNotice = "T$season · E$episode marcado como visto."
+                            } catch (e: Exception) {
+                                checkInNotice = e.message ?: "No se pudo marcar el siguiente episodio."
+                            }
+                        }
+                    }
+                )
+                "Películas" -> NativeMoviesTab(
                     data = data,
                     upcoming = calendarMovieEvents,
                     upcomingBusy = calendarEventsBusy,
@@ -2773,7 +3893,8 @@ if (selected == "Inicio") {
                 )
                 "Actividad" -> NativeActivityTab(
                     data = data,
-                    onOpenKey = { key -> scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } } }
+                    onOpenKey = { key -> scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } } },
+                    onOpenSocial = { selected = "Social" }
                 )
                 "Biblioteca" -> NativeLibraryTab(
                     data = data,
@@ -2938,6 +4059,64 @@ if (selected == "Inicio") {
         },
         dismissButton = { TextButton(onClick = { showListDialog = false }) { Text("Cancelar") } }
     )
+    pendingEpisodeMark?.let { target ->
+        androidx.compose.material3.DatePickerDialog(
+            onDismissRequest = {
+                pendingEpisodeMark = null
+                episodeDateError = null
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val millis = episodeDatePicker.selectedDateMillis ?: episodeDateTodayMillis
+                    val chosenDate = java.time.Instant.ofEpochMilli(millis)
+                        .atZone(java.time.ZoneOffset.UTC).toLocalDate()
+                    if (chosenDate.isAfter(episodeDateToday)) {
+                        episodeDateError = "No puedes registrar episodios en una fecha futura."
+                    } else {
+                        val media = selectedMedia?.takeIf { it.key == target.first }
+                        if (media == null) {
+                            episodeDateError = "Vuelve a abrir la ficha de la serie."
+                        } else {
+                            onEpisode(
+                                target.first, target.second, target.third, true, chosenDate.toString(),
+                                tmdbSeriesEpisodeTotal(mediaDetails).takeIf { it > 0 }
+                            )
+                            if (data.optJSONObject("prefs")?.optBoolean("epPoll", true) == true) {
+                                episodePoll = target
+                                episodePollTitle = media.title
+                                val epKey = "${target.second}x${target.third}"
+                                val savedVote = data.optJSONObject("epv")?.optJSONObject(target.first)
+                                    ?.optJSONObject(epKey)
+                                episodePollRating = savedVote?.optInt("r") ?: 0
+                                episodePollMvp = savedVote?.optString("mvp").orEmpty()
+                                val castRows = mediaDetails?.optJSONObject("credits")?.optJSONArray("cast")
+                                episodePollCast = if (castRows == null) emptyList() else
+                                    (0 until minOf(castRows.length(), 12)).mapNotNull { castRows.optJSONObject(it) }
+                                        .map { it.optString("character").ifBlank { it.optString("name") } }
+                                        .filter { it.isNotBlank() }.distinct()
+                            }
+                            pendingEpisodeMark = null
+                            episodeDateError = null
+                        }
+                    }
+                }) { Text("Guardar") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    pendingEpisodeMark = null
+                    episodeDateError = null
+                }) { Text("Cancelar") }
+            }
+        ) {
+            Column {
+                androidx.compose.material3.DatePicker(state = episodeDatePicker)
+                episodeDateError?.let {
+                    Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+                }
+            }
+        }
+    }
     episodePoll?.let { target ->
         AlertDialog(
             onDismissRequest = { episodePoll = null },
@@ -2986,7 +4165,7 @@ if (selected == "Inicio") {
                 Text("Activa, oculta y ordena los módulos de tu pantalla principal.",
                     color = Muted, fontSize = 12.sp)
                 homeBlocks.forEachIndexed { index, block ->
-                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(8.dp),
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(16.dp)).padding(8.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Column {
                             TextButton(onClick = {
@@ -3097,7 +4276,7 @@ if (selected == "Inicio") {
                                     .firstOrNull { it.optString("user_id") == authorId }
                                     ?.let { "@${it.optString("username")}" } ?: "Usuario"
                             }
-                            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(10.dp)) {
+                            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(16.dp)).padding(10.dp)) {
                                 Text(author, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                                 Text(comment.optString("body"), fontSize = 13.sp)
                                 TextButton(onClick = {
@@ -3166,13 +4345,108 @@ if (selected == "Inicio") {
         },
         onDismiss = { editingDiaryEntry = null }
     )
-    selectedMedia?.let { media ->
-        AlertDialog(onDismissRequest = { selectedMedia = null },
-            title = { Text(media.title) },
-            text = { Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (media.backdropUrl != null) AsyncImage(media.backdropUrl, null,
-                    Modifier.fillMaxWidth().height(150.dp), contentScale = ContentScale.Crop)
-                Text(media.overview.ifBlank { "Sin sinopsis disponible." }, color = Muted)
+    if (selectedPersonId > 0) {
+        NativePersonDialog(
+            person = selectedPerson,
+            loading = personBusy,
+            error = personError,
+            onDismiss = {
+                selectedPersonId = 0
+                selectedPerson = null
+                personError = null
+            },
+            onOpenMedia = { media ->
+                selectedPersonId = 0
+                selectedPerson = null
+                selectedMedia = media
+            }
+        )
+    }
+    selectedMedia?.takeIf { selectedPersonId == 0 }?.let { media ->
+        AlertDialog(
+            onDismissRequest = { selectedMedia = null },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp),
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+            shape = RoundedCornerShape(28.dp),
+            containerColor = Bg,
+            tonalElevation = 0.dp,
+            titleContentColor = Color.White,
+            textContentColor = Color.White,
+            title = {
+                Box(
+                    Modifier.fillMaxWidth().height(205.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(PanelElevated)
+                ) {
+                    if (media.backdropUrl != null) {
+                        AsyncImage(
+                            model = media.backdropUrl,
+                            contentDescription = null,
+                            modifier = Modifier.matchParentSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else if (media.posterUrl != null) {
+                        AsyncImage(
+                            model = media.posterUrl,
+                            contentDescription = null,
+                            modifier = Modifier.matchParentSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                    Box(
+                        Modifier.matchParentSize().background(
+                            Brush.verticalGradient(
+                                0f to Color.Black.copy(alpha = 0.08f),
+                                0.42f to Color.Black.copy(alpha = 0.20f),
+                                1f to Color.Black.copy(alpha = 0.94f)
+                            )
+                        )
+                    )
+                    TextButton(
+                        onClick = { selectedMedia = null },
+                        modifier = Modifier.align(Alignment.TopEnd)
+                            .padding(9.dp).size(38.dp)
+                            .clip(CircleShape)
+                            .background(Color(0x80202020)),
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
+                        Text("×", fontSize = 25.sp, color = Color.White, lineHeight = 25.sp)
+                    }
+                    Column(
+                        Modifier.align(Alignment.BottomStart).padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            if (media.type == "tv") "SERIE" else "PELÍCULA",
+                            color = Color.White.copy(alpha = 0.76f),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.2.sp
+                        )
+                        Text(
+                            media.title,
+                            fontSize = 25.sp,
+                            lineHeight = 28.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 2
+                        )
+                        Text(
+                            listOf(
+                                media.releaseDate.take(4),
+                                "★ " + String.format(java.util.Locale.US, "%.1f", media.rating)
+                            ).filter { it.isNotBlank() }.joinToString("  ·  "),
+                            color = Color.White.copy(alpha = 0.84f),
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            },
+            text = { Column(
+                Modifier.heightIn(max = 455.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(media.overview.ifBlank { "Sin sinopsis disponible." }, color = Color(0xFFD1D1D6),
+                    lineHeight = 21.sp)
                 val videos = mediaDetails?.optJSONObject("videos")?.optJSONArray("results")
                 val trailer = videos?.let { rows -> (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
                     .firstOrNull { it.optString("site") == "YouTube" && it.optString("type") == "Trailer" }?.optString("key") }
@@ -3193,10 +4467,7 @@ if (selected == "Inicio") {
                     if (seasons != null) {
                         val seriesProgress = data.optJSONObject("eps")?.optJSONObject(media.key) ?: org.json.JSONObject()
                         val watchedEpisodes = seriesProgress.length()
-                        var totalEpisodes = 0
-                        for (seasonIndex in 0 until seasons.length()) {
-                            totalEpisodes += seasons.optJSONObject(seasonIndex)?.optInt("episode_count") ?: 0
-                        }
+                        val totalEpisodes = tmdbSeriesEpisodeTotal(mediaDetails)
                         val overallProgress = if (totalEpisodes == 0) 0f
                             else (watchedEpisodes.toFloat() / totalEpisodes).coerceIn(0f, 1f)
                         Text("Progreso de la serie · $watchedEpisodes / $totalEpisodes episodios",
@@ -3240,17 +4511,12 @@ if (selected == "Inicio") {
                             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 val toggleEpisode: (Boolean) -> Unit = { next ->
-                                    onEpisode(media.key, selectedSeason, number, next)
-                                    if (next && data.optJSONObject("prefs")?.optBoolean("epPoll", true) == true) {
-                                        episodePoll = Triple(media.key, selectedSeason, number)
-                                        episodePollTitle = media.title
-                                        episodePollRating = episodeVote
-                                        episodePollMvp = episodeMvp
-                                        val castRows = mediaDetails?.optJSONObject("credits")?.optJSONArray("cast")
-                                        episodePollCast = if (castRows == null) emptyList() else
-                                            (0 until minOf(castRows.length(), 12)).mapNotNull { castRows.optJSONObject(it) }
-                                                .map { it.optString("character").ifBlank { it.optString("name") } }
-                                                .filter { it.isNotBlank() }.distinct()
+                                    if (next) {
+                                        pendingEpisodeMark = Triple(media.key, selectedSeason, number)
+                                        episodeDateError = null
+                                    } else {
+                                        onEpisode(media.key, selectedSeason, number, false, null,
+                                            totalEpisodes.takeIf { it > 0 })
                                     }
                                 }
                                 Checkbox(checked = watched, onCheckedChange = toggleEpisode)
@@ -3282,8 +4548,67 @@ if (selected == "Inicio") {
                 val cast = mediaDetails?.optJSONObject("credits")?.optJSONArray("cast")
                 if (cast != null && cast.length() > 0) {
                     Text("Reparto", fontWeight = FontWeight.SemiBold)
-                    Text((0 until minOf(cast.length(), 8)).mapNotNull { cast.optJSONObject(it)?.optString("name") }
-                        .filter { it.isNotBlank() }.joinToString(" · "), color = Muted, fontSize = 12.sp)
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        for (index in 0 until minOf(cast.length(), 14)) {
+                            val person = cast.optJSONObject(index) ?: continue
+                            val personId = person.optInt("id")
+                            val personName = person.optString("name")
+                            if (personId <= 0 || personName.isBlank()) continue
+                            val photoPath = person.optString("profile_path")
+                                .takeIf { it.isNotBlank() && it != "null" }
+                            Column(
+                                Modifier.width(78.dp).clickable { openPerson(personId) },
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                if (photoPath != null) {
+                                    AsyncImage(
+                                        model = "https://image.tmdb.org/t/p/w185$photoPath",
+                                        contentDescription = personName,
+                                        modifier = Modifier.width(66.dp).height(82.dp),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                } else {
+                                    Box(
+                                        Modifier.width(66.dp).height(82.dp)
+                                            .clip(RoundedCornerShape(16.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(16.dp)),
+                                        contentAlignment = Alignment.Center
+                                    ) { Text(personName.take(1), fontWeight = FontWeight.Bold, fontSize = 22.sp) }
+                                }
+                                Text(personName, fontSize = 11.sp, fontWeight = FontWeight.Medium,
+                                    maxLines = 2, minLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                Text(person.optString("character"), color = Muted, fontSize = 10.sp,
+                                    maxLines = 2, minLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            }
+                        }
+                    }
+                }
+                val directors = if (media.type == "tv") {
+                    mediaDetails?.optJSONArray("created_by")
+                } else {
+                    mediaDetails?.optJSONObject("credits")?.optJSONArray("crew")
+                }
+                val selectedCrew = directors?.let { rows ->
+                    (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
+                        .filter { media.type == "tv" || it.optString("job") == "Director" || it.optString("department") == "Directing" }
+                        .distinctBy { it.optInt("id") }
+                        .take(3)
+                }.orEmpty()
+                if (selectedCrew.isNotEmpty()) {
+                    Text(if (media.type == "tv") "Creación" else "Dirección", fontWeight = FontWeight.SemiBold)
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        selectedCrew.forEach { creator ->
+                            val id = creator.optInt("id")
+                            val name = creator.optString("name")
+                            if (id > 0 && name.isNotBlank()) {
+                                FilterChip(selected = false, onClick = { openPerson(id) }, label = { Text(name) })
+                            }
+                        }
+                    }
                 }
                 val providers = mediaDetails?.optJSONObject("watch/providers")?.optJSONObject("results")?.optJSONObject("ES")
                 if (providers != null) {
@@ -3351,10 +4676,10 @@ if (selected == "Inicio") {
                 if (mediaHistory.isNotEmpty()) {
                     Text("Historial de visionados", fontWeight = FontWeight.SemiBold)
                     mediaHistory.take(10).forEach { entry ->
-                        Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(10.dp)) {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(16.dp)).padding(10.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text(entry.optString("d"), fontWeight = FontWeight.Medium)
-                                if (entry.optInt("r") > 0) Text("★ ${entry.optInt("r")}/5", color = Color(0xFFFFD166))
+                                if (entry.optInt("r") > 0) Text("★ ${entry.optInt("r")}/5", color = Color(0xFFF5C518))
                             }
                             if (entry.optString("note").isNotBlank()) Text(entry.optString("note"), color = Muted, fontSize = 12.sp)
                             TextButton(onClick = { editingDiaryEntry = org.json.JSONObject(entry.toString()) },
@@ -3367,7 +4692,7 @@ if (selected == "Inicio") {
                     (1..5).forEach { score ->
                         TextButton(onClick = { onRate(media, score) }) {
                             Text(if (score <= (data.optJSONObject("ratings")?.optInt(media.key) ?: 0)) "★" else "☆",
-                                color = Color(0xFFFFD166), fontSize = 21.sp)
+                                color = Color(0xFFF5C518), fontSize = 21.sp)
                         }
                     }
                     TextButton(onClick = { onRate(media, 0) }) { Text("Quitar") }

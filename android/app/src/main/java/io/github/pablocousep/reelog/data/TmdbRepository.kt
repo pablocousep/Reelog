@@ -37,14 +37,29 @@ class TmdbRepository {
     suspend fun upcomingMovies(page: Int = 1): List<MediaTitle> =
         list("movie/upcoming", mapOf("region" to "ES"), page)
 
-    suspend fun upcomingSeries(fromDate: String = java.time.LocalDate.now().toString(), page: Int = 1): List<MediaTitle> {
-        require(runCatching { java.time.LocalDate.parse(fromDate) }.isSuccess) { "Fecha de calendario no válida." }
+    suspend fun upcomingSeries(
+        fromDate: String = java.time.LocalDate.now().toString(),
+        page: Int = 1,
+        toDate: String? = null
+    ): List<MediaTitle> {
+        val start = try { java.time.LocalDate.parse(fromDate) }
+            catch (_: Exception) { error("Fecha inicial del calendario no válida.") }
+        val end = try { toDate?.let { java.time.LocalDate.parse(it) } ?: start.plusDays(150) }
+            catch (_: Exception) { error("Fecha final del calendario no válida.") }
+        require(!end.isBefore(start)) { "El intervalo del calendario no es válido." }
         return list("discover/tv", mapOf(
-            "first_air_date.gte" to fromDate,
+            "first_air_date.gte" to start.toString(),
+            "first_air_date.lte" to end.toString(),
             "sort_by" to "first_air_date.asc",
             "include_null_first_air_dates" to "false"
         ), page)
     }
+    /** Fetches the lightweight series metadata needed for progress and next-episode summaries. */
+    suspend fun seriesDetails(mediaKey: String): JSONObject = withContext(Dispatchers.IO) {
+        require(mediaKey.matches(Regex("t\\d+"))) { "Serie no válida." }
+        get("tv/${mediaKey.drop(1)}", emptyMap())
+    }
+
     suspend fun search(query: String, page: Int = 1): List<MediaTitle> {
         if (query.isBlank()) return emptyList()
         return list("search/multi", mapOf("query" to query, "include_adult" to "false"), page)
@@ -130,6 +145,18 @@ class TmdbRepository {
         get("${item.type}/${item.id}", mapOf("append_to_response" to "credits,videos,watch/providers,recommendations,similar"))
     }
 
+    /** Loads a TMDB person's biography and combined filmography for the native credits sheet. */
+    suspend fun personDetails(personId: Int): JSONObject = withContext(Dispatchers.IO) {
+        require(personId > 0) { "Persona no válida." }
+        val details = get("person/$personId", mapOf("append_to_response" to "combined_credits"))
+        if (details.optString("biography").isBlank()) {
+            val english = runCatching { get("person/$personId", mapOf("language" to "en-US")) }
+                .getOrNull()?.optString("biography").orEmpty()
+            if (english.isNotBlank()) details.put("biography", english)
+        }
+        details
+    }
+
     suspend fun seasonDetails(item: MediaTitle, seasonNumber: Int): JSONObject = withContext(Dispatchers.IO) {
         require(item.type == "tv" && seasonNumber > 0)
         get("tv/${item.id}/season/$seasonNumber", emptyMap())
@@ -166,8 +193,9 @@ class TmdbRepository {
         }
 
     private fun get(path: String, params: Map<String, String>): JSONObject {
-        val query = (params + mapOf("api_key" to API_KEY, "language" to "es-ES", "region" to "ES"))
-            .entries.joinToString("&") { "${enc(it.key)}=${enc(it.value)}" }
+        val queryParams = linkedMapOf("api_key" to API_KEY, "language" to "es-ES", "region" to "ES")
+        queryParams.putAll(params)
+        val query = queryParams.entries.joinToString("&") { "${enc(it.key)}=${enc(it.value)}" }
         val connection = (URL("$BASE/$path?$query").openConnection() as HttpURLConnection).apply {
             connectTimeout = 15000
             readTimeout = 20000
