@@ -147,7 +147,7 @@ internal fun NativeSeriesTab(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             listOf("Mis series", "Calendario").forEach { tab ->
-                FilterChip(selected = mode == tab, onClick = { mode = tab }, label = { Text(tab) })
+                NativeReelogFilterChip(selected = mode == tab, onClick = { mode = tab }, label = { Text(tab) })
             }
         }
 
