@@ -24,6 +24,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -1907,6 +1908,16 @@ private fun NativeMediaQuickAction(
 }
 
 @Composable
+private fun reelogPosterModel(url: String?): Any? {
+    val context = LocalContext.current
+    return remember(url) {
+        url?.takeIf { it.isNotBlank() }?.let {
+            ImageRequest.Builder(context).data(it).crossfade(450).build()
+        }
+    }
+}
+
+@Composable
 private fun NativePosterRatingBadge(rating: Double, modifier: Modifier = Modifier) {
     if (rating <= 0.0) return
     Row(
@@ -1959,7 +1970,7 @@ private fun NativePosterRail(
                             .background(PanelElevated)
                     ) {
                         AsyncImage(
-                            model = media.posterUrl,
+                            model = reelogPosterModel(media.posterUrl),
                             contentDescription = media.title,
                             modifier = Modifier.matchParentSize(),
                             contentScale = ContentScale.Crop
@@ -2027,7 +2038,7 @@ private fun NativeJsonPosterRail(
                             .background(PanelElevated)
                     ) {
                         AsyncImage(
-                            model = item.optString("poster").takeIf { it.isNotBlank() },
+                            model = reelogPosterModel(item.optString("poster").takeIf { it.isNotBlank() }),
                             contentDescription = item.optString("title"),
                             modifier = Modifier.matchParentSize(),
                             contentScale = ContentScale.Crop
@@ -2071,14 +2082,6 @@ private fun NativeHomeDashboard(
     onOpenKey: (String) -> Unit
 ) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(22.dp)) {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text("Para ti", fontWeight = FontWeight.Bold, fontSize = 21.sp)
-            TextButton(onClick = onCustomizeHome) { Text("Personalizar") }
-        }
         homeBlocks.filter { it.second }.forEach { block ->
             when (block.first) {
                 "hero" -> titles.firstOrNull()?.let { media ->
@@ -2089,7 +2092,7 @@ private fun NativeHomeDashboard(
                             .clickable { onOpenMedia(media) }
                     ) {
                         AsyncImage(
-                            model = media.backdropUrl ?: media.posterUrl,
+                            model = reelogPosterModel(media.backdropUrl ?: media.posterUrl),
                             contentDescription = media.title,
                             modifier = Modifier.matchParentSize(),
                             contentScale = ContentScale.Crop
@@ -2196,86 +2199,12 @@ private fun NativeHomeDashboard(
                         }
                     }
                 }
-                "trend" -> NativePosterRail("Tendencias", titles, onOpenMedia)
+                "trend" -> NativePosterRail("Tendencias", titles.drop(1), onOpenMedia)
                 "movies" -> NativePosterRail("Películas populares", homeMovies, onOpenMedia)
                 "series" -> NativePosterRail("Series que arrasan", homeSeries, onOpenMedia)
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(
-                "Tu biblioteca",
-                fontWeight = FontWeight.Bold,
-                fontSize = 21.sp,
-                modifier = Modifier
-            )
-            counts.chunked(2).forEach { pair ->
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(9.dp)
-                ) {
-                    pair.forEach { (label, count) ->
-                        Column(
-                            Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp))
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(count.toString(), fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                            Text(label, color = Muted, fontSize = 11.sp, maxLines = 1)
-                        }
-                    }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
-                }
-            }
-            TextButton(
-                onClick = onShowStats,
-                modifier = Modifier
-            ) { Text("Ver estadísticas completas") }
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(
-                "Diario reciente",
-                fontWeight = FontWeight.Bold,
-                fontSize = 21.sp,
-                modifier = Modifier
-            )
-            val diary = data.optJSONArray("diary") ?: org.json.JSONArray()
-            val recentDiary = (0 until diary.length()).mapNotNull { diary.optJSONObject(it) }
-                .sortedByDescending { it.optString("d") }
-            if (recentDiary.isEmpty()) {
-                Text(
-                    "Tus visionados aparecerán aquí.",
-                    color = Muted,
-                    modifier = Modifier
-                )
-            }
-            recentDiary.take(8).forEach { entry ->
-                val item = data.optJSONObject("items")?.optJSONObject(entry.optString("k"))
-                    ?: return@forEach
-                Row(
-                    Modifier.fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AsyncImage(
-                        item.optString("poster").takeIf { it.isNotBlank() },
-                        contentDescription = null,
-                        modifier = Modifier.width(42.dp).height(62.dp)
-                            .clip(RoundedCornerShape(7.dp)),
-                        contentScale = ContentScale.Crop
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(item.optString("title"), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                        Text(entry.optString("d"), color = Muted, fontSize = 11.sp)
-                    }
-                    if (entry.optInt("r") > 0) {
-                        Text("★ ${entry.optInt("r")}/5", color = Color(0xFFF5C518), fontSize = 12.sp)
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -2460,7 +2389,7 @@ private fun NativePosterKeyGrid(
                                 .clickable { onOpenKey(key) }
                         ) {
                             AsyncImage(
-                                model = item.optString("poster").takeIf { it.isNotBlank() },
+                                model = reelogPosterModel(item.optString("poster").takeIf { it.isNotBlank() }),
                                 contentDescription = item.optString("title"),
                                 modifier = Modifier.matchParentSize(),
                                 contentScale = ContentScale.Crop
@@ -3068,6 +2997,7 @@ private fun NativeSettingsTab(
     onRequestNotificationPermission: () -> Unit,
     onCheckUpdate: () -> Unit,
     onInstallUpdate: () -> Unit,
+    onCustomizeHome: () -> Unit,
     onSignOut: () -> Unit,
     onDeleteAccount: () -> Unit
 ) {
@@ -3088,6 +3018,20 @@ private fun NativeSettingsTab(
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(session.email ?: "Cuenta conectada", color = Muted)
+        Row(
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(Panel)
+                .border(1.dp, Line, RoundedCornerShape(20.dp))
+                .clickable(onClick = onCustomizeHome)
+                .padding(horizontal = 14.dp, vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("▦", color = Muted, fontSize = 21.sp)
+            Spacer(Modifier.width(12.dp))
+            Text("Personalizar Inicio", modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+            Text("›", color = Muted, fontSize = 24.sp)
+        }
         Button(onClick = onRefresh, enabled = !syncing, modifier = Modifier.fillMaxWidth()) { Text("Sincronizar biblioteca") }
         OutlinedButton(onClick = onExportCopy, modifier = Modifier.fillMaxWidth()) { Text("Exportar copia de seguridad") }
         OutlinedButton(onClick = onExportDiaryCsv, modifier = Modifier.fillMaxWidth()) {
@@ -3892,8 +3836,9 @@ private fun NativeMainScreen(
                 Modifier.fillMaxWidth()
                     .background(
                         Brush.verticalGradient(
-                            0f to Bg,
-                            1f to Bg.copy(alpha = 0f)
+                            0f to Color.Black.copy(alpha = 0.74f),
+                            0.7f to Color.Black.copy(alpha = 0.38f),
+                            1f to Color.Transparent
                         )
                     )
                     .statusBarsPadding()
@@ -3927,8 +3872,8 @@ private fun NativeMainScreen(
                     Row(
                         Modifier.weight(1f).height(42.dp)
                             .clip(RoundedCornerShape(21.dp))
-                            .background(Color(0xFF161616))
-                            .border(1.dp, Color(0xFF2C2C2C), RoundedCornerShape(21.dp))
+                            .background(Color(0x612C2C30))
+                            .border(1.dp, Color.White.copy(alpha = 0.13f), RoundedCornerShape(21.dp))
                             .clickable { selected = "Explorar" }
                             .padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -3939,8 +3884,8 @@ private fun NativeMainScreen(
                     }
                     Box(
                         Modifier.size(42.dp).clip(CircleShape)
-                            .background(Panel)
-                            .border(1.dp, Color(0xFF2C2C2C), CircleShape)
+                            .background(Color(0x612C2C30))
+                            .border(1.dp, Color.White.copy(alpha = 0.13f), CircleShape)
                             .clickable { selected = "Estadísticas" },
                         contentAlignment = Alignment.Center
                     ) {
@@ -3948,8 +3893,8 @@ private fun NativeMainScreen(
                     }
                     Box(
                         Modifier.size(42.dp).clip(CircleShape)
-                            .background(Panel)
-                            .border(1.dp, Color(0xFF2C2C2C), CircleShape)
+                            .background(Color(0x612C2C30))
+                            .border(1.dp, Color.White.copy(alpha = 0.13f), CircleShape)
                             .clickable { showSettingsSheet = true },
                         contentAlignment = Alignment.Center
                     ) {
@@ -4210,7 +4155,7 @@ private fun NativeMainScreen(
                         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(24.dp))
                             .clickable { selectedMedia = media }.padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically) {
-                            AsyncImage(model = media.posterUrl, contentDescription = media.title,
+                            AsyncImage(model = reelogPosterModel(media.posterUrl), contentDescription = media.title,
                                 modifier = Modifier.width(76.dp).height(112.dp), contentScale = ContentScale.Crop)
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -4384,6 +4329,7 @@ if (selected == "Inicio") {
                 )
                 "Ajustes" -> NativeSettingsTab(
                     session = session,
+                    onCustomizeHome = { showHomeDialog = true },
                     data = data,
                     syncing = syncing,
                     notificationsEnabled = notificationsEnabled,
@@ -4509,6 +4455,7 @@ if (selected == "Inicio") {
                         ) {
                             NativeSettingsTab(
                     session = session,
+                    onCustomizeHome = { showHomeDialog = true },
                     data = data,
                     syncing = syncing,
                     notificationsEnabled = notificationsEnabled,
@@ -4963,7 +4910,7 @@ if (selected == "Inicio") {
                                                 )
                                             } else if (media.posterUrl != null) {
                                                 AsyncImage(
-                                                    model = media.posterUrl,
+                                                    model = reelogPosterModel(media.posterUrl),
                                                     contentDescription = null,
                                                     modifier = Modifier.matchParentSize(),
                                                     contentScale = ContentScale.Crop
