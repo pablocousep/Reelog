@@ -2070,14 +2070,11 @@ private fun NativeJsonPosterRail(
 @Composable
 private fun NativeHomeDashboard(
     data: org.json.JSONObject,
-    counts: List<Pair<String, Int>>,
     titles: List<MediaTitle>,
     homeBlocks: List<Pair<String, Boolean>>,
     homeMovies: List<MediaTitle>,
     homeSeries: List<MediaTitle>,
     recommendations: org.json.JSONArray?,
-    onCustomizeHome: () -> Unit,
-    onShowStats: () -> Unit,
     onOpenMedia: (MediaTitle) -> Unit,
     onOpenKey: (String) -> Unit
 ) {
@@ -4198,14 +4195,11 @@ private fun NativeMainScreen(
 if (selected == "Inicio") {
                         NativeHomeDashboard(
                             data = data,
-                            counts = counts,
                             titles = titles,
                             homeBlocks = homeBlocks,
                             homeMovies = homeMovies,
                             homeSeries = homeSeries,
                             recommendations = socialDashboard?.recommendations,
-                            onCustomizeHome = { showHomeDialog = true },
-                            onShowStats = { selected = "Estadísticas" },
                             onOpenMedia = { selectedMedia = it },
                             onOpenKey = { key -> scope.launch { try { selectedMedia = catalog.byKey(key) } catch (e: Exception) { catalogError = e.message } } }
                         )
