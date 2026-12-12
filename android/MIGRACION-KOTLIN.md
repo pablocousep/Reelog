@@ -87,8 +87,9 @@ La interfaz Compose adopta los tokens de diseño de la web Reelog, en lugar de l
 
 - [x] Fondo negro `#000000`, superficies `#141414` / `#1F1F1F`, bordes `#2A2A2A`, texto secundario `#A1A1A6` y coral `#FF453A`; azul `#0A84FF` queda como color secundario.
 - [x] Lienzo principal centrado con el mismo ancho máximo de 480 px que la web.
-- [x] Barra superior fija: avatar, búsqueda y acciones con las mismas dimensiones, fondos y bordes que la web.
-- [x] Inicio con destacado panorámico, degradado, carruseles horizontales, pósteres 2:3 e insignias de valoración.
+- [x] Barra superior fija: avatar, búsqueda y acciones con las dimensiones de la web; fondo degradado y controles translúcidos según el tratamiento visual actual.
+- [x] Inicio con los módulos configurables de la web, destacado panorámico, carruseles horizontales, pósteres 2:3 e insignias de valoración; sin bloques adicionales que alteren la composición original.
+- [x] Transición de aparición de 450 ms en imágenes de póster y destacado para aproximar el fundido de la web.
 - [x] Navegación inferior flotante con fondo carbón, contorno discreto, indicador activo e iconos vectoriales propios.
 - [x] Cuadrículas de pósteres en Películas y Biblioteca con proporciones, separación, títulos truncados e insignias de valoración; la selección para exportar solo aparece al entrar en modo Seleccionar.
 - [x] Fichas de películas/series con cabecera panorámica, degradado y contenido desplazable.
