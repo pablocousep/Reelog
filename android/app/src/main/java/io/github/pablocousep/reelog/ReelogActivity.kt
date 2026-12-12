@@ -1662,6 +1662,23 @@ private fun NativeReelogIcon(
                     drawCircle(tint, 3f * sx, p(x, y), style = Stroke(stroke))
                 }
             }
+            "chart" -> {
+                val baseline = 20f
+                drawLine(tint, p(3f, baseline), p(21f, baseline),
+                    strokeWidth = stroke, cap = StrokeCap.Round)
+                listOf(
+                    Triple(5f, 13f, 4f),
+                    Triple(11f, 8f, 4f),
+                    Triple(17f, 4f, 4f)
+                ).forEach { (x, top, width) ->
+                    drawRoundRect(
+                        color = tint,
+                        topLeft = p(x, top),
+                        size = Size(width * sx, (baseline - top) * sy),
+                        cornerRadius = CornerRadius(1.2f * sx, 1.2f * sy)
+                    )
+                }
+            }
             "settings" -> {
                 drawCircle(tint, 7.3f * sx, p(12f, 12f), style = Stroke(stroke))
                 drawCircle(tint, 2.7f * sx, p(12f, 12f), style = Stroke(stroke))
@@ -3924,10 +3941,10 @@ private fun NativeMainScreen(
                         Modifier.size(42.dp).clip(CircleShape)
                             .background(Panel)
                             .border(1.dp, Color(0xFF2C2C2C), CircleShape)
-                            .clickable { selected = "Explorar" },
+                            .clickable { selected = "Estadísticas" },
                         contentAlignment = Alignment.Center
                     ) {
-                        NativeReelogIcon("filters", Color.White, Modifier.size(21.dp))
+                        NativeReelogIcon("chart", Color.White, Modifier.size(21.dp))
                     }
                     Box(
                         Modifier.size(42.dp).clip(CircleShape)
