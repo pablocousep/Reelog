@@ -2162,32 +2162,77 @@ private fun NativeHomeDashboard(
                                 modifier = Modifier
                             )
                             Row(
-                                Modifier.horizontalScroll(rememberScrollState())
-                                    ,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                Modifier.fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState())
+                                    .padding(end = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(11.dp)
                             ) {
                                 for (i in 0 until minOf(recs.length(), 8)) {
                                     val rec = recs.optJSONObject(i) ?: continue
                                     val item = rec.optJSONObject("item")
+                                    val title = item?.optString("title").orEmpty()
+                                        .ifBlank { "Título recomendado" }
+                                    val poster = item?.optString("poster")
+                                        ?.takeIf { it.isNotBlank() }
+                                    val key = rec.optString("k")
                                     Column(
-                                        Modifier.width(190.dp).background(
-                                            Panel,
-                                            RoundedCornerShape(14.dp)
-                                        ).padding(12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        Modifier.width(112.dp)
+                                            .clickable {
+                                                if (key.matches(Regex("[mt]\\d+"))) onOpenKey(key)
+                                            },
+                                        verticalArrangement = Arrangement.spacedBy(5.dp)
                                     ) {
+                                        Box(
+                                            Modifier.fillMaxWidth()
+                                                .aspectRatio(2f / 3f)
+                                                .shadow(7.dp, RoundedCornerShape(12.dp))
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(PanelElevated)
+                                        ) {
+                                            if (poster != null) {
+                                                AsyncImage(
+                                                    model = reelogPosterModel(poster),
+                                                    contentDescription = title,
+                                                    modifier = Modifier.matchParentSize(),
+                                                    contentScale = ContentScale.Crop
+                                                )
+                                            } else {
+                                                Box(
+                                                    Modifier.fillMaxSize().padding(10.dp),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Text(
+                                                        title,
+                                                        color = Color.White.copy(alpha = 0.9f),
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 13.sp,
+                                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                                    )
+                                                }
+                                            }
+                                        }
                                         Text(
-                                            item?.optString("title").orEmpty()
-                                                .ifBlank { "Título recomendado" },
+                                            title,
+                                            fontSize = 13.sp,
                                             fontWeight = FontWeight.SemiBold,
-                                            maxLines = 2
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
-                                        if (rec.optString("note").isNotBlank()) {
+                                        val note = rec.optString("note")
+                                        if (note.isNotBlank()) {
                                             Text(
-                                                rec.optString("note"),
+                                                note,
                                                 color = Muted,
-                                                fontSize = 12.sp,
-                                                maxLines = 3
+                                                fontSize = 11.sp,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        } else {
+                                            Text(
+                                                item?.optString("type").orEmpty().ifBlank { "Recomendación" },
+                                                color = Faint,
+                                                fontSize = 11.5.sp,
+                                                maxLines = 1
                                             )
                                         }
                                     }
