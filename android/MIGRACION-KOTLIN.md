@@ -90,6 +90,7 @@ La interfaz Compose adopta los tokens de diseño de la web Reelog, en lugar de l
 - [x] Barra superior fija: avatar, búsqueda y acciones con las dimensiones de la web; fondo degradado y controles translúcidos según el tratamiento visual actual.
 - [x] Inicio con los módulos configurables de la web, destacado panorámico, carruseles horizontales, pósteres 2:3 e insignias de valoración; sin bloques adicionales que alteren la composición original.
 - [x] Transición de aparición de 450 ms en imágenes de póster y destacado para aproximar el fundido de la web.
+- [x] Recomendaciones de amigos presentadas en tarjetas verticales con póster 2:3 y texto secundario, en lugar de tarjetas anchas solo de texto.
 - [x] Navegación inferior flotante con fondo carbón, contorno discreto, indicador activo e iconos vectoriales propios.
 - [x] Cuadrículas de pósteres en Películas y Biblioteca con proporciones, separación, títulos truncados e insignias de valoración; la selección para exportar solo aparece al entrar en modo Seleccionar.
 - [x] Fichas de películas/series con cabecera panorámica, degradado y contenido desplazable.
