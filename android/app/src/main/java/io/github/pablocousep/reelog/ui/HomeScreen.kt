@@ -51,7 +51,7 @@ fun TopBar(mid: @Composable RowScope.() -> Unit = { SearchPill() }, right: @Comp
 @Composable
 fun TopRow(content: @Composable RowScope.() -> Unit) {
     io.github.pablocousep.reelog.data.Bus.rev.intValue
-    Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(0f to Color(0xBD000000), .7f to Color(0x61000000), 1f to Color.Transparent)).statusBarsPadding().height(TOP_H).padding(horizontal = 16.dp),
+    Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(0f to Color(0x8C000000), .7f to Color(0x4D000000), 1f to Color.Transparent)).statusBarsPadding().height(TOP_H).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), content = content)
 }
 

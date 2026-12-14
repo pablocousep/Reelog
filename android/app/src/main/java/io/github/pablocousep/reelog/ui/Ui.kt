@@ -3,6 +3,7 @@ package io.github.pablocousep.reelog.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import io.github.pablocousep.reelog.data.Bus
 import io.github.pablocousep.reelog.data.Checkin
@@ -70,10 +71,13 @@ object Ui {
     /** Modo de una lista propia: grid, sort o tier (lmode de la web) y carátula elegida en la tier list */
     var lmode by mutableStateOf("grid")
     var tierSel by mutableStateOf<String?>(null)
-    var trailer by mutableStateOf<String?>(null)   // vídeo de YouTube abierto encima de todo
-    var trailerTitle by mutableStateOf("")
-    var trailerMini by mutableStateOf(false)      // reproductor pequeño en una esquina mientras navegas
-    fun playTrailer(id: String, title: String) { trailerTitle = title; trailerMini = false; trailer = id }
+    var trailer by mutableStateOf<String?>(null)   // vídeo de YouTube que se está reproduciendo
+    var trailerKey by mutableStateOf<String?>(null) // ficha a la que pertenece
+    /** Sitio del banner de su ficha (en la pantalla): ahí se reproduce; si no está a la vista, va a una esquina */
+    var trailerDock by mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
+    var trailerTop by mutableIntStateOf(0)          // pide a la ficha que suba al principio
+    fun playTrailer(id: String, k: String) { trailerKey = k; trailer = id; trailerTop++ }
+    fun stopTrailer() { trailer = null; trailerKey = null }
     var curSeason by mutableStateOf(1); var curEp by mutableStateOf(1)
     var focusSearch by mutableStateOf(0)
     private var whenRes: CompletableDeferred<WhenChoice?>? = null
@@ -117,7 +121,6 @@ object Ui {
 
     /** Botón atrás de Android: cierra hoja, ficha, lista o vuelve a Inicio. false = salir */
     fun back(): Boolean {
-        if (trailer != null && !trailerMini) { trailerMini = true; return true }   // como YouTube: atrás lo minimiza
         if (sheet != null) { closeSheet(); return true }
         if (detail.isNotEmpty()) { closeDetail(); return true }
         if (tab == "library" && libList != null) { libList = null; return true }

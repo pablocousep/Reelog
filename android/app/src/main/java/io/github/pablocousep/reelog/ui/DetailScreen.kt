@@ -40,6 +40,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.unit.sp
 import io.github.pablocousep.reelog.data.*
 
@@ -54,12 +63,21 @@ fun DetailScreen(k: String) {
         val src = Modifier.glassSource(1f)
         NoGlass {
         Column(src.fillMaxSize().background(C.bg).verticalScroll(scroll).padding(bottom = 120.dp)) {
-            // Fondo con parallax
-            Box(Modifier.fillMaxWidth().aspectRatio(16f / 13f).clipToBounds()) {
+            // Fondo con parallax. Con su tráiler en marcha el banner crece y el vídeo se reproduce en él
+            val here = Ui.trailer != null && Ui.trailerKey == k
+            val topIn = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            LaunchedEffect(Ui.trailerTop) { if (here) scroll.animateScrollTo(0) }
+            BoxWithConstraints(Modifier.fillMaxWidth().then(if (here) Modifier.height(topIn + 64.dp + (LocalConfiguration.current.screenWidthDp.dp * 9f / 16f) + 96.dp) else Modifier.aspectRatio(16f / 13f)).clipToBounds()) {
                 Box(Modifier.fillMaxSize().graphicsLayer { translationY = scroll.value * .35f; val s = 1f + scroll.value / 1400f; scaleX = s; scaleY = s }.background(grad(k))) {
                     Img(m.backdrop ?: m.poster, Modifier.fillMaxSize())
                 }
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x33000000), .55f to Color(0x80000000), 1f to Color.Black)))
+                if (here) {
+                    Box(Modifier.padding(top = topIn + 64.dp).fillMaxWidth().aspectRatio(16f / 9f).onGloballyPositioned { c ->
+                        if (Ui.detail.lastOrNull() == k) Ui.trailerDock = androidx.compose.ui.geometry.Rect(c.positionInRoot(), c.size.toSize())
+                    })
+                    DisposableEffect(Unit) { onDispose { Ui.trailerDock = null } }
+                }
                 Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
                     Text(m.title, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 30.sp, letterSpacing = (-.5).sp)
                     Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -81,9 +99,9 @@ fun DetailScreen(k: String) {
                 }
                 // .trailer: botón blanco a todo el ancho
                 if (m.trailer != null) Row(Modifier.padding(bottom = 14.dp).fillMaxWidth().press({
-                    m.trailer?.let { Ui.playTrailer(it, m.title) }   // se reproduce dentro de la app
+                    if (here) Ui.stopTrailer() else m.trailer?.let { Ui.playTrailer(it, k) }   // se reproduce en el banner
                 }, .96f).clip(RoundedCornerShape(14.dp)).background(Color.White).padding(13.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                    Icon(Ic.play, null, tint = Color.Black, modifier = Modifier.size(16.dp)); Text("Ver tráiler", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 14.5.sp, modifier = Modifier.padding(start = 8.dp))
+                    Icon(if (here) Ic.x else Ic.play, null, tint = Color.Black, modifier = Modifier.size(16.dp)); Text(if (here) "Cerrar tráiler" else "Ver tráiler", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 14.5.sp, modifier = Modifier.padding(start = 8.dp))
                 }
                 Block("Sinopsis") { Text(m.overview.ifEmpty { "Sin sinopsis disponible." }, color = Color(0xFFC7C7CC), fontSize = 14.5.sp, lineHeight = 23.2.sp) }
                 Providers(m)
@@ -124,8 +142,6 @@ fun DetailScreen(k: String) {
             }
         }
         }
-        // Franja oscura bajo la barra de estado
-        Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(Brush.verticalGradient(listOf(Color(0xE6000000), Color(0x99000000)))))
         // Botón de cerrar
         Box(Modifier.statusBarsPadding().padding(14.dp).size(38.dp).press({ Ui.closeDetail() }, .88f).glass(CircleShape, tint = Color(0x801E1E22), blur = 14.dp, sat = 1.6f, hi = 0f), contentAlignment = Alignment.Center) {
             Icon(Ic.down, null, tint = Color.White, modifier = Modifier.size(22.dp))
