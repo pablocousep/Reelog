@@ -73,6 +73,8 @@ object Onb {
     fun back() { if (mode != null) mode = null else if (canBack()) go((step ?: 0) - 1) }
     fun close() {
         Store.onboarded = true; Store.save(); Kv.write(KEY, null); closing = true
+        // Si se salió de la bienvenida antes del paso de las notificaciones, el permiso se pide ahora
+        if (!Store.notifAsked) { Store.notifAsked = true; Store.save(); Cloud0.launch { kotlinx.coroutines.delay(700); Native.setNotif(true) } }
         Cloud0.launch { kotlinx.coroutines.delay(420); step = null; closing = false }
     }
     /** Tras cerrar sesión se vuelve a la pantalla de entrar */
@@ -365,6 +367,8 @@ private fun ObPick(m: Title) {
 private fun StepListo() {
     var nst by remember { mutableStateOf(Native.notifState()) }
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(700); nst = Native.notifState() } }
+    // Al aparecer el activable de notificaciones se pide el permiso (una sola vez) y queda activado
+    LaunchedEffect(Unit) { if (!Store.notifAsked) { Store.notifAsked = true; Store.save(); kotlinx.coroutines.delay(600); Native.setNotif(true); nst = Native.notifState() } }
     ObHead(Ic.spark, K_RATED, "Últimos detalles", "Puedes cambiarlos cuando quieras en Ajustes.")
     Group(Modifier.padding(bottom = 20.dp), inSheet = true) {
         Row0(Ic.shield, "Escudo anti-spoilers", sub = "Difumina los títulos de episodios que no has visto", tile = Color(0xFF32ADE6), trail = { Toggle(Store.spoil) }) { Store.spoil = !Store.spoil; Store.save() }

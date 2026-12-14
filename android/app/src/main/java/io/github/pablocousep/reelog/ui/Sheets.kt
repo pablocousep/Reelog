@@ -150,7 +150,6 @@ private fun SettingsSheet() {
     val (on, ok, err) = nst
     Group(Modifier.padding(bottom = 8.dp), inSheet = true) {
         Row0(Ic.bell, "Notificaciones", tile = Color(0xFFFF375F), trail = { Toggle(on) }) { Native.setNotif(!on); Ui.show(if (!on) "Notificaciones activadas" else "Notificaciones desactivadas") }
-        if (on && ok) Row0(Ic.play, "Probar notificación", tile = Color(0xFFFF6482)) { Native.testNotif(); Ui.show("Enviando notificación de prueba…") }
     }
     Text(when {
         err.isNotEmpty() -> "Algo falló con las notificaciones: ${err.lines().first()}"
