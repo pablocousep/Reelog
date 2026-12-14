@@ -270,6 +270,24 @@
   .trailer{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 16px 14px;padding:13px;border-radius:14px;background:#fff;color:#000;font-weight:700;font-size:14.5px;transition:transform .2s var(--spring)}
   .trailer:active{transform:scale(.96)}
   .trailer svg{width:16px;height:16px}
+  /* Tráiler de YouTube dentro de la página, como en YouTube: en grande o pequeño en una esquina mientras navegas */
+  #trv{position:fixed;inset:0;z-index:9999;pointer-events:none}
+  #trv .trbg{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .38s var(--smooth,ease)}
+  #trv.open:not(.trsmall) .trbg{opacity:1;pointer-events:auto;touch-action:none}
+  #trv:not(.open) .trbg,#trv.trsmall .trbg{visibility:hidden;transition:opacity .38s var(--smooth,ease),visibility 0s .38s}
+  #trv:not(.open) .trbox{display:none}
+  #trv .trtop{position:absolute;left:0;right:0;top:env(safe-area-inset-top);height:56px;display:flex;justify-content:space-between;align-items:center;padding:0 8px}
+  #trv .trtop button{width:44px;height:44px;border-radius:50%;border:0;background:none;color:#fff;display:grid;place-items:center;cursor:pointer}
+  #trv .trtop svg{width:20px;height:20px}#trv .trtop .trmin svg{transform:rotate(90deg)}
+  #trv .trinfo{position:absolute;left:18px;right:18px;color:#fff}
+  #trv .trinfo b{display:block;font-size:19px;font-weight:700}#trv .trinfo span{display:block;color:var(--text-dim);font-size:13px;margin-top:4px}
+  #trv .trbox{position:fixed;background:#000;overflow:hidden;pointer-events:auto;border-radius:0;box-shadow:none;transition:left .38s var(--smooth,ease),top .38s var(--smooth,ease),width .38s var(--smooth,ease),height .38s var(--smooth,ease),border-radius .38s,box-shadow .38s}
+  #trv.drag .trbox{transition:none}
+  #trv .trbox iframe{width:100%;height:100%;border:0;display:block}
+  #trv.trsmall .trbox{border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+  #trv .trtap{position:absolute;inset:0;display:none;cursor:pointer;touch-action:none}#trv.trsmall .trtap{display:block}
+  #trv .trx2{position:absolute;top:5px;right:5px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;display:none;place-items:center;cursor:pointer}
+  #trv.trsmall .trx2{display:grid}#trv .trx2 svg{width:13px;height:13px}
   .dblock.flush{padding-left:0;padding-right:0}
   .dblock.flush h4{padding:0 16px}
   .dblock.flush .rail{padding:2px 16px 4px}
@@ -867,7 +885,7 @@
   @media (prefers-reduced-motion:reduce){.view.leaving,.sl-out{display:none!important}.sl-in-r,.sl-in-l{animation:none}}
   @media (min-width:700px){.nwlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}.nwhero{aspect-ratio:auto;height:clamp(240px,36vh,380px)}}
   /* ---------- Google e introducción ---------- */
-  .gbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:22px;padding:13px;font-size:15px;font-weight:700;cursor:pointer;background:#fff;color:#1f1f1f;font-family:inherit;transition:transform .2s var(--spring)}
+  .gbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:14px;padding:13px;font-size:15px;font-weight:700;cursor:pointer;background:#fff;color:#1f1f1f;font-family:inherit;transition:transform .2s var(--spring)}
   .gbtn:active{transform:scale(.96)}
   .gbtn svg{width:20px;height:20px}
   .orsep{display:flex;align-items:center;gap:10px;margin:14px 0 12px;font-size:12px;color:var(--text-faint)}
@@ -920,9 +938,11 @@
   .obfeat i svg{width:20px;height:20px}
   .obfeat span{font-size:13px;color:var(--text-dim);line-height:1.35}
   .obfeat b{display:block;color:#fff;font-size:15px;margin-bottom:1px}
-  .obmain{width:100%;flex:none;padding:15px;font-size:16px;background:#fff;color:#000;box-shadow:0 8px 30px rgba(0,0,0,.45)}
+  .obmain{width:100%;flex:none;border-radius:14px;padding:15px;font-size:16px;background:#fff;color:#000;box-shadow:0 8px 30px rgba(0,0,0,.45)}
   .obacts{display:flex;flex-direction:column;gap:10px}
-  .obmail{display:flex;align-items:center;justify-content:center;gap:9px;flex:none;width:100%;padding:13px}
+  .obmail{display:flex;align-items:center;justify-content:center;gap:9px;flex:none;width:100%;border-radius:14px;padding:13px}
+  .obswap{display:block;width:100%;color:var(--text-dim);text-align:center;font-size:14px;padding:16px 0 4px}.obswap b{color:#fff}
+  .obform .obmain{margin-top:4px}
   .obmail svg{width:19px;height:19px}
   .obskip{color:var(--text-dim);text-align:center;font-size:14px;padding:12px 0 0}
   .obform input{width:100%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:13px 14px;color:#fff;font-size:15px;outline:none;margin-bottom:10px;font-family:inherit}
@@ -2455,7 +2475,7 @@ function epProgHTML(m){const w=watchedCount(m.key),a=airedCount(m);
 function bodyHTML(m){
  const k=m.key;let h="";
  h+=`<div class="meta-row">${(m.genres||[]).map(g=>`<span class="mtag">${esc(g)}</span>`).join("")}${m.type==="película"&&m.date&&m.date>TODAY?`<span class="mtag">Estreno: ${esc(shortDate(m.date))}</span>`:""}</div>`;
- if(m.trailer)h+=`<a class="trailer" href="https://www.youtube.com/watch?v=${m.trailer}" target="_blank" rel="noopener">${I.play}Ver tráiler</a>`;
+ if(m.trailer)h+=`<a class="trailer" href="https://www.youtube.com/watch?v=${m.trailer}" data-trailer="${esc(m.trailer)}" data-title="${esc(m.title)}" target="_blank" rel="noopener">${I.play}Ver tráiler</a>`;
  h+=`<div class="dblock"><h4>Sinopsis</h4><p>${esc(m.overview)||"Sin sinopsis disponible."}</p></div>`;
  h+=provHTML(m);
  h+=diaryBlock(m);
@@ -3822,7 +3842,7 @@ async function cloudLogout(btn){
  /* Borra la biblioteca de este dispositivo y vuelve a la pantalla de iniciar sesión */
  try{const keep=["reelog_imdb","reelog_omdb_day"];
   for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith("reelog_")&&!keep.includes(k))localStorage.removeItem(k);}
-  localStorage.setItem(OBKEY,"1");}catch(e){}
+  localStorage.setItem(OBKEY,"0");}catch(e){}
  if(NATIVE){try{NATIVE.sync(JSON.stringify({key:S.apiKey,items:[]}));}catch(e){}try{NATIVE.widget&&NATIVE.widget("[]");}catch(e){}}
  location.reload();
 }
@@ -4249,16 +4269,22 @@ function obPaint(){
     <button class="btn obmain" data-obnext>Continuar</button>`;
   }else if(!sbOn()){OB.step++;return obPaint();}
   else{
-   body=`<div class="obhead"><div class="obicon k-soon">${I.cloud}</div><h2>Guarda tu biblioteca</h2>
+   const up=OB.email==="up";
+   body=OB.email?`<div class="obhead"><div class="obicon ${up?"k-soon":"k-watched"}">${up?I.mail:I.person}</div><h2>${up?"Crea tu cuenta":"Inicia sesión"}</h2>
+    <p>${up?"Solo necesitas tu correo y una contraseña. Es gratis y sin anuncios.":"Entra con el correo y la contraseña de tu cuenta de Reelog."}</p></div>
+    <div class="obform"><input id="oEmail" type="email" placeholder="Correo" autocomplete="email" autocapitalize="off" spellcheck="false">
+     <input id="oPw" type="password" placeholder="${up?"Contraseña (mínimo 6 caracteres)":"Contraseña"}" autocomplete="${up?"new-password":"current-password"}">
+     <button class="btn obmain" data-cauth="${up?"up":"in"}" data-px="o">${up?"Crear cuenta":"Entrar"}</button>
+     <div class="status idle" id="ost"></div>
+     ${up?"":`<button class="linkbtn forgot" data-cforgot="o">¿Has olvidado la contraseña?</button>`}
+     <button class="linkbtn obswap" data-obemail="${up?"in":"up"}">${up?"¿Ya tienes cuenta? <b>Inicia sesión</b>":"¿No tienes cuenta? <b>Crea una</b>"}</button>
+     ${up?`<p class="oblegal">${legalAccept("Al crear la cuenta aceptas")}</p>`:""}</div>`
+   :`<div class="obhead"><div class="obicon k-soon">${I.cloud}</div><h2>Guarda tu biblioteca</h2>
     <p>Con una cuenta tus listas, episodios y valoraciones se sincronizan entre el móvil, la web y el ordenador. Si cambias de móvil, no pierdes nada.</p></div>
     <div class="obacts">
      <button class="gbtn" data-google${noG()}>${I.google}<span>Continuar con Google</span></button>
-     ${OB.email?`<div class="obform"><input id="oEmail" type="email" placeholder="Correo" autocomplete="email" autocapitalize="off" spellcheck="false">
-      <input id="oPw" type="password" placeholder="Contraseña (mínimo 6 caracteres)" autocomplete="current-password">
-      <div class="row"><button class="btn ghost" data-cauth="up" data-px="o">Crear cuenta</button><button class="btn" data-cauth="in" data-px="o">Entrar</button></div>
-      <button class="linkbtn forgot" data-cforgot="o">¿Has olvidado la contraseña?</button>
-      <div class="status idle" id="ost"></div></div>`
-     :`<button class="btn ghost obmail" data-obemail>${I.mail}<span>Continuar con correo</span></button>`}
+     <button class="btn ghost obmail" data-obemail="up">${I.mail}<span>Crear cuenta</span></button>
+     <button class="btn ghost obmail" data-obemail="in">${I.person}<span>Iniciar sesión</span></button>
      <p class="oblegal">${legalAccept("Al continuar aceptas")}</p>
     </div>`;
    authConfig().then(c=>{if(AUTHCFG&&!c.google)el.querySelectorAll("[data-google]").forEach(x=>x.style.display="none");});
@@ -4292,7 +4318,7 @@ function obPaint(){
  /* El fondo de carátulas se pinta una sola vez: al cambiar de paso solo cambia la tarjeta (si no, las imágenes se recargan y parpadea) */
  if(!el.querySelector(".obshade"))el.innerHTML=obBackdrop()+`<div class="obshade"></div><div class="obcard"></div>`;
  const card=el.querySelector(".obcard");card.className=`obcard st-${st}`;
- card.innerHTML=`${OB.step>0&&(logged()||OB.step>1)?`<button class="obback" data-obback aria-label="Atrás">${I.back}</button>`:""}${obDots()}<div class="obbody">${body}</div>`;card.scrollTop=0;
+ card.innerHTML=`${OB.step>0||OB.email?`<button class="obback" data-obback aria-label="Atrás">${I.back}</button>`:""}${obDots()}<div class="obbody">${body}</div>`;card.scrollTop=0;
  animateIn(card.querySelector(".obbody"));
 }
 /* Tras entrar con Google o correo durante la introducción */
@@ -4304,8 +4330,8 @@ function obSavePicks(){
 document.addEventListener("click",e=>{
  const t=e.target;if(!t.closest("#onb"))return;let n;
  if(n=t.closest("[data-obnext]")){if(OB_STEPS[OB.step]==="cuenta"&&!logged()){toast("Inicia sesión o crea una cuenta para continuar.");return;}if(OB_STEPS[OB.step]==="visto")obSavePicks();OB.step=Math.min(OB.step+1,OB_STEPS.length-1);OB.email=false;obPaint();return;}
- if(n=t.closest("[data-obback]")){if(!logged()&&OB.step===1)return;OB.step=Math.max(0,OB.step-1);OB.email=false;obPaint();return;}
- if(n=t.closest("[data-obemail]")){OB.email=true;obPaint();setTimeout(()=>{const i=$("oEmail");if(i)i.focus();},350);return;}
+ if(n=t.closest("[data-obback]")){if(OB.email){OB.email=false;obPaint();return;}OB.step=Math.max(0,OB.step-1);obPaint();return;}
+ if(n=t.closest("[data-obemail]")){OB.email=n.dataset.obemail;obPaint();setTimeout(()=>{const i=$("oEmail");if(i)i.focus();},350);return;}
  if(n=t.closest("[data-obimport]")){openData();setTimeout(()=>$("xFile").click(),50);return;}
  if(n=t.closest("[data-obpick]")){const k=n.dataset.obpick;if(has(S.watched,k))return;OB.picks.has(k)?OB.picks.delete(k):OB.picks.add(k);n.classList.toggle("on",OB.picks.has(k));
   const b=$("onb").querySelector(".obbar .btn"),c=OB.picks.size;if(b)b.textContent=c?`Continuar · ${c} vista${c>1?"s":""}`:"Continuar";return;}
@@ -4657,11 +4683,59 @@ if(NATIVE){
   if(n.classList.contains("warn"))try{NATIVE.openSystemSettings();}catch(e){}};
 }
 
+/* Tráiler: se reproduce aquí mismo, como en YouTube. En grande; deslizar hacia abajo, la flecha, Esc o «atrás» lo
+   dejan pequeño en una esquina y sigue sonando mientras navegas; tocarlo lo vuelve a abrir. Es siempre el mismo
+   iframe (moverlo de sitio en el DOM lo recargaría): solo cambia de tamaño y posición. */
+var TR={left:false,pull:0};
+function trRects(){
+ const W=innerWidth,H=innerHeight,top=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sat"))||0;
+ const fw=Math.min(W,1100),fh=fw*9/16,fx=(W-fw)/2,fy=(document.querySelector("#trv .trtop").getBoundingClientRect().bottom)||56;
+ const mw=Math.min(W*.5,W>700?320:240),mh=mw*9/16,m=12,nav=document.querySelector(".nav"),nb=nav&&nav.offsetParent?nav.getBoundingClientRect().top:H-16;
+ return{full:{x:fx,y:fy,w:fw,h:fh},mini:{x:TR.left?m:W-mw-m,y:Math.min(nb,H)-mh-12,w:mw,h:mh}};
+}
+function trPlace(r){const b=document.querySelector("#trv .trbox");b.style.left=r.x+"px";b.style.top=r.y+"px";b.style.width=r.w+"px";b.style.height=r.h+"px";}
+function trPaint(){const v=$("trv");if(!v||!v.classList.contains("open"))return;const R=trRects(),mini=v.classList.contains("trsmall");trPlace(mini?R.mini:R.full);
+ v.querySelector(".trinfo").style.top=(R.full.y+R.full.h+16)+"px";}
+function trailerOpen(id,title){
+ let v=$("trv");
+ if(!v){v=document.createElement("div");v.id="trv";
+  v.innerHTML=`<div class="trbg"><div class="trtop"><button class="trmin" aria-label="Minimizar">${I.chev}</button><button class="trx" aria-label="Cerrar">${I.x}</button></div><div class="trinfo"><b></b><span>Tráiler · Desliza hacia abajo para seguir navegando</span></div></div>
+   <div class="trbox"><iframe allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><div class="trtap"></div><button class="trx2" aria-label="Cerrar">${I.x}</button></div>`;
+  document.body.appendChild(v);
+  v.querySelector(".trmin").onclick=()=>trailerMin();
+  v.querySelector(".trx").onclick=v.querySelector(".trx2").onclick=e=>{e.stopPropagation();trailerClose(true);};
+  /* En grande: arrastrar hacia abajo sobre el fondo lo minimiza */
+  const bg=v.querySelector(".trbg");let y0=null;
+  bg.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;y0=e.clientY;});
+  bg.addEventListener("pointermove",e=>{if(y0==null)return;const dy=Math.max(0,e.clientY-y0);if(dy>8){v.classList.add("drag");const R=trRects().full;trPlace({...R,y:R.y+dy});}});
+  bg.addEventListener("pointerup",e=>{if(y0==null)return;const dy=e.clientY-y0;y0=null;v.classList.remove("drag");if(dy>innerHeight*.15)trailerMin();else trPaint();});
+  /* En pequeño: tocar lo abre; arrastrar lo cambia de esquina; tirarlo hacia abajo lo cierra */
+  const tap=v.querySelector(".trtap");let p0=null,moved=false;
+  tap.addEventListener("pointerdown",e=>{p0={x:e.clientX,y:e.clientY};moved=false;tap.setPointerCapture(e.pointerId);});
+  tap.addEventListener("pointermove",e=>{if(!p0)return;const dx=e.clientX-p0.x,dy=e.clientY-p0.y;if(!moved&&Math.hypot(dx,dy)<8)return;moved=true;v.classList.add("drag");const R=trRects().mini;trPlace({...R,x:R.x+dx,y:R.y+Math.min(dy,R.h*1.5)});});
+  tap.addEventListener("pointerup",e=>{if(!p0)return;const dx=e.clientX-p0.x,dy=e.clientY-p0.y;p0=null;v.classList.remove("drag");
+   if(!moved){trailerMax();return;}
+   const R=trRects().mini;if(dy>R.h*.9){trailerClose(true);return;}TR.left=(R.x+dx+R.w/2)<innerWidth/2;trPaint();});
+  addEventListener("resize",trPaint);
+ }
+ v.querySelector(".trinfo b").textContent=title||"";
+ v.querySelector("iframe").src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3";
+ v.classList.add("open","trsmall","drag");trPaint();   // entra creciendo desde la esquina
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{v.classList.remove("drag");trailerMax();}));
+}
+function trailerMax(){const v=$("trv");if(!v)return;v.classList.remove("trsmall");trPaint();}
+function trailerMin(){const v=$("trv");if(!v||!v.classList.contains("open")||v.classList.contains("trsmall"))return false;v.classList.add("trsmall");trPaint();return true;}
+function trailerClose(){const v=$("trv");if(!v||!v.classList.contains("open"))return false;v.classList.remove("open","trsmall");v.querySelector("iframe").src="about:blank";return true;}
+document.addEventListener("click",e=>{const a=e.target.closest("[data-trailer]");if(!a)return;e.preventDefault();trailerOpen(a.dataset.trailer,a.dataset.title);});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")trailerMin();});
+
 /* Botón «atrás» de Android (lo llama el APK) */
 window.__back=function(){
+ if(trailerMin())return true;   // como YouTube: atrás lo minimiza
  if($("onb").classList.contains("open")){
   if(document.querySelector(".sheet.open")){closeSheets();return true;}
-  if(OB.step>0){OB.step--;OB.email=false;obPaint();return true;}
+  if(OB.email){OB.email=false;obPaint();return true;}
+  if(OB.step>0){OB.step--;obPaint();return true;}
   return false;
  }
  if(document.querySelector(".sheet.open")){closeSheets();return true;}
@@ -4721,7 +4795,7 @@ window.scrollTo(0,0);
  /* La bienvenida se abre ya, antes de cargar el catálogo: así no se ve antes Inicio cargando por detrás */
  const obAt=(()=>{try{const v=localStorage.getItem(OBKEY);return v==null?null:+v;}catch(e){return null;}})();
  if(!S.onboarded&&!obFresh()){S.onboarded=true;save();}           // quien ya usaba la app no ve la introducción
- if(!logged())obOpen(1,true);                      // cuenta obligatoria: no se permite usar Reelog sin sesión
+ if(!logged())obOpen(0,true);                      // cuenta obligatoria: sin sesión se empieza por la bienvenida
  else if(!S.onboarded)obOpen(obAt!=null?obAt:0,true);
  renderHome(true);try{await loadRemote();}catch(e){goOff(e);}
  BOOTING=false;obBgRefresh();
