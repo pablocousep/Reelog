@@ -112,6 +112,8 @@ fun AppRoot(onExit: () -> Unit) {
         }
         // Tráiler de YouTube a pantalla completa
         TrailerPlayer()
+        // Aviso de versión nueva (APK de GitHub)
+        UpdateBar(Modifier.align(Alignment.BottomCenter))
         // Introducción de la primera vez (por encima de todo salvo avisos y hojas)
         Onboarding()
         // Aviso breve y snack «Marcar hasta aquí»
@@ -177,5 +179,47 @@ private fun NbBtn(ic: ImageVector, ok: Boolean = false, onClick: () -> Unit) {
     io.github.pablocousep.reelog.data.Bus.rev.intValue
     Box(Modifier.padding(start = 4.dp).size(36.dp).clip(CircleShape).background(if (ok) Color.White else Color(0x1AFFFFFF)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(ic, null, tint = if (ok) Color.Black else Color.White, modifier = Modifier.size(17.dp))
+    }
+}
+
+/** Aviso de actualización, como el .updbar de la web: descargando → «Nueva versión de Reelog · Instalar». */
+@Composable
+private fun UpdateBar(mod: Modifier) {
+    val upd = Native.updater ?: return
+    val u = upd.ui
+    var hidden by remember { mutableStateOf("") }
+    LaunchedEffect(u.state, u.error) {
+        if (upd.asked && (u.state == "none" || u.state == "error")) {
+            upd.asked = false; Ui.show(if (u.state == "none") "Tienes la última versión" else "No se pudo comprobar: ${u.error.ifEmpty { "sin conexión" }}")
+        }
+        if (u.state == "ready" && u.error.isNotEmpty()) Ui.show("No se pudo instalar: ${u.error}")
+    }
+    val vis = (u.state == "downloading" || u.state == "ready" || u.state == "installing") && hidden != "${u.remote}${u.state}" && Onb.step == null
+    AnimatedVisibility(vis, mod.navigationBarsPadding().padding(bottom = 98.dp, start = 14.dp, end = 14.dp),
+        enter = fadeIn() + slideInVertically { it / 2 }, exit = fadeOut() + slideOutVertically { it / 2 }) {
+        Row(Modifier.widthIn(max = 440.dp).fillMaxWidth().shadow(24.dp, RoundedCornerShape(24.dp), ambientColor = Color.Black, spotColor = Color.Black)
+            .glass(RoundedCornerShape(24.dp), tint = Color(0xD1242428), border = Color(0x24FFFFFF), blur = 22.dp, sat = 1.6f)
+            .padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(C.accent), contentAlignment = Alignment.Center) {
+                Icon(if (u.state == "ready") Ic.spark else Ic.cloud, null, tint = Color.White, modifier = Modifier.size(20.dp))
+            }
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                when (u.state) {
+                    "ready" -> { Text("Nueva versión de Reelog", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold); Text("Lista para instalar", color = C.dim, fontSize = 13.sp) }
+                    "installing" -> { Text("Instalando…", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold); Text("Confirma en la ventana de Android", color = C.dim, fontSize = 13.sp) }
+                    else -> {
+                        Text("Descargando la nueva versión", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                        Box(Modifier.padding(top = 7.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x1FFFFFFF))) {
+                            Box(Modifier.fillMaxWidth(u.progress / 100f).fillMaxHeight().clip(RoundedCornerShape(2.dp)).background(C.accent))
+                        }
+                    }
+                }
+            }
+            if (u.state == "ready") Text("Instalar", color = Color.Black, fontSize = 13.5.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(Color.White).clickable { upd.install() }.padding(horizontal = 15.dp, vertical = 10.dp))
+            Box(Modifier.size(32.dp).clip(CircleShape).clickable { hidden = "${u.remote}${u.state}" }, contentAlignment = Alignment.Center) {
+                Icon(Ic.x, "Ocultar", tint = C.faint, modifier = Modifier.size(16.dp))
+            }
+        }
     }
 }

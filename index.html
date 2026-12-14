@@ -4734,8 +4734,12 @@ function trailerOpen(id,k){
  }
  TR.key=k;TR.docked=null;
  v.querySelector("iframe").src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3";
- v.classList.add("open","trsmall");trPlace(trMini());
- trDockPrep();$("overlay").scrollTo({top:0,behavior:"smooth"});trTrailerBtn();
+ v.classList.add("open");trDockPrep();
+ /* En su ficha empieza ya en el banner (sin volar desde la esquina); si no, en la esquina */
+ const dk=openKey===k&&$("overlay").classList.contains("open")?document.querySelector("#overlay .trdock"):null,r=dk&&dk.getBoundingClientRect();
+ if(r&&r.width&&r.bottom>r.height*.5){v.classList.add("drag");v.classList.remove("trsmall");TR.docked=true;trPlace({x:r.left,y:r.top,w:r.width,h:r.height});}
+ else{v.classList.add("trsmall");trPlace(trMini());}
+ $("overlay").scrollTo({top:0,behavior:"smooth"});trTrailerBtn();
  requestAnimationFrame(trLoop);
 }
 function trailerClose(){const v=$("trv");if(!trOn())return false;v.classList.remove("open","trsmall","drag");v.querySelector("iframe").src="about:blank";TR.key=null;TR.docked=null;trDockPrep();trTrailerBtn();return true;}

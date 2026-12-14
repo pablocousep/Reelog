@@ -184,6 +184,11 @@ class MainActivity : ComponentActivity() {
         syncTick = lifecycleScope.launch { while (true) { delay(20_000); if (ready && Cloud.logged()) Cloud.sync() } }
     }
 
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) updater.installQuiet()   // auto-actualización sin interrumpir
+    }
+
     override fun onPause() {
         super.onPause()
         updTick?.cancel(); syncTick?.cancel()

@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -90,8 +91,12 @@ fun TrailerPlayer() {
     // En el banner mientras se vea al menos la mitad del vídeo
     val docked = dock != null && dock.bottom > top + dock.height * .5f && Ui.detail.lastOrNull() == Ui.trailerKey
     val ease = CubicBezierEasing(.22f, 1f, .36f, 1f)
-    val anim = remember { Animatable(if (docked) 0f else 1f) }   // 0 = en el banner, 1 = en la esquina
-    LaunchedEffect(docked) { anim.animateTo(if (docked) 0f else 1f, tween(380, easing = ease)) }
+    // Al pulsar «Ver tráiler» en su ficha empieza ya en el banner: espera (invisible) a saber dónde está, sin volar desde la esquina
+    val inDetail = Ui.detail.lastOrNull() == Ui.trailerKey
+    var placed by remember(id) { mutableStateOf(!inDetail) }
+    LaunchedEffect(id, dock != null) { if (dock != null) placed = true }
+    val anim = remember(id) { Animatable(if (inDetail) 0f else 1f) }   // 0 = en el banner, 1 = en la esquina
+    LaunchedEffect(docked, placed) { if (placed) anim.animateTo(if (docked) 0f else 1f, tween(380, easing = ease)) }
     var left by remember { mutableStateOf(false) }
     val dragX = remember { Animatable(0f) }; val dragY = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
@@ -111,7 +116,7 @@ fun TrailerPlayer() {
         var y = lerp(from.top, my, e) + dragY.value
         if (full) { w = W; h = H; x = 0f; y = 0f }
         val r = with(d) { (12f * e).dp }
-        Box(Modifier.offset { IntOffset(x.roundToInt(), y.roundToInt()) }.size(with(d) { w.toDp() }, with(d) { h.toDp() })
+        Box(Modifier.offset { IntOffset(x.roundToInt(), y.roundToInt()) }.graphicsLayer { alpha = if (placed || full) 1f else 0f }.size(with(d) { w.toDp() }, with(d) { h.toDp() })
             .shadow(with(d) { (18f * e).dp }, RoundedCornerShape(r), ambientColor = Color.Black, spotColor = Color.Black)
             .clip(RoundedCornerShape(r)).background(Color.Black), contentAlignment = Alignment.Center) {
             // El vídeo es 16:9: en el banner (más alto) se recorta por los lados; a pantalla completa cabe entero

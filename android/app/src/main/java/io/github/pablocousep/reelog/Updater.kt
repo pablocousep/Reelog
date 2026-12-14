@@ -23,7 +23,9 @@ data class UpdState(val state: String = "none", val remote: Long = 0, val progre
  * Actualizador del APK de GitHub (en la versión de Google Play está desactivado: BuildConfig.SELF_UPDATE).
  * Mira version.json en las releases públicas de pablocousep/reelog-releases; si hay un versionCode mayor,
  * descarga el APK en segundo plano, comprueba que es Reelog y de esa versión, y avisa a la interfaz.
- * Al pulsar «Instalar», Android pide confirmación y solo acepta un APK firmado con la misma clave.
+ * Con la descarga lista aparece un aviso con «Instalar». Android solo acepta un APK firmado con la misma clave.
+ * Auto-actualización: si Reelog instaló la versión actual (a partir de la primera actualización desde la app),
+ * Android 12+ deja actualizar sin preguntar; entonces se instala sola al salir de la app, sin interrumpir.
  */
 class Updater(private val act: Activity) {
     companion object {
@@ -33,12 +35,14 @@ class Updater(private val act: Activity) {
     }
 
     var ui by mutableStateOf(UpdState()); private set
+    var asked = false                 // «Buscar actualizaciones» pulsado: avisar del resultado
+    @Volatile private var quiet = false   // instalación en segundo plano: si Android pide confirmación, no interrumpir
     private var lastCheck = 0L
     private var busy = false
 
     init { cleanOld() }
 
-    @Synchronized private fun set(s: UpdState) { act.runOnUiThread { ui = s } ; cur = s }
+    @Synchronized private fun set(s: UpdState) { android.util.Log.i("ReelogUpd", "${s.state} ${s.remote} ${s.progress}% ${s.error}"); act.runOnUiThread { ui = s } ; cur = s }
     @Volatile private var cur = UpdState()
 
     /** Comprueba si hay versión nueva (force: aunque se haya mirado hace poco). */
@@ -72,7 +76,17 @@ class Updater(private val act: Activity) {
         set(cur.copy(state = "ready"))
     }
 
-    /** Instala la versión descargada: Android muestra su propia confirmación. */
+    /** Android deja actualizar sin preguntar si la versión actual la instaló la propia app (Android 12+). */
+    private fun canQuiet(): Boolean = Build.VERSION.SDK_INT >= 31 && try {
+        act.packageManager.getInstallSourceInfo(act.packageName).installingPackageName == act.packageName
+    } catch (_: Exception) { false }
+
+    /** Al salir de la app: si hay versión descargada y Android no va a preguntar, se instala ya. */
+    fun installQuiet() {
+        if (cur.state == "ready" && cur.error.isEmpty() && canQuiet()) { quiet = true; install() }
+    }
+
+    /** Instala la versión descargada (Android pide confirmación salvo que la app pueda actualizarse sola). */
     fun install() {
         if (!enabled()) return
         val code: Long
@@ -84,7 +98,7 @@ class Updater(private val act: Activity) {
                 val pi = act.packageManager.packageInstaller
                 val p = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
                 p.setAppPackageName(act.packageName)
-                if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
+                if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
                 val id = pi.createSession(p)
                 val s = pi.openSession(id)
                 FileInputStream(apk).use { inp -> s.openWrite("reelog.apk", 0, apk.length()).use { out -> inp.copyTo(out, 64 * 1024); s.fsync(out) } }
@@ -100,6 +114,8 @@ class Updater(private val act: Activity) {
     @Suppress("DEPRECATION")
     fun onStatus(i: Intent) {
         val st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+        if (st == PackageInstaller.STATUS_PENDING_USER_ACTION && quiet) { quiet = false; set(cur.copy(state = "ready")); return }   // ya lo instalará con «Instalar»
+        quiet = false
         if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             val confirm = i.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
             if (confirm != null) try { act.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return } catch (_: Exception) { }

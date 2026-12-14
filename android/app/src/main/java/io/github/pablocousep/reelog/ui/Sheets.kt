@@ -169,7 +169,7 @@ private fun SettingsSheet() {
     }
     Row(Modifier.padding(top = 6.dp)) {
         Text("Reelog versión ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", color = C.faint, fontSize = 11.5.sp)
-        if (upd != null && io.github.pablocousep.reelog.Updater.enabled()) Text("  ·  Buscar actualizaciones", color = C.blue, fontSize = 12.sp, modifier = Modifier.clickable { Ui.show("Buscando actualizaciones…"); upd.check(true) })
+        if (upd != null && io.github.pablocousep.reelog.Updater.enabled()) Text("  ·  Buscar actualizaciones", color = C.blue, fontSize = 12.sp, modifier = Modifier.clickable { Ui.show("Buscando actualizaciones…"); upd.asked = true; upd.check(true) })
     }
 }
 
