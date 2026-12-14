@@ -63,17 +63,19 @@ fun DetailScreen(k: String) {
         val src = Modifier.glassSource(1f)
         NoGlass {
         Column(src.fillMaxSize().background(C.bg).verticalScroll(scroll).padding(bottom = 120.dp)) {
-            // Fondo con parallax. Con su tráiler en marcha el banner crece y el vídeo se reproduce en él
+            // Fondo con parallax. Con su tráiler en marcha, el vídeo ES el banner: ocupa todo el ancho justo
+            // bajo la barra de estado (sin la imagen) y el título queda debajo
             val here = Ui.trailer != null && Ui.trailerKey == k
             val topIn = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
             LaunchedEffect(Ui.trailerTop) { if (here) scroll.animateScrollTo(0) }
-            BoxWithConstraints(Modifier.fillMaxWidth().then(if (here) Modifier.height(topIn + 64.dp + (LocalConfiguration.current.screenWidthDp.dp * 9f / 16f) + 96.dp) else Modifier.aspectRatio(16f / 13f)).clipToBounds()) {
-                Box(Modifier.fillMaxSize().graphicsLayer { translationY = scroll.value * .35f; val s = 1f + scroll.value / 1400f; scaleX = s; scaleY = s }.background(grad(k))) {
-                    Img(m.backdrop ?: m.poster, Modifier.fillMaxSize())
-                }
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x33000000), .55f to Color(0x80000000), 1f to Color.Black)))
-                if (here) {
-                    Box(Modifier.padding(top = topIn + 64.dp).fillMaxWidth().aspectRatio(16f / 9f).onGloballyPositioned { c ->
+            BoxWithConstraints(Modifier.fillMaxWidth().then(if (here) Modifier.height(topIn + (LocalConfiguration.current.screenWidthDp.dp * 9f / 16f) + 92.dp) else Modifier.aspectRatio(16f / 13f)).clipToBounds()) {
+                if (!here) {
+                    Box(Modifier.fillMaxSize().graphicsLayer { translationY = scroll.value * .35f; val s = 1f + scroll.value / 1400f; scaleX = s; scaleY = s }.background(grad(k))) {
+                        Img(m.backdrop ?: m.poster, Modifier.fillMaxSize())
+                    }
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x33000000), .55f to Color(0x80000000), 1f to Color.Black)))
+                } else {
+                    Box(Modifier.padding(top = topIn).fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black).onGloballyPositioned { c ->
                         if (Ui.detail.lastOrNull() == k) Ui.trailerDock = androidx.compose.ui.geometry.Rect(c.positionInRoot(), c.size.toSize())
                     })
                     DisposableEffect(Unit) { onDispose { Ui.trailerDock = null } }

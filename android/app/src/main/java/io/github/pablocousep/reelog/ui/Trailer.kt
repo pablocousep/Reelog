@@ -82,6 +82,10 @@ fun TrailerPlayer() {
                     }
                 }, onRelease = { it.release() }, modifier = Modifier.fillMaxSize())
             }
+            if (docked && e < .05f) {
+                Box(Modifier.padding(10.dp).size(36.dp).clip(CircleShape).background(Color(0x80000000)).clickable { Ui.closeDetail() },
+                    contentAlignment = Alignment.Center) { Icon(Ic.down, "Cerrar ficha", tint = Color.White, modifier = Modifier.size(20.dp)) }
+            }
             if (!docked) {
                 // En la esquina el vídeo no recibe toques: tocar lleva a su ficha; arrastrar lo cambia de esquina
                 Box(Modifier.fillMaxSize().pointerInput(Unit) {

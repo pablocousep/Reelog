@@ -86,7 +86,7 @@ fun AppRoot(onExit: () -> Unit) {
                 val bw = maxWidth / TABS.size
                 // .ind: se desliza con la curva --smooth de la web
                 val indX by animateDpAsState(bw * idx, tween(420, easing = CubicBezierEasing(.22f, 1f, .36f, 1f)), label = "ind")
-                Box(Modifier.offset(x = indX).size(width = bw, height = 56.dp).clip(IND).background(Color(0x24FFFFFF)).border(1.dp, Color(0x29FFFFFF), IND).topLight(.28f, IND))
+                Box(Modifier.offset(x = indX).size(width = bw, height = 56.dp).clip(IND).background(Color(0x24FFFFFF)))
                 Row {
                     TABS.forEach { (id, label, ic) ->
                         val on = Ui.tab == id
