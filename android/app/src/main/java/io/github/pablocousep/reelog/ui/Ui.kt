@@ -1,0 +1,263 @@
+package io.github.pablocousep.reelog.ui
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import io.github.pablocousep.reelog.data.Bus
+import io.github.pablocousep.reelog.data.Checkin
+import io.github.pablocousep.reelog.data.Chk
+import io.github.pablocousep.reelog.data.Cloud
+import io.github.pablocousep.reelog.data.Dates
+import io.github.pablocousep.reelog.data.Store
+import io.github.pablocousep.reelog.data.Title
+import io.github.pablocousep.reelog.data.Tmdb
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** Hojas que suben desde abajo (las .sheet de la web) */
+sealed class Sheet {
+    data object Settings : Sheet()
+    data object Filters : Sheet()
+    data object Data : Sheet()
+    data object Account : Sheet()
+    data object NewPassword : Sheet()
+    data object MyProv : Sheet()
+    data object HomeEdit : Sheet()
+    data object EpiPicker : Sheet()
+    data class When(val title: String, val sub: String, val airDate: String?, val airMany: Boolean) : Sheet()
+    data class Rate(val k: String) : Sheet()
+    data class Pick(val k: String) : Sheet()
+    data class NewList(val add: String?) : Sheet()
+    data class EditList(val id: String) : Sheet()
+    data class Poll(val k: String, val s: Int, val e: Int) : Sheet()
+    data class DiaryEdit(val id: String) : Sheet()
+    data class Person(val id: Int) : Sheet()
+    data object Stats : Sheet()
+    data class SoSetup(val edit: Boolean) : Sheet()
+    data class AddFriends(val q: String) : Sheet()
+    data class FriendProfile(val id: String) : Sheet()
+    data class Recommend(val k: String) : Sheet()
+    data class Report(val id: String) : Sheet()
+    data class Year(val y: String?) : Sheet()
+    data class ShareImage(val title: String) : Sheet()
+}
+
+/** Respuesta de «¿Cuándo lo viste?»: now | air | date */
+data class WhenChoice(val mode: String, val date: String? = null)
+
+fun stampOf(c: WhenChoice, airDate: String?): String = when {
+    c.mode == "date" -> c.date!!
+    c.mode == "air" && !airDate.isNullOrEmpty() && airDate <= Dates.today() -> airDate
+    else -> Dates.nowStamp()
+}
+
+data class Snack(val text: String, val action: String, val run: () -> Unit)
+
+/** Estado de la interfaz: pestaña, ficha abierta, hojas, avisos */
+object Ui {
+    var tab by mutableStateOf("home")
+    val detail = mutableStateListOf<String>()       // pila de fichas abiertas
+    val openKey get() = detail.lastOrNull()
+    var sheet by mutableStateOf<Sheet?>(null)
+    var toast by mutableStateOf<String?>(null); private var toastJob: Job? = null
+    var snack by mutableStateOf<Snack?>(null); private var snackJob: Job? = null
+    var libList by mutableStateOf<String?>(null)
+    var progTab by mutableStateOf("a"); var movTab by mutableStateOf("a"); var actTab by mutableStateOf("news")
+    var wlFilter by mutableStateOf("all")
+    /** Modo de una lista propia: grid, sort o tier (lmode de la web) y carátula elegida en la tier list */
+    var lmode by mutableStateOf("grid")
+    var tierSel by mutableStateOf<String?>(null)
+    var trailer by mutableStateOf<String?>(null)   // vídeo de YouTube abierto encima de todo
+    var trailerTitle by mutableStateOf("")
+    var trailerMini by mutableStateOf(false)      // reproductor pequeño en una esquina mientras navegas
+    fun playTrailer(id: String, title: String) { trailerTitle = title; trailerMini = false; trailer = id }
+    var curSeason by mutableStateOf(1); var curEp by mutableStateOf(1)
+    var focusSearch by mutableStateOf(0)
+    private var whenRes: CompletableDeferred<WhenChoice?>? = null
+    private val scope get() = Cloud.scope
+
+    fun show(msg: String) {
+        toast = msg; toastJob?.cancel()
+        toastJob = scope.launch { delay(1800); toast = null }
+    }
+    fun snack(s: Snack) {
+        toast = null; snack = s; snackJob?.cancel()
+        snackJob = scope.launch { delay(6000); snack = null }
+    }
+    fun hideSnack() { snackJob?.cancel(); snack = null }
+
+    fun open(k: String) {
+        val m = Store.item(k) ?: return
+        sheet = null
+        if (openKey == k) return
+        detail.add(k)
+        val n = Store.nextEp(m)
+        curSeason = n?.s ?: m.seasons?.firstOrNull()?.n ?: 1; curEp = n?.e ?: 1
+        scope.launch {
+            val was = m.full
+            Tmdb.ensureFull(m)
+            if (!was && m.full && openKey == k) { val n2 = Store.nextEp(m); curSeason = n2?.s ?: m.seasons?.firstOrNull()?.n ?: 1; curEp = n2?.e ?: 1 }
+            io.github.pablocousep.reelog.data.Imdb.want(k)
+        }
+    }
+    fun closeDetail() { hideSnack(); if (detail.isNotEmpty()) detail.removeAt(detail.size - 1) }
+
+    /** Pregunta cuándo se vio. null si se cancela */
+    suspend fun askWhen(title: String, sub: String, airDate: String? = null, airMany: Boolean = false): WhenChoice? {
+        whenRes?.complete(null)
+        val d = CompletableDeferred<WhenChoice?>(); whenRes = d
+        sheet = Sheet.When(title, sub, airDate, airMany)
+        return d.await()
+    }
+    fun answerWhen(c: WhenChoice?) { val d = whenRes; whenRes = null; if (sheet is Sheet.When) sheet = null; d?.complete(c) }
+    fun closeSheet() { if (sheet is Sheet.When) answerWhen(null) else sheet = null }
+
+    /** Botón atrás de Android: cierra hoja, ficha, lista o vuelve a Inicio. false = salir */
+    fun back(): Boolean {
+        if (trailer != null && !trailerMini) { trailerMini = true; return true }   // como YouTube: atrás lo minimiza
+        if (sheet != null) { closeSheet(); return true }
+        if (detail.isNotEmpty()) { closeDetail(); return true }
+        if (tab == "library" && libList != null) { libList = null; return true }
+        if (tab == "home" && io.github.pablocousep.reelog.data.Explore.exploring) {
+            io.github.pablocousep.reelog.data.Explore.q = ""; io.github.pablocousep.reelog.data.Explore.genre = null
+            io.github.pablocousep.reelog.data.Explore.f = io.github.pablocousep.reelog.data.Filters(); return true
+        }
+        if (tab != "home") { tab = "home"; return true }
+        return false
+    }
+}
+
+/** Acciones sobre la biblioteca (doAction, toggleWatched, tapEpisode… de la web) */
+object Act {
+    private val scope get() = Cloud.scope
+
+    fun quickAdd(k: String) { val (_, msg) = Store.addPending(k); Store.save(); Ui.show(msg) }
+
+    fun pending(k: String) = quickAdd(k)
+    fun fav(k: String) { val msg = Store.toggleFav(k); Store.save(); Ui.show(msg) }
+
+    fun watched(k: String) = scope.launch {
+        val m = Store.item(k) ?: return@launch
+        if (k in Store.watched) { Ui.show(Store.unwatch(k)); Store.save(); return@launch }
+        if (m.isSerie) { markSeriesWatched(m); return@launch }
+        val c = Ui.askWhen("¿Cuándo la viste?", m.title, m.date) ?: return@launch
+        Ui.show(Store.setWatched(k, stampOf(c, m.date))); Store.save()
+    }
+
+    /** Serie completa: marca todos los episodios emitidos con la fecha elegida */
+    private suspend fun markSeriesWatched(m: Title) {
+        val k = m.key
+        val c = Ui.askWhen("¿Cuándo terminaste la serie?", m.title, null, true) ?: return
+        Ui.show("Marcando episodios…")
+        Tmdb.ensureFull(m)
+        val ss = (m.seasons ?: emptyList()).take(40)
+        ss.forEach { try { Tmdb.loadSeason(m, it.n) } catch (e: Exception) { } }
+        val w = Store.epsOf(k); val la = m.lastAired; val today = Dates.today()
+        ss.forEach { se ->
+            val eps = Tmdb.seasonCached(m, se.n)
+            if (!eps.isNullOrEmpty()) eps.forEach { ep -> if (ep.date.isNotEmpty() && ep.date > today) return@forEach; if (!w.containsKey("${se.n}x${ep.n}")) Store.setEp(k, se.n, ep.n, stampOf(c, ep.date)) }
+            else for (i in 1..se.count) { if (la != null && (se.n > la.s || (se.n == la.s && i > la.e))) break; if (!w.containsKey("${se.n}x$i")) Store.setEp(k, se.n, i, stampOf(c, null)) }
+        }
+        val msg = Store.setWatched(k, if (c.mode == "air") Store.latestEp(k) ?: Dates.nowStamp() else stampOf(c, null))
+        Store.save(); Ui.show(msg)
+    }
+
+    fun rate(k: String, n: Int) { Ui.show(Store.rate(k, n)); Store.save() }
+
+    /** ✓ del siguiente episodio (Continuar viendo, Mis series) */
+    fun markNext(k: String) = scope.launch {
+        val m = Store.item(k) ?: return@launch
+        val n = Store.nextEp(m) ?: return@launch
+        val date = try { Tmdb.loadSeason(m, n.s).find { it.n == n.e }?.date } catch (e: Exception) { null }
+        val c = Ui.askWhen("¿Cuándo lo viste?", "${m.title} · T${n.s} · E${n.e}", date) ?: return@launch
+        Store.setEp(k, n.s, n.e, stampOf(c, date)); Store.logAct(k, "ep", "T${n.s}·E${n.e}")
+        val done = Store.checkComplete(m); Store.save()
+        Ui.show(if (done) "¡Serie completada!" else "T${n.s} · E${n.e} vista")
+        Checkin.cur?.let { if (it.k == k && it.s == n.s && it.e == n.e) Checkin.end() }
+        maybePoll(m, n.s, n.e)
+    }
+
+    /** Tocar el botón de un episodio en la ficha */
+    fun tapEpisode(m: Title, s: Int, e: Int) = scope.launch {
+        val k = m.key
+        val ep = Tmdb.seasonCached(m, s)?.find { it.n == e }
+        if (ep != null && ep.date.isNotEmpty() && ep.date > Dates.today()) return@launch
+        if (Store.epsOf(k).containsKey("${s}x$e")) { Store.setEp(k, s, e, null); afterEps(m); Ui.hideSnack(); return@launch }
+        val c = Ui.askWhen("¿Cuándo lo viste?", "${m.title} · T$s · E$e", ep?.date) ?: return@launch
+        if (Ui.openKey != k) return@launch
+        Store.setEp(k, s, e, stampOf(c, ep?.date)); Store.logAct(k, "ep", "T$s·E$e"); afterEps(m)
+        Checkin.cur?.let { if (it.k == k && it.s == s && it.e == e) Checkin.end() }
+        maybePoll(m, s, e)
+        val prev = prevUnwatched(m, s, e)
+        if (prev.isNotEmpty()) Ui.snack(Snack(if (prev.size == 1) "Queda 1 anterior sin ver" else "Quedan ${prev.size} anteriores sin ver", "Marcar hasta aquí") {
+            scope.launch {
+                Ui.hideSnack()
+                if (c.mode == "air") prev.map { it.first }.distinct().forEach { try { Tmdb.loadSeason(m, it) } catch (x: Exception) { } }
+                prev.forEach { (a, b) -> Store.setEp(k, a, b, stampOf(c, Tmdb.seasonCached(m, a)?.find { it.n == b }?.date)) }
+                Store.logAct(k, "ep", "hasta T$s·E$e"); afterEps(m); Ui.show("Visto hasta T$s · E$e")
+            }
+        }) else Ui.hideSnack()
+    }
+
+    private fun prevUnwatched(m: Title, s: Int, e: Int): List<Pair<Int, Int>> {
+        val w = Store.epsOf(m.key); val out = mutableListOf<Pair<Int, Int>>()
+        m.seasons?.forEach { se -> if (se.n > s) return@forEach; val top = if (se.n < s) se.count else e - 1; for (i in 1..top) if (!w.containsKey("${se.n}x$i")) out.add(se.n to i) }
+        return out
+    }
+
+    private fun afterEps(m: Title) { val done = Store.checkComplete(m); Store.save(); if (done) Ui.show("¡Serie completada!") }
+
+    fun seasonAll(m: Title, s: Int) = scope.launch {
+        val k = m.key; val today = Dates.today()
+        val eps = (try { Tmdb.loadSeason(m, s) } catch (e: Exception) { emptyList() }).filter { !(it.date.isNotEmpty() && it.date > today) }
+        if (eps.isEmpty()) return@launch
+        val w = Store.epsOf(k)
+        if (eps.all { w.containsKey("${s}x${it.n}") }) { eps.forEach { Store.setEp(k, s, it.n, null) }; Ui.show("Temporada $s desmarcada") }
+        else {
+            val c = Ui.askWhen("¿Cuándo viste la temporada $s?", m.title, null, true) ?: return@launch
+            if (Ui.openKey != k) return@launch
+            eps.filter { !Store.epsOf(k).containsKey("${s}x${it.n}") }.forEach { Store.setEp(k, s, it.n, stampOf(c, it.date)) }
+            Store.logAct(k, "ep", "la temporada $s"); Ui.show("Temporada $s vista")
+        }
+        afterEps(m)
+    }
+
+    fun maybePoll(m: Title, s: Int, e: Int) {
+        if (!Store.epPoll) return
+        scope.launch { delay(450); if (Ui.sheet == null) Ui.sheet = Sheet.Poll(m.key, s, e) }
+    }
+
+    /* ---- Check-in «Viendo ahora» ---- */
+    fun startCheckin(k: String) = scope.launch {
+        val m = Store.item(k) ?: return@launch
+        if (Checkin.cur?.k == k) { Ui.show("Ya la estás viendo. Usa la barra de abajo para terminar"); return@launch }
+        Tmdb.ensureFull(m)
+        var s = 0; var e = 0; var dur: Int; var name = ""
+        if (m.isSerie) {
+            val n = Store.nextEp(m) ?: run { Ui.show(if (m.seasons != null) "No te quedan episodios emitidos" else "Cargando episodios… prueba otra vez"); return@launch }
+            s = n.s; e = n.e
+            val ep = try { Tmdb.loadSeason(m, s).find { it.n == e } } catch (x: Exception) { null }
+            dur = ep?.rt ?: 0; name = ep?.name.orEmpty()
+            if (dur == 0) dur = if (m.epRun > 0) m.epRun else 45
+        } else dur = if (m.rtMin > 0) m.rtMin else parseRt(m.runtime).takeIf { it > 0 } ?: 110
+        val prev = Checkin.cur?.title
+        Checkin.start(Chk(k, s, e, dur, System.currentTimeMillis(), 0, 0, m.title, name, m.poster, false))
+        Store.remember(k); Store.save()
+        val end = Dates.hhmm(System.currentTimeMillis() + dur * 60000L)
+        Ui.show(if (prev != null) "Cambiado a ${m.title} · acaba a las $end" else "¡A disfrutar! Acaba a las $end")
+    }
+    fun finishCheckin() {
+        val c = Checkin.cur ?: return; val m = Store.item(c.k) ?: run { Checkin.end(); return }
+        if (c.s > 0) {
+            Store.setEp(c.k, c.s, c.e, Dates.nowStamp()); Store.logAct(c.k, "ep", "T${c.s}·E${c.e}")
+            val done = Store.checkComplete(m); Store.save(); Checkin.end()
+            Ui.show(if (done) "¡Serie completada!" else "T${c.s} · E${c.e} vista"); maybePoll(m, c.s, c.e)
+        } else { val msg = Store.setWatched(c.k, Dates.nowStamp()); Store.save(); Checkin.end(); Ui.show(msg) }
+    }
+    private fun parseRt(s: String): Int { val h = Regex("(\\d+)h").find(s)?.groupValues?.get(1)?.toInt() ?: 0; val mm = Regex("(\\d+)m").find(s)?.groupValues?.get(1)?.toInt() ?: 0; return h * 60 + mm }
+
+    fun touch() = Bus.bump()
+}

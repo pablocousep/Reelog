@@ -1,0 +1,162 @@
+package io.github.pablocousep.reelog
+
+import android.app.Activity
+import android.app.PendingIntent
+import android.content.Intent
+import android.content.pm.PackageInstaller
+import android.os.Build
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import io.github.pablocousep.reelog.data.Net
+import okhttp3.Request
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+
+/** Estado del actualizador que ve la interfaz */
+data class UpdState(val state: String = "none", val remote: Long = 0, val progress: Int = 0, val error: String = "")
+
+/**
+ * Actualizador del APK de GitHub (en la versión de Google Play está desactivado: BuildConfig.SELF_UPDATE).
+ * Mira version.json en las releases públicas de pablocousep/reelog-releases; si hay un versionCode mayor,
+ * descarga el APK en segundo plano, comprueba que es Reelog y de esa versión, y avisa a la interfaz.
+ * Al pulsar «Instalar», Android pide confirmación y solo acepta un APK firmado con la misma clave.
+ */
+class Updater(private val act: Activity) {
+    companion object {
+        const val ACTION_STATUS = "io.github.pablocousep.reelog.UPDATE_STATUS"
+        private const val MIN_GAP = 10 * 60 * 1000L   // como mucho una comprobación cada 10 minutos
+        fun enabled() = BuildConfig.SELF_UPDATE && BuildConfig.UPDATE_BASE.startsWith("https://github.com/")
+    }
+
+    var ui by mutableStateOf(UpdState()); private set
+    private var lastCheck = 0L
+    private var busy = false
+
+    init { cleanOld() }
+
+    @Synchronized private fun set(s: UpdState) { act.runOnUiThread { ui = s } ; cur = s }
+    @Volatile private var cur = UpdState()
+
+    /** Comprueba si hay versión nueva (force: aunque se haya mirado hace poco). */
+    fun check(force: Boolean) {
+        if (!enabled()) return
+        synchronized(this) {
+            if (busy || cur.state == "installing") return
+            if (!force && System.currentTimeMillis() - lastCheck < MIN_GAP) return
+            if (cur.state == "ready" && !force) return
+            busy = true; lastCheck = System.currentTimeMillis()
+        }
+        Thread({
+            try { run0(force) } catch (e: Throwable) { set(cur.copy(state = "error", error = e.message.toString())) }
+            finally { synchronized(this) { busy = false } }
+        }, "reelog-update").start()
+    }
+
+    private fun run0(force: Boolean) {
+        if (force) set(cur.copy(state = "checking"))
+        val v = JSONObject(String(get(BuildConfig.UPDATE_BASE + "latest/download/version.json", 64 * 1024), Charsets.UTF_8))
+        val code = v.getLong("versionCode")
+        set(cur.copy(remote = code, error = ""))
+        if (code <= BuildConfig.VERSION_CODE) { set(cur.copy(state = "none")); return }
+        val apk = apkFile(code)
+        if (apk.exists() && isValid(apk, code)) { set(cur.copy(state = "ready")); return }
+        set(cur.copy(state = "downloading", progress = 0))
+        val tmp = File(apk.path + ".part")
+        download(BuildConfig.UPDATE_BASE + "latest/download/reelog.apk", tmp)
+        if (!isValid(tmp, code)) { tmp.delete(); throw Exception("El archivo descargado no es la versión esperada") }
+        if (!tmp.renameTo(apk)) throw Exception("No se pudo guardar la actualización")
+        set(cur.copy(state = "ready"))
+    }
+
+    /** Instala la versión descargada: Android muestra su propia confirmación. */
+    fun install() {
+        if (!enabled()) return
+        val code: Long
+        synchronized(this) { if (cur.state != "ready") return; code = cur.remote }
+        set(cur.copy(state = "installing"))
+        Thread({
+            try {
+                val apk = apkFile(code)
+                val pi = act.packageManager.packageInstaller
+                val p = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+                p.setAppPackageName(act.packageName)
+                if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
+                val id = pi.createSession(p)
+                val s = pi.openSession(id)
+                FileInputStream(apk).use { inp -> s.openWrite("reelog.apk", 0, apk.length()).use { out -> inp.copyTo(out, 64 * 1024); s.fsync(out) } }
+                val i = Intent(act, MainActivity::class.java).setAction(ACTION_STATUS)
+                val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+                s.commit(PendingIntent.getActivity(act, 41, i, flags).intentSender)
+                s.close()
+            } catch (e: Throwable) { set(cur.copy(state = "ready", error = e.message.toString())) }
+        }, "reelog-install").start()
+    }
+
+    /** Respuesta del instalador de Android (llega a MainActivity como intent). */
+    @Suppress("DEPRECATION")
+    fun onStatus(i: Intent) {
+        val st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+        if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            val confirm = i.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+            if (confirm != null) try { act.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return } catch (_: Exception) { }
+        }
+        // Cancelado o fallido: se puede volver a intentar
+        val msg = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
+        set(cur.copy(state = "ready", error = if (st == PackageInstaller.STATUS_FAILURE_ABORTED) "" else msg.orEmpty()))
+    }
+
+    private fun dir(): File = File(act.cacheDir, "updates").also { if (!it.exists()) it.mkdirs() }
+    private fun apkFile(code: Long) = File(dir(), "reelog-$code.apk")
+
+    /** Borra descargas de versiones que ya están instaladas. */
+    private fun cleanOld() {
+        dir().listFiles()?.forEach { f ->
+            val n = f.name
+            if (n.endsWith(".part")) { f.delete(); return@forEach }
+            val c = n.removePrefix("reelog-").removeSuffix(".apk").toLongOrNull()
+            if (c == null || c <= BuildConfig.VERSION_CODE) f.delete()
+        }
+    }
+
+    /** El APK tiene que ser Reelog y de la versión anunciada (la firma la comprueba Android al instalar). */
+    @Suppress("DEPRECATION")
+    private fun isValid(f: File, code: Long): Boolean {
+        val info = act.packageManager.getPackageArchiveInfo(f.path, 0) ?: return false
+        if (act.packageName != info.packageName) return false
+        val c = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+        return c == code
+    }
+
+    private fun open(url: String): okhttp3.Response {
+        if (!url.startsWith(BuildConfig.UPDATE_BASE)) throw Exception("Origen no permitido")
+        val r = Net.http.newCall(Request.Builder().url(url).header("User-Agent", "Reelog-Android").header("Cache-Control", "no-cache").build()).execute()
+        if (r.code != 200) { r.close(); throw Exception("HTTP ${r.code}") }
+        if (!r.request.url.isHttps) { r.close(); throw Exception("Conexión no segura") }   // GitHub redirige a su CDN (también https)
+        return r
+    }
+
+    private fun get(url: String, max: Int): ByteArray = open(url).use { r ->
+        val out = ByteArrayOutputStream(); val buf = ByteArray(8192)
+        r.body!!.byteStream().use { inp -> while (true) { val n = inp.read(buf); if (n <= 0) break; out.write(buf, 0, n); if (out.size() > max) throw Exception("Respuesta demasiado grande") } }
+        out.toByteArray()
+    }
+
+    private fun download(url: String, to: File) = open(url).use { r ->
+        val total = r.body!!.contentLength()
+        r.body!!.byteStream().use { inp ->
+            FileOutputStream(to).use { out ->
+                val buf = ByteArray(64 * 1024); var done = 0L; var last = -1
+                while (true) {
+                    val n = inp.read(buf); if (n <= 0) break
+                    out.write(buf, 0, n); done += n
+                    if (done > 200L * 1024 * 1024) throw Exception("Archivo demasiado grande")
+                    if (total > 0) { val p = (done * 100 / total).toInt(); if (p != last && p % 5 == 0) { last = p; set(cur.copy(progress = p)) } }
+                }
+            }
+        }
+    }
+}
