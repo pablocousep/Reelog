@@ -3,7 +3,7 @@
 App para llevar el seguimiento de películas y series: pendientes, vistas (con fecha), favoritos, listas, valoraciones, progreso por episodios, calendario de estrenos y novedades de lo que sigues. Gratis y sin anuncios. Proyecto personal y no comercial.
 
 - **Web:** https://reelog.netlify.app/
-- **Android:** APK con la misma app dentro de un WebView, más notificaciones, widget e icono temático de Material You.
+- **Android:** app nativa en Kotlin y Jetpack Compose con la misma interfaz que la web, más notificaciones, widget e icono temático de Material You. Usa los mismos datos y la misma cuenta que la web.
 
 ## Qué incluye
 
@@ -18,7 +18,7 @@ App para llevar el seguimiento de películas y series: pendientes, vistas (con f
 ## Estructura
 
 ```
-index.html               La app completa (HTML + CSS + JS, sin dependencias): web y contenido del APK
+index.html               La web completa (HTML + CSS + JS, sin dependencias)
 privacidad.html          Política de privacidad
 condiciones.html         Condiciones de uso
 manifest.webmanifest     Manifiesto para instalar la web como app (PWA)
@@ -27,17 +27,19 @@ icon.svg, logo-r.svg     Logotipo en vectores (con fondo / solo la R)
 icon-*.png               Iconos de la web
 netlify.toml             Publicación en Netlify (solo la web)
 supabase/schema.sql      Base de datos: biblioteca por usuario, reglas de acceso y borrado de cuenta
-android/                 Proyecto de Android Studio (Java, sin librerías externas)
+android/                 Proyecto de Android Studio (Kotlin + Jetpack Compose)
   app/src/main/java/io/github/pablocousep/reelog/
-    MainActivity.java    WebView, botón atrás, archivos, inicio de sesión con Google y puente
-                         JavaScript ↔ Android (window.ReelogNative)
-    Notifier.java        Comprueba en TMDB lo que sigues y muestra las notificaciones
-    NextWidget.java      Widget de la pantalla de inicio: siguiente episodio y búsqueda
-    CheckService.java    Tarea periódica del sistema (JobScheduler), cada ~4 horas
+    MainActivity.kt      Arranque, archivos, enlaces reelog:// (Google) y migración de los datos del WebView
+    data/                Biblioteca (mismo JSON que la web), TMDB, OMDb, plataformas, novedades y Supabase
+    ui/                  Pantallas (Inicio, Series, Películas, Actividad, Biblioteca, ficha) y hojas
+    Notifier.kt          Comprueba en TMDB lo que sigues y muestra las notificaciones
+    NextWidget.kt        Widget de la pantalla de inicio: siguiente episodio y búsqueda
+    CheckService.kt      Tarea periódica del sistema (JobScheduler), cada ~4 horas
+    Updater.kt           Actualizador del APK de GitHub (solo variante «github»)
   app/src/main/res/      Icono adaptable y monocromo (vectores), widget
   app/reelog.keystore    Clave de firma (misma firma en todas las versiones)
 .github/workflows/       Compila el APK en GitHub Actions y lo publica en Releases
-tools/                   Scripts para reempaquetar y firmar el APK sin Android Studio
+tools/                   Scripts antiguos para reempaquetar el APK del WebView (ya no se usan)
 ```
 
 ## Atribución

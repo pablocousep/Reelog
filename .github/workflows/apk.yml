@@ -3,7 +3,7 @@ name: Compilar APK
 on:
   push:
     branches: [main]
-    paths: ["index.html", "android/**", ".github/workflows/apk.yml"]
+    paths: ["android/**", ".github/workflows/apk.yml"]
   workflow_dispatch:
 
 permissions:
@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - uses: gradle/actions/setup-gradle@v4
 
@@ -26,7 +26,6 @@ jobs:
       - name: Número de versión
         run: echo "VC=$(( ($(date +%s) - 1767225600) / 60 + 1000 ))" >> "$GITHUB_ENV"
 
-      # Gradle copia index.html dentro del APK él solo (tarea copyWebApp).
       # APK «github»: con actualizador. .aab «play»: sin él (Google Play no permite que la app se actualice sola).
       # La clave de firma no está en el repositorio: sale de los secretos y se borra al terminar el trabajo
       - name: Clave de firma

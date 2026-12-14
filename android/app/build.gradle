@@ -1,11 +1,19 @@
 plugins {
     id 'com.android.application'
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
+
+
+// La app redibuja todo al cambiar Bus.rev y muta los Title en sitio: sin «strong skipping», un composable
+// que recibe el mismo Title se vuelve a pintar (si no, la ficha no mostraba los datos que llegaban después)
+composeCompiler {
+    featureFlags = [org.jetbrains.kotlin.compose.compiler.gradle.ComposeFeatureFlag.StrongSkipping.disabled()]
 }
 
 android {
     namespace 'io.github.pablocousep.reelog'
-    compileSdk 36
-    buildToolsVersion '36.0.0'
+    compileSdk 37
+    buildToolsVersion '37.0.0'
 
     defaultConfig {
         applicationId 'io.github.pablocousep.reelog'
@@ -21,7 +29,7 @@ android {
 
     }
 
-    buildFeatures { buildConfig true }
+    buildFeatures { buildConfig true; compose true }
 
     // Dos variantes: «github» (el APK de releases, se actualiza solo desde GitHub) y «play» (el .aab de Google Play,
     // que no puede actualizarse por su cuenta: lo prohíbe la política de Play). Solo cambia el actualizador.
@@ -81,14 +89,28 @@ android {
     }
 }
 
-// La app web (index.html de la raíz del repositorio, con su manifiesto e icono) se mete en el APK
-// en cada compilación, también desde Android Studio. Así basta con editar index.html y darle a Run.
-def webAssets = layout.buildDirectory.dir('generated/webapp').get().asFile
-def copyWebApp = tasks.register('copyWebApp', Copy) {
-    from(rootProject.file('..')) {
-        include 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon.svg', 'logo-r.svg'
-    }
-    into webAssets
+// Antes la app era una WebView con index.html; ahora es nativa (Kotlin + Jetpack Compose).
+// Solo queda en assets migrar.html, que lee los datos que la versión web dejó en el WebView para pasarlos a la nativa.
+dependencies {
+    def bom = platform('androidx.compose:compose-bom:2026.09.00')
+    implementation bom
+    implementation 'androidx.activity:activity-compose:1.13.0'
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.material:material-icons-core'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
+    implementation 'io.coil-kt.coil3:coil-compose:3.6.3'
+    implementation 'io.coil-kt.coil3:coil-network-okhttp:3.6.3'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    // Cristal líquido como el de la web: backdrop-filter blur + saturate + brightness
+    implementation 'dev.chrisbanes.haze:haze:2.2.0'
+    implementation 'dev.chrisbanes.haze:haze-blur:2.2.0'
+    // Entrar con Google sin salir de la app (Credential Manager)
+    implementation 'androidx.credentials:credentials:1.5.0'
+    implementation 'androidx.credentials:credentials-play-services-auth:1.5.0'
+    implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'
+    // Tráilers de YouTube dentro de la app
+    implementation 'com.pierfrancescosoffritti.androidyoutubeplayer:core:13.1.0'
+    debugImplementation 'androidx.compose.ui:ui-tooling'
 }
-android.sourceSets.main.assets.srcDir(webAssets)
-tasks.named('preBuild').configure { dependsOn copyWebApp }
