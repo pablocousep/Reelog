@@ -988,7 +988,7 @@
   .sheet .lib-row > .lic{width:30px;height:30px;flex:0 0 30px;border-radius:9px;background:var(--tile,#3a3a3d);color:#fff;display:flex;align-items:center;justify-content:center}
   .sheet .lib-row > .lic svg{width:17px;height:17px}
   .sheet .lib-row > .lic.lcov{background:#2a2a2d}
-  #btnCloud .lic{--tile:#0a84ff} #btnData .lic{--tile:#30a46c} #btnInstall .lic{--tile:#636366}
+  #btnData .lic{--tile:#30a46c} #btnInstall .lic{--tile:#636366}
   #btnHome .lic{--tile:#5e5ce6} #btnSpoil .lic{--tile:#32ade6} #btnPoll .lic{--tile:#ff9f0a} #btnIntro .lic{--tile:#bf5af2}
   #btnNotif .lic{--tile:#ff375f} #btnNotifTest .lic{--tile:#ff6482}
   .sheet .lib-row.danger{justify-content:center}
@@ -1290,7 +1290,6 @@
     </div>
     <input type="file" id="photoFile" class="vh" accept="image/*">
     <div class="lib-group">
-      <div class="lib-row" id="btnCloud" style="display:none"><div class="lic" data-ic="cloud"></div><div class="lname">Sincronizar entre dispositivos<span class="lsub" id="cloudSub"></span></div><div class="lchev" data-ic="chev"></div></div>
       <div class="lib-row" id="btnData"><div class="lic" data-ic="data"></div><div class="lname">Exportar / importar datos</div><div class="lchev" data-ic="chev"></div></div>
       <div class="lib-row" id="btnInstall" style="display:none"><div class="lic" data-ic="phone"></div><div class="lname">Instalar app</div><div class="lchev" data-ic="chev"></div></div>
     </div>
@@ -1302,7 +1301,7 @@
     </div>
     <p class="nnote" id="spoilNote"></p>
     <div class="lib-group"><div class="lib-row" id="btnIntro"><div class="lic" data-ic="spark"></div><div class="lname">Ver la introducción</div><div class="lchev" data-ic="chev"></div></div></div>
-    <div class="lib-group" id="logoutGroup" style="display:none"><div class="lib-row danger" data-clogout><div class="lic" data-ic="logout"></div><div class="lname">Cerrar sesión</div></div></div>
+    <div class="lib-group" id="logoutGroup" style="display:none"><div class="lib-row danger" data-clogout><div class="lic" data-ic="logout"></div><div class="lname">Cerrar sesión</div></div><div class="lib-row danger" data-cdel><div class="lic" data-ic="x"></div><div class="lname">Eliminar cuenta</div></div></div>
     <div class="lib-group" id="notifGroup" style="display:none">
       <div class="lib-row" id="btnNotif"><div class="lic" data-ic="bell"></div><div class="lname">Notificaciones</div><div class="tgl" id="notifTgl"><i></i></div></div>
       <div class="lib-row" id="btnNotifTest"><div class="lic" data-ic="play"></div><div class="lname">Probar notificación</div><div class="lchev" data-ic="chev"></div></div>
@@ -3828,14 +3827,20 @@ async function cloudLogout(btn){
  location.reload();
 }
 var delArm=false;
-async function cloudDelete(){
- if(!delArm){delArm=true;setStatus("cst","err","Se eliminarán tu cuenta y todos sus datos de la nube, para siempre. Lo que hay en este dispositivo se queda. Pulsa otra vez para confirmar.");$("cDel").textContent="Pulsa otra vez para eliminar";return;}
- delArm=false;setStatus("cst","idle","Eliminando la cuenta…");
+var delArmT=0;
+async function cloudDelete(btn){
+ const lbl=btn&&(btn.querySelector(".lname")||btn);
+ if(Date.now()-delArmT>4000){   // primer toque: avisa; el segundo (antes de 4 s) confirma
+  delArmT=Date.now();if(lbl){lbl.dataset.t=lbl.dataset.t||lbl.textContent;lbl.textContent="Pulsa otra vez para eliminarla";
+   setTimeout(()=>{if(lbl.dataset.t)lbl.textContent=lbl.dataset.t;},4000);}
+  toast("Se borrarán tu cuenta y sus datos de la nube, para siempre");return;}
+ delArmT=0;if(lbl)lbl.textContent="Eliminando la cuenta…";
  try{
   await sb("/rest/v1/rpc/delete_my_account",{method:"POST",body:{}});
-  clearTimeout(syncT);SY={};saveSY();syncErr="";paintSync();paintSyncRow();
-  toast("Cuenta eliminada. Tus datos siguen en este dispositivo");
- }catch(e){setStatus("cst","err",e&&e.status===404?"No se pudo eliminar: falta actualizar la base de datos (supabase/schema.sql). Escríbenos y la borramos a mano.":syncExplain(e));}
+  clearTimeout(syncT);SY={};saveSY();syncErr="";
+  try{localStorage.setItem(OBKEY,"0");}catch(e){}
+  location.reload();   // sin cuenta se vuelve a la bienvenida
+ }catch(e){if(lbl&&lbl.dataset.t)lbl.textContent=lbl.dataset.t;toast(e&&e.status===404?"No se pudo eliminar: falta actualizar la base de datos. Escríbenos y la borramos a mano.":syncExplain(e));}
 }
 
 /* ---- Interfaz ---- */
@@ -4141,13 +4146,10 @@ document.addEventListener("input",e=>{if(e.target.id==="soQ"){SOC.q=e.target.val
  if(e.target.id==="soUser"){const v=e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g,"");if(v!==e.target.value)e.target.value=v;}});
 
 function paintSyncRow(){
- const row=$("btnCloud");if(!row)return;row.style.display=sbOn()?"":"none";
  const u=logged()?SY.ses.user:null;$("logoutGroup").style.display=u?"":"none";
  $("acctName").textContent=u?(u.name||"Sesión iniciada"):"Tu perfil";
  $("acctMail").textContent=u?(u.email||""):(sbOn()?"Sin cuenta: todo se guarda en este dispositivo":"");
  $("fineStore").textContent=u?"Tus listas se guardan en este dispositivo y en tu cuenta, para tenerlas en todos tus dispositivos.":"Tus listas se guardan solo en este dispositivo.";
- $("cloudSub").textContent=!logged()?"Sincroniza tus listas entre dispositivos":syncErr?"Error al sincronizar":syncBusy?"Sincronizando…":SY.last?"Sincronizado "+ago(SY.last):"Conectado";
- $("cloudSub").classList.toggle("err",!!(logged()&&syncErr));
 }
 function paintSync(){
  const b=$("cbody");delArm=false;
@@ -4176,7 +4178,6 @@ function paintSync(){
  paintSyncStatus();
 }
 function paintSyncStatus(){const w=$("cWhen");if(w)w.textContent=syncBusy?"Sincronizando…":syncErr?syncErr:SY.last?"Última sincronización: "+ago(SY.last):"Aún sin sincronizar";if(w)w.classList.toggle("err",!!syncErr);}
-$("btnCloud").onclick=()=>{paintSync();openSh("csheet");};
 document.querySelectorAll(".sheet").forEach(sh=>{const b=document.createElement("button");b.className="shx";b.setAttribute("data-shclose","");b.setAttribute("aria-label","Cerrar");b.innerHTML=I.x;
  const g=sh.querySelector(".grab");g?g.after(b):sh.prepend(b);});
 document.addEventListener("click",e=>{
@@ -4188,7 +4189,7 @@ document.addEventListener("click",e=>{
  if(n=t.closest("[data-cnewpw]")){saveNewPassword();return;}
  if(n=t.closest("[data-csync]")){setStatus("cst","idle","Sincronizando…");cloudSync().then(ok=>{setStatus("cst",ok?"ok":"err",ok?"Todo al día.":syncErr);paintSyncStatus();});return;}
  if(n=t.closest("[data-clogout]")){cloudLogout(n);return;}
- if(n=t.closest("[data-cdel]")){cloudDelete();return;}
+ if(n=t.closest("[data-cdel]")){cloudDelete(n);return;}
 });
 paintSyncRow();
 
