@@ -77,7 +77,9 @@ object Ui {
     var trailerDock by mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
     var trailerTop by mutableIntStateOf(0)          // pide a la ficha que suba al principio
     fun playTrailer(id: String, k: String) { trailerKey = k; trailer = id; trailerTop++ }
-    fun stopTrailer() { trailer = null; trailerKey = null }
+    fun stopTrailer() { trailer = null; trailerKey = null; trailerFull = 0 }
+    var trailerFull by mutableIntStateOf(0)        // 0 normal; 1 o 2: a pantalla completa en horizontal (un lado u otro)
+    var trailerHold = false                        // salió de pantalla completa con «atrás»: espera a que vuelva a estar vertical
     var curSeason by mutableStateOf(1); var curEp by mutableStateOf(1)
     var focusSearch by mutableStateOf(0)
     private var whenRes: CompletableDeferred<WhenChoice?>? = null
@@ -121,6 +123,7 @@ object Ui {
 
     /** Botón atrás de Android: cierra hoja, ficha, lista o vuelve a Inicio. false = salir */
     fun back(): Boolean {
+        if (trailerFull != 0) { trailerFull = 0; trailerHold = true; return true }
         if (sheet != null) { closeSheet(); return true }
         if (detail.isNotEmpty()) { closeDetail(); return true }
         if (tab == "library" && libList != null) { libList = null; return true }

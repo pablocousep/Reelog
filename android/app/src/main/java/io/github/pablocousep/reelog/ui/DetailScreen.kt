@@ -75,7 +75,7 @@ fun DetailScreen(k: String) {
                     }
                     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x33000000), .55f to Color(0x80000000), 1f to Color.Black)))
                 } else {
-                    Box(Modifier.padding(top = topIn).fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black).onGloballyPositioned { c ->
+                    Box(Modifier.fillMaxWidth().height(topIn + LocalConfiguration.current.screenWidthDp.dp * 9f / 16f).background(Color.Black).onGloballyPositioned { c ->
                         if (Ui.detail.lastOrNull() == k) Ui.trailerDock = androidx.compose.ui.geometry.Rect(c.positionInRoot(), c.size.toSize())
                     })
                     DisposableEffect(Unit) { onDispose { Ui.trailerDock = null } }
