@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w_next_desc">Las series que estás viendo y su siguiente episodio. Márcalo con ✓ sin abrir la app.</string>
+    <string name="w_one_desc">La serie que estás viendo, en grande, con su siguiente episodio.</string>
+    <string name="w_soon_desc">Próximos episodios y estrenos de lo que sigues.</string>
+</resources>

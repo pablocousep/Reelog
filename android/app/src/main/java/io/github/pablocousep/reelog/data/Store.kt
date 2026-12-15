@@ -57,8 +57,9 @@ object Store {
 
     var onSaved: (() -> Unit)? = null    // la nube y el widget se enteran de cada cambio
 
+    @Volatile var loaded = false   // los widgets pueden despertar la app sin abrirla
     fun init(ctx: Context) {
-        Kv.dir = ctx.filesDir
+        Kv.dir = ctx.filesDir; loaded = true
         load(Kv.read(FILE)?.let { try { JSONObject(it) } catch (e: Exception) { null } } ?: JSONObject())
     }
     fun hasLocalFile() = Kv.read(FILE) != null
@@ -307,9 +308,30 @@ object Store {
 
     /* ---------------- Widget y notificaciones ---------------- */
 
-    fun widgetRows(): List<Triple<String, String, String>> =
-        followed().filter { it.seasons != null && nextEp(it) != null && watchedCount(it.key) > 0 }.take(3)
-            .map { val n = nextEp(it)!!; Triple(it.key, it.title, "Siguiente: T${n.s} · E${n.e}") }
+    /** Datos de los widgets: lo que estás viendo (siguiente episodio) y lo que se estrena pronto */
+    fun widgetData(): org.json.JSONObject {
+        val next = org.json.JSONArray()
+        followed().filter { it.seasons != null && nextEp(it) != null && watchedCount(it.key) > 0 }
+            .sortedByDescending { latestEp(it.key) ?: "" }.take(4).forEach { m ->
+                val n = nextEp(m)!!
+                next.put(org.json.JSONObject().put("k", m.key).put("t", m.title).put("s", n.s).put("e", n.e)
+                    .put("seen", watchedCount(m.key)).put("total", airedCount(m).coerceAtLeast(watchedCount(m.key)))
+                    .put("img", m.poster ?: "").put("bd", m.backdrop ?: ""))
+            }
+        val today = Dates.today()
+        val soon = mutableListOf<org.json.JSONObject>()
+        followed().forEach { m ->
+            // La ficha (si está cargada) o la última comprobación de novedades
+            val a = m.nextAir ?: News.nextAirOf(m.key)?.let { (s, e, d) -> NextAir(s, e, d, "") } ?: return@forEach
+            if (a.date >= today) soon += org.json.JSONObject().put("k", m.key).put("t", m.title).put("d", a.date)
+                .put("sub", "T${a.s} · E${a.e}" + if (a.name.isNotEmpty() && !a.name.startsWith("Episodio")) " · ${a.name}" else "").put("img", m.poster ?: "")
+        }
+        (watchlist + lists.flatMap { it.items }).distinct().mapNotNull { item(it) }.filter { !it.isSerie && it.key !in watched }.forEach { m ->
+            val d = News.releaseOf(m.key).ifEmpty { m.date }
+            if (d >= today) soon += org.json.JSONObject().put("k", m.key).put("t", m.title).put("d", d).put("sub", "Estreno de la película").put("img", m.poster ?: "")
+        }
+        return org.json.JSONObject().put("next", next).put("soon", org.json.JSONArray(soon.sortedBy { it.optString("d") }.take(5)))
+    }
 
     /** Lo que vigilan las notificaciones: primero series en curso y lo pendiente; de lo visto, solo series */
     fun natKeys(): List<String> = (eps.keys + watchlist + favorites + lists.flatMap { it.items } + watched.filter { it.startsWith("t") })

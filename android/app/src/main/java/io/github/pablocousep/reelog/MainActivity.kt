@@ -115,7 +115,10 @@ class MainActivity : ComponentActivity() {
         if (Cloud.logged()) Cloud.sync()
         launchLater(2500) { Platforms.refresh() }
         launchLater(2000) { io.github.pablocousep.reelog.data.Social.load() }   // amigos: solicitudes y recomendaciones
-        launchLater(1500) { val c = News.check(); if (c > 0) Ui.show("$c novedad${if (c > 1) "es" else ""} de lo que sigues") }
+        launchLater(1500) {
+            val c = News.check(); if (c > 0) Ui.show("$c novedad${if (c > 1) "es" else ""} de lo que sigues")
+            withContext(Dispatchers.IO) { Notifier.syncFromStore(applicationContext) }   // los widgets, con las fechas al día
+        }
         withContext(Dispatchers.IO) { Notifier.syncFromStore(applicationContext) }
         // La primera vez pide permiso y activa las notificaciones
         if (!Store.notifAsked && Store.onboarded) { Store.notifAsked = true; Store.save(); delay(2500); setNotif(true) }

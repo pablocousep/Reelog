@@ -12,6 +12,11 @@ data class NewsItem(val id: String, val k: String, val text: String, val whenD: 
 object News {
     private const val FILE = "reelog_news.json"
     private var snap = JSONObject(); private var col = JSONObject(); private var last = 0L
+    /** Próximo episodio según la última comprobación (para los widgets): s, e, fecha */
+    fun nextAirOf(k: String): Triple<Int, Int, String>? = snap.optJSONObject(k)?.optJSONArray("ne")?.let { a ->
+        a.optString(2).takeIf { it.isNotEmpty() }?.let { Triple(a.optInt(0), a.optInt(1), it) } }
+    /** Fecha de estreno de una película según la última comprobación */
+    fun releaseOf(k: String): String = snap.optJSONObject(k)?.optString("rd").orEmpty()
     val items = mutableListOf<NewsItem>()
     val fresh = mutableSetOf<String>()   // estaban sin leer al abrir la pestaña: siguen resaltadas en esta sesión
     @Volatile private var busy = false

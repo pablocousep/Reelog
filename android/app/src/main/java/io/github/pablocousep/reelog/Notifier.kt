@@ -52,11 +52,11 @@ object Notifier {
     fun syncFromStore(c: Context) {
         val follow = JSONObject().put("key", Store.apiKey).put("prov", JSONArray(Store.myProv))
             .put("items", JSONArray().apply { Store.natKeys().forEach { k -> put(JSONObject().put("k", k).put("t", Store.item(k)?.title ?: "").put("w", if (k in Store.watchlist) 1 else 0)) } })
-        val widget = JSONArray().apply { Store.widgetRows().forEach { (k, t, e) -> put(JSONObject().put("k", k).put("t", t).put("e", e)) } }
+        val widget = Store.widgetData().toString()
         val p = prefs(c)
-        val wOld = p.getString("widget", "[]")
-        p.edit().putString("follow", follow.toString()).putString("widget", widget.toString()).apply()
-        if (wOld != widget.toString()) try { NextWidget.refresh(c) } catch (e: Throwable) { error(c, e) }
+        val wOld = p.getString("widgets", "")
+        p.edit().putString("follow", follow.toString()).putString("widgets", widget).apply()
+        if (wOld != widget) try { Widgets.refresh(c) } catch (e: Throwable) { error(c, e) }
     }
 
     /** Programa (o cancela) la comprobación periódica según el interruptor de Ajustes. */
