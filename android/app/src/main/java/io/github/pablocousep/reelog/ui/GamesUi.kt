@@ -97,6 +97,7 @@ fun GamesHome() {
             }
             return@TabPage
         }
+        Games.hero?.takeIf { f(listOf(it)).isNotEmpty() }?.let { h -> item(key = "ghero") { Hero(h) } }   // el juego del momento, como el destacado de Cine y series
         val playing = Store.gamesIn("playing"); val pend = Store.gamesIn("pending").reversed()
         if (playing.isNotEmpty()) { item { SectionTitle("Jugando ahora") { Ui.tab = "games" } }; item { Rail(playing, Ui::open, Act::quickAdd) } }
         if (pend.isNotEmpty()) { item { SectionTitle("Pendientes de jugar") { Ui.libList = "watchlist"; Ui.tab = "library" } }; item { Rail(pend, Ui::open, Act::quickAdd) } }
@@ -257,15 +258,15 @@ private fun QuickG(mod: Modifier, ic: ImageVector, label: String, on: Boolean, c
     }
 }
 
-/** Plataformas (la tuya se elige tocándola), duración, capturas y datos del estudio */
+/** Plataformas (solo informativas), tiendas, duración (no en los que no tienen final), capturas y datos del estudio */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ColumnScope.GameInfo(m: Title) {
     Bus.rev.intValue
-    val k = m.key; val st = Store.gameState(k); val mine = Store.gamePlat(k); val end = Store.gameEnd(m)
+    val end = Store.gameEnd(m)
     val sto = m.stores.filter { m.links[it] != null && GPlat.STORE.containsKey(it) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    if (m.platforms.isNotEmpty() || sto.isNotEmpty()) Block(if (st.isNotEmpty()) "Dónde jugar · toca dónde lo juegas" else "Dónde jugar") {
+    if (m.platforms.isNotEmpty() || sto.isNotEmpty()) Block("Dónde jugar") {
         val own = GPlat.onMine(m)
         Row(Modifier.padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             when {
@@ -287,12 +288,10 @@ fun ColumnScope.GameInfo(m: Title) {
         }
         if (m.platforms.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             GPlat.sorted(m.platforms).forEach { p ->
-                val on = p == mine
-                Row(Modifier.heightIn(min = 31.dp).clip(RoundedCornerShape(9.dp)).background(if (on) Color.White else C.elev).border(1.dp, if (on) Color.White else C.line, RoundedCornerShape(9.dp))
-                    .clickable(enabled = st.isNotEmpty()) { Store.setGamePlat(k, if (on) "" else p); Store.save() }.padding(horizontal = 11.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val col = if (on) Color.Black else C.dim
-                    GPL[p]?.let { GLogo.of(it) }?.let { Icon(it, null, tint = col, modifier = Modifier.padding(end = 6.dp).size(13.dp)) }
-                    Text(GPlat.name(p), color = col, fontSize = 12.5.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
+                Row(Modifier.heightIn(min = 31.dp).clip(RoundedCornerShape(9.dp)).background(C.elev).border(1.dp, C.line, RoundedCornerShape(9.dp))
+                    .padding(horizontal = 11.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {   // solo informativas: no se tocan
+                    GPL[p]?.let { GLogo.of(it) }?.let { Icon(it, null, tint = C.dim, modifier = Modifier.padding(end = 6.dp).size(13.dp)) }
+                    Text(GPlat.name(p), color = C.dim, fontSize = 12.5.sp)
                 }
             }
         }
@@ -311,8 +310,7 @@ fun ColumnScope.GameInfo(m: Title) {
             }
         }
     }
-    if (end) Block("Cuánto dura") { Text("No tiene final: es para jugar sin acabarlo.", color = C.dim, fontSize = 13.5.sp, lineHeight = 19.sp) }
-    else m.ttb?.let { (h, n, c) ->
+    if (!end) m.ttb?.let { (h, n, c) ->   // los que no tienen final no llevan «Cuánto dura»
         Block("Cuánto dura") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Historia" to h, "Con extras" to n, "Al 100 %" to c).filter { it.second > 0 }.forEach { (l, v) ->

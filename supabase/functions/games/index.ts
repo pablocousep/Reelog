@@ -2,7 +2,7 @@
 // Consulta IGDB (Twitch) desde el servidor —las claves nunca llegan a la app— y guarda cada ficha ya
 // normalizada en public.media: nuestro propio catálogo. Lo que ya está guardado no se vuelve a pedir fuera.
 //
-// GET /functions/v1/games?op=popular|upcoming|top|search&q=…|game&id=123|ping
+// GET /functions/v1/games?op=popular|upcoming|top|featured|search&q=…|game&id=123|ping
 // Claves (Supabase → Edge Functions → Secrets): IGDB_CLIENT_ID y IGDB_CLIENT_SECRET (de dev.twitch.tv)
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -24,7 +24,9 @@ const json = (d: unknown, status = 200, maxAge = 0) =>
 const H = 3600 * 1000;
 /** Versión del formato de las fichas: al cambiarla, lo guardado con el formato anterior se vuelve a pedir */
 const VER = 3;
-const TTL: Record<string, number> = { popular: 12 * H, upcoming: 12 * H, top: 24 * H, search: 72 * H, game: 30 * 24 * H };
+/** Versión de las listas: al cambiar cómo se eligen u ordenan, las guardadas se vuelven a pedir */
+const LV = 2;
+const TTL: Record<string, number> = { popular: 12 * H, upcoming: 12 * H, top: 24 * H, featured: 12 * H, search: 24 * H, game: 30 * 24 * H };
 
 /* ---------------- Catálogo propio (public.media) ---------------- */
 
@@ -269,22 +271,48 @@ async function full(id: number) {
 /* ---------------- Listas ---------------- */
 
 const now = () => Math.floor(Date.now() / 1000);
+/** Popularidad de ahora mismo: las visitas a la ficha de cada juego en IGDB */
+async function visits(ids: number[]): Promise<Map<number, number>> {
+  const m = new Map<number, number>();
+  if (!ids.length) return m;
+  try {
+    const r = await igdb("popularity_primitives", `fields game_id,value; where game_id = (${ids.join(",")}) & popularity_type = 1; limit 500;`);
+    r.forEach((x: any) => m.set(x.game_id, Math.max(m.get(x.game_id) ?? 0, x.value ?? 0)));
+  } catch { /* sin datos de popularidad: se ordena por votos */ }
+  return m;
+}
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 async function list(op: string, q: string): Promise<any[]> {
   if (op === "search") {
     const s = q.replace(/["\\]/g, " ").trim().slice(0, 80);
     // La búsqueda de IGDB, más los títulos conocidos que contienen todas las palabras (la búsqueda sola a veces se los salta)
+    const F = SLIM + ",alternative_names.name";
     const words = s.split(" ").filter((x) => x.length > 1).slice(0, 4);
     const [raw, known] = await Promise.all([
-      games(SLIM, "", `search "${s}"; limit 50;`),
-      words.length ? games(SLIM, words.map((x) => `name ~ *"${x}"*`).join(" & ") + " & total_rating_count > 5", "sort total_rating_count desc; limit 30;").catch(() => []) : [],
+      games(F, "", `search "${s}"; limit 50;`),
+      words.length ? games(F, words.map((x) => `name ~ *"${x}"*`).join(" & ") + " & total_rating_count > 5", "sort total_rating_count desc; limit 30;").catch(() => []) : [],
     ]);
     const seen = new Set<number>(), merged = [...raw, ...known].filter((g: any) => !seen.has(g.id) && !!seen.add(g.id));
-    const votes = (g: any) => g.total_rating_count ?? 0;
-    const w = norm(s).split(" ").filter(Boolean), all = (g: any) => { const t = norm(g.name ?? ""); return w.every((x) => t.includes(x)); };
-    const exact = (g: any) => (norm(g.name ?? "") === norm(s) && votes(g) >= 10 ? 1 : 0);   // el título exacto primero, si es conocido
-    const a = merged.filter(all).sort((x, y) => exact(y) - exact(x) || votes(y) - votes(x));
-    return [...a, ...merged.filter((g) => !all(g))].map(slim).slice(0, 40);
+    // Primero los que tienen todas las palabras en el título o en otro de sus nombres («GTA VI»), y en cada grupo, el más popular ahora
+    const w = norm(s).split(" ").filter(Boolean);
+    const all = (g: any) => [g.name ?? "", ...(g.alternative_names ?? []).map((a: any) => a.name ?? "")].some((n) => { const t = norm(n); return w.every((x) => t.includes(x)); });
+    const pop = await visits(merged.map((g: any) => g.id));
+    const by = (x: any, y: any) => (pop.get(y.id) ?? 0) - (pop.get(x.id) ?? 0) || (y.total_rating_count ?? 0) - (x.total_rating_count ?? 0);
+    return [...merged.filter(all).sort(by), ...merged.filter((g) => !all(g)).sort(by)].map(slim).slice(0, 40);
+  }
+  if (op === "featured") {
+    // El juego del momento, para el banner del inicio: de lo más visitado en IGDB, el primero que haya salido hace poco
+    // o vaya a salir en el próximo año, con imagen grande
+    const top = await igdb("popularity_primitives", "fields game_id,value; where popularity_type = 1; sort value desc; limit 50;");
+    const ids = top.map((x: any) => x.game_id);
+    if (!ids.length) return [];
+    const l = await games(SLIM + ",artworks.image_id,screenshots.image_id", `id = (${ids.join(",")})`, "limit 50;");
+    const by = new Map(l.map((g: any) => [g.id, g]));
+    const art = (g: any) => (g.artworks?.[0] ?? g.screenshots?.[0])?.image_id;
+    const fresh = (g: any) => { const d = g.first_release_date; return d ? d > now() - 120 * 86400 && d < now() + 365 * 86400 : (g.hypes ?? 0) > 20; };
+    const ok = ids.map((i: number) => by.get(i)).filter((g: any) => g && g.cover && art(g));
+    const g = ok.find(fresh) ?? ok[0];
+    return g ? [{ ...slim(g), backdrop: img("1080p", art(g)) }] : [];
   }
   if (op === "upcoming") {
     const l = (await games(SLIM, `first_release_date > ${now()} & hypes > 2`, "sort hypes desc; limit 40;")).map(slim);
@@ -340,10 +368,10 @@ Deno.serve(async (req) => {
       if (!stale) await keep(key, "game", g);
       return json(g, 200, 3600);
     }
-    if (!["popular", "upcoming", "top", "search"].includes(op)) return json({ error: "op" }, 400);
+    if (!["popular", "upcoming", "top", "featured", "search"].includes(op)) return json({ error: "op" }, 400);
     const q = (u.searchParams.get("q") ?? "").toLowerCase().replace(/\s+/g, " ").trim();
     if (op === "search" && q.length < 2) return json([]);
-    const key = `q:games:v${VER}:${op}${op === "search" ? ":" + q : ""}`;
+    const key = `q:games:v${VER}.${LV}:${op}${op === "search" ? ":" + q : ""}`;
     const have = await cached(key, TTL[op]);
     if (have) return json(have, 200, 600);
     if (!CID || !SECRET) { const old = await cached(key, Infinity); return old ? json(old) : json({ error: "sin_claves" }, 503); }

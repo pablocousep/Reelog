@@ -69,6 +69,8 @@ object Games {
     var popular by mutableStateOf<List<Title>>(emptyList())
     var upcoming by mutableStateOf<List<Title>>(emptyList())
     var top by mutableStateOf<List<Title>>(emptyList())
+    /** El juego del momento, para el banner del inicio */
+    var hero by mutableStateOf<Title?>(null)
     var results by mutableStateOf<List<Title>>(emptyList())
     var q by mutableStateOf("")
     var searching by mutableStateOf(false)
@@ -101,6 +103,7 @@ object Games {
         o.optJSONArray("stores")?.let { t.stores = it.strings() }
         if (o.has("endless")) t.endless = o.optBoolean("endless")
         if (t.endless && t.key in Store.watched) { Store.unfinish(t.key); Store.remember(t.key); Store.save() }
+        if (t.backdrop == null) o.strOrNull("backdrop")?.takeIf { it.startsWith("https://") }?.let { t.backdrop = it }   // el destacado ya trae su imagen grande
         o.optJSONArray("genres")?.let { if (it.length() > 0 || t.genres.isEmpty()) t.genres = it.strings() }
         if (o.optBoolean("full")) {
             t.overview = o.str("overview").ifEmpty { o.str("story") }
@@ -133,7 +136,8 @@ object Games {
                 val p = async { list(get(mapOf("op" to "popular"))) }
                 val u = async { list(get(mapOf("op" to "upcoming"))) }
                 val t = async { list(get(mapOf("op" to "top"))) }
-                popular = p.await(); upcoming = u.await(); top = t.await()
+                val f = async { try { list(get(mapOf("op" to "featured"))) } catch (e: Exception) { emptyList() } }   // si falla, sin banner
+                popular = p.await(); upcoming = u.await(); top = t.await(); hero = f.await().firstOrNull { it.backdrop != null }
             }
             err = ""; homeAt = System.currentTimeMillis()
         } catch (e: Exception) { fail(e) } finally { loading = false; Bus.bump() }

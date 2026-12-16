@@ -1312,9 +1312,7 @@
   .grate{display:inline-flex;align-items:center;gap:4px;color:#fff;font-weight:700}
   .grate svg{width:14px;height:14px;color:var(--star)}
   .gplat{display:flex;flex-wrap:wrap;gap:8px}
-  .gpc{background:var(--bg-elev);border:1px solid var(--line);border-radius:9px;padding:6px 11px;font-family:inherit;font-size:12.5px;color:var(--text-dim);cursor:pointer;transition:background .25s,color .25s}
-  .gpc:disabled{cursor:default}
-  .gpc.on{background:#fff;border-color:#fff;color:#000;font-weight:700}
+  .gpc{background:var(--bg-elev);border:1px solid var(--line);border-radius:9px;padding:6px 11px;font-size:12.5px;color:var(--text-dim)}
   .ttb{display:flex;gap:8px}
   .ttb div{flex:1;border-radius:16px;background:rgba(255,255,255,.055);padding:11px 0;text-align:center}
   .ttb b{display:block;font-size:19px;color:#fff}
@@ -1352,7 +1350,6 @@
   .gsto svg{width:11px;height:11px;opacity:.55;margin-left:-2px}
   #onb [data-obskipso]{display:block;margin:14px auto 0;color:var(--text-dim);font-size:14px}
   .gsrc{display:inline-block;margin-top:8px;font-size:12px;color:var(--text-faint);text-decoration:underline;text-underline-offset:3px}
-  .gnote{font-size:13.5px;color:var(--text-dim);line-height:1.45}
   .gpban{display:flex;align-items:center;gap:12px;margin:4px 20px 6px;padding:13px 12px 13px 14px;border-radius:18px;background:linear-gradient(135deg,rgba(48,209,88,.16),rgba(48,209,88,.05));border:1px solid rgba(48,209,88,.25)}
   .gpban .gpbi{width:38px;height:38px;border-radius:12px;background:#30d158;color:#000;display:flex;align-items:center;justify-content:center;flex:none}
   .gpban .gpbi svg{width:22px;height:22px}
@@ -3106,7 +3103,7 @@ async function gameAct(k,st){
 }
 
 /* ---- Cliente de la función «games» ---- */
-const GM={popular:[],upcoming:[],top:[],results:[],q:"",searching:false,loading:false,err:"",at:0,failAt:0,tok:0};
+const GM={popular:[],upcoming:[],top:[],hero:null,results:[],q:"",searching:false,loading:false,err:"",at:0,failAt:0,tok:0};
 let gTimer=0,gTab="a",GMF=(()=>{try{return localStorage.getItem("reelog_gmf")==="1";}catch(e){return false;}})();
 /* «Solo en mis plataformas» en el Inicio de Juegos */
 const gF=l=>GMF&&myGP().length?l.filter(gPlayable):l;
@@ -3133,6 +3130,7 @@ function gAbsorb(o){
  if(Array.isArray(o.stores))t.stores=o.stores.filter(x=>typeof x==="string");
  if(o.endless!=null)t.endless=!!o.endless;
  if(t.endless&&S.watched.includes(k)){gUnfinish(k);remember(k);save();}
+ if(o.backdrop&&!t.backdrop)t.backdrop=safeHttp(o.backdrop)||null;   // el destacado ya trae su imagen grande
  if(Array.isArray(o.genres)&&(o.genres.length||!t.genres||!t.genres.length))t.genres=o.genres;
  if(o.full){
   t.overview=o.overview||o.story||"";t.ovSrc=o.ovSrc||"";t.ovUrl=o.ovSrc==="wikipedia"?safeHttp(o.ovUrl):"";t.backdrop=o.backdrop||t.backdrop||null;t.shots=Array.isArray(o.shots)?o.shots:[];
@@ -3151,8 +3149,8 @@ const gList=a=>(Array.isArray(a)?a:[]).map(gAbsorb).filter(Boolean);
 async function loadGHome(force){
  if(GM.loading||(!force&&GM.popular.length&&Date.now()-GM.at<6*36e5)||(!force&&GM.err&&Date.now()-GM.failAt<60000))return;   // si falla, como mucho un intento por minuto
  GM.loading=true;
- try{const [p,u,t]=await Promise.all(["popular","upcoming","top"].map(op=>gget({op})));
-  GM.popular=gList(p);GM.upcoming=gList(u);GM.top=gList(t);GM.err="";GM.at=Date.now();}
+ try{const [p,u,t,f]=await Promise.all([...["popular","upcoming","top"].map(op=>gget({op})),gget({op:"featured"}).catch(()=>[])]);
+  GM.popular=gList(p);GM.upcoming=gList(u);GM.top=gList(t);GM.hero=gList(f).find(x=>x.backdrop)||null;GM.err="";GM.at=Date.now();}
  catch(e){GM.err=gErr(e);GM.failAt=Date.now();}
  GM.loading=false;
  if(openKey){dirty=true;return;}
@@ -3210,6 +3208,12 @@ function renderGHome(){
  });
  fillGHome();loadGHome();
 }
+/* Banner del juego del momento (de lo más visitado en IGDB que acaba de salir o está por salir), como el destacado de Cine y series */
+function gHeroHTML(){
+ const h=GM.hero;if(!h||!gF([h]).length)return "";
+ return `<div class="hero" data-open="${h.key}" style="background:${grad(h.key)}">${img(h.backdrop)}<div class="scrim"></div>
+  <div class="hb"><div class="tag">Destacado de la semana</div><h3>${esc(h.title)}</h3><div class="hm">${heroMeta(h)}</div></div></div>`;
+}
 function gMineHTML(){
  const play=gamesIn("playing"),pend=gamesIn("pending").reverse();
  return (play.length?`<div class="section"><h2 data-goto="games">Jugando ahora ${I.chev}</h2><div class="rail">${cards(play)}</div></div>`:"")+
@@ -3232,7 +3236,7 @@ function fillGHome(quiet){
     :miniEmpty(I.search,`Nada de «${esc(s)}» en tus plataformas.`);}
   setBody(main,h,quiet);return;
  }
- h=`<div id="gMine">${gMineHTML()}</div>`;
+ h=gHeroHTML()+`<div id="gMine">${gMineHTML()}</div>`;
  if(!GM.popular.length){setBody(main,h+(GM.err&&!GM.loading?gErrHTML():`<div class="spin"></div>`),quiet);return;}
  const pop=gF(GM.popular),up=gF(GM.upcoming.filter(m=>m.date&&m.date>=TODAY)),top=gF(GM.top);
  if(pop.length)h+=`<div class="section"><h2>Populares ahora</h2><div class="rail">${cards(pop)}</div></div>`;
@@ -3305,13 +3309,12 @@ function gActionsHTML(k){
   </div>`;
 }
 function gBodyHTML(m){
- const k=m.key,st=gState(k),mine=gPlat(k),end=gEnd(m);let h="";
+ const end=gEnd(m);let h="";
  h+=`<div class="meta-row">${end?`<span class="mtag">Sin final</span>`:""}${(m.genres||[]).map(g=>`<span class="mtag">${esc(g)}</span>`).join("")}${m.date&&m.date>TODAY?`<span class="mtag">Sale el ${esc(shortDate(m.date))}</span>`:""}</div>`;
  if(m.trailer)h+=`<a class="trailer" href="https://www.youtube.com/watch?v=${m.trailer}" data-trailer="${esc(m.trailer)}" data-title="${esc(m.title)}" target="_blank" rel="noopener">${trOn()&&TR.key===openKey?I.x+"Cerrar tráiler":I.play+"Ver tráiler"}</a>`;
  h+=`<div class="dblock"><h4>Sinopsis</h4>${!m._full&&!m.overview&&!GM.err?`<div class="spin"></div>`:`<p>${esc(m.overview)||"Sin sinopsis disponible."}</p>${m.ovUrl?`<a class="gsrc" href="${esc(m.ovUrl)}" target="_blank" rel="noopener">Fuente: Wikipedia</a>`:""}`}</div>`;
- h+=gWhereHTML(m,st,mine);
- if(end)h+=`<div class="dblock"><h4>Cuánto dura</h4><p class="gnote">No tiene final: es para jugar sin acabarlo.</p></div>`;
- else if(m.ttb){const {h:a,n,c}=m.ttb,t=[["Historia",a],["Con extras",n],["Al 100 %",c]].filter(x=>x[1]>0);
+ h+=gWhereHTML(m);
+ if(!end&&m.ttb){/* los que no tienen final no llevan «Cuánto dura» */const {h:a,n,c}=m.ttb,t=[["Historia",a],["Con extras",n],["Al 100 %",c]].filter(x=>x[1]>0);
   if(t.length)h+=`<div class="dblock"><h4>Cuánto dura</h4><div class="ttb">${t.map(([l,v])=>`<div><b>${v} h</b><span>${l}</span></div>`).join("")}</div></div>`;}
  const fecha=m.date?new Date(m.date+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"long",year:"numeric"}):"";
  const info=[["Desarrolla",m.dev],["Distribuye",m.pub],["Saga",m.saga],["Modos",(m.modes||[]).join(", ")],["Lanzamiento",fecha]].filter(x=>x[1]);
@@ -3321,19 +3324,19 @@ function gBodyHTML(m){
  if(sim.length)h+=`<div class="dblock flush"><h4>Juegos similares</h4><div class="rail">${cards(sim)}</div></div>`;
  return h;
 }
-/* Dónde jugar: plataformas (toca la tuya si lo tienes) y tiendas, con lo tuyo marcado */
+/* Dónde jugar: si lo puedes jugar con lo tuyo, las plataformas en las que está (solo informativas) y las tiendas */
 /* Botones de plataforma de la ficha: el símbolo de la marca y el nombre (PS5 y PS4 como PS3, con el de PlayStation) */
 const GPL={"PC":"win","Linux":"linux","Mac":"ios","PS5":"psn","PS4":"psn","PS3":"psn","PS2":"psn","PlayStation":"psn","PSP":"psn","PS Vita":"psn","PS VR2":"psn","Switch 2":"sw","Switch":"sw",
  "Xbox Series":"xsx","Xbox One":"xone","Xbox 360":"xsx","Xbox":"xsx","Meta Quest":"quest","iOS":"ios","Android":"android"};
 function gpcHTML(p){const svg=GPL[p]&&gLogo(GPL[p]);return svg?`<span class="gpl">${svg}</span>${esc(gpName(p))}`:esc(gpName(p));}
-function gWhereHTML(m,st,mine){
+function gWhereHTML(m){
  const pl=m.platforms||[],sto=(m.stores||[]).filter(x=>m.links&&m.links[x]&&STORE[x]),own=gOnMine(m);
  if(!pl.length&&!sto.length)return "";
  const line=!myGP().length?`<div class="gwhere">${I.pad}<span>¿Dónde juegas? <button data-gpopen>Elige tus plataformas</button></span></div>`
   :own.length?`<div class="gwhere ok">${I.check}<span>Lo puedes jugar en ${esc(andList(own.map(x=>GPN[x].n)))}</span></div>`
   :`<div class="gwhere">${I.x}<span>No está en tus plataformas</span></div>`;
- return `<div class="dblock"><h4>${st?"Dónde jugar · toca dónde lo juegas":"Dónde jugar"}</h4>${line}
-  ${pl.length?`<div class="gplat">${gpSort(pl).map(p=>`<button class="gpc ${p===mine?"on":""}" ${st?`data-gplat="${esc(p)}"`:"disabled"}>${gpcHTML(p)}</button>`).join("")}</div>`:""}
+ return `<div class="dblock"><h4>Dónde jugar</h4>${line}
+  ${pl.length?`<div class="gplat">${gpSort(pl).map(p=>`<span class="gpc">${gpcHTML(p)}</span>`).join("")}</div>`:""}
   ${sto.length?`<div class="gstores">${sto.map(x=>`<a class="gsto" href="${esc(m.links[x])}" target="_blank" rel="noopener"><i style="background:${STORE[x][1]}">${gLogo(x)}</i>${esc(STORE[x][0])}${I.chev}</a>`).join("")}</div>`:""}</div>`;
 }
 /* Selector de Mis plataformas de juego */
@@ -3388,7 +3391,6 @@ document.addEventListener("click",e=>{
  if(n=t.closest("[data-sec]")){pickSec(n.dataset.sec);return;}
  if(n=t.closest("[data-gst]")){gameAct(openKey,n.dataset.gst);return;}
  if(n=t.closest("[data-gnext]")){gameAct(n.dataset.gnext,n.dataset.st);return;}
- if(n=t.closest("[data-gplat]")){if(!openKey)return;const p=n.dataset.gplat;setGPlat(openKey,gPlat(openKey)===p?"":p);remember(openKey);save();dirty=true;fillDetail(item(openKey));return;}
  if(n=t.closest("[data-gtab]")){if(n.dataset.gtab===gTab)return;gTab=n.dataset.gtab;tabSwitch(n,"gamBody",fillGames);if(gTab==="b")loadGHome();return;}
  if(n=t.closest("[data-gclear]")){GM.tok++;GM.q="";GM.results=[];GM.searching=false;const i=$("si");if(i)i.value="";n.classList.remove("on");fillGHome();return;}
  if(n=t.closest("[data-gretry]")){GM.err="";fillGHome();loadGHome(true);if(GM.q.trim())gSearch(GM.q);return;}

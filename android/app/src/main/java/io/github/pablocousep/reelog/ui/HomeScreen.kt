@@ -154,8 +154,9 @@ private fun LazyListScope.homeBlocks(live: Boolean) {
     if (live) item(key = "exh") { SectionTitle("Explorar") }
 }
 
+/** Banner grande del destacado (también el del juego del momento en Videojuegos) */
 @Composable
-private fun Hero(h: io.github.pablocousep.reelog.data.Title) {
+fun Hero(h: io.github.pablocousep.reelog.data.Title) {
     io.github.pablocousep.reelog.data.Bus.rev.intValue
     Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 8.dp).fillMaxWidth().aspectRatio(16f / 10f).press({ Ui.open(h.key) }, .98f).clip(RoundedCornerShape(24.dp)).background(grad(h.key))) {
         Img(h.backdrop, Modifier.fillMaxSize())
