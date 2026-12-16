@@ -1338,6 +1338,10 @@
   .mpgh{margin:16px 0 9px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-faint)}
   .mp > i.gpi svg{width:38px;height:24px;color:#fff}
   .gpc.mine{border-color:rgba(48,209,88,.6);color:#fff}
+  .gpc{display:inline-flex;align-items:center;gap:6px;min-height:31px}
+  .gpl{display:inline-flex;align-items:center}
+  .gpl svg{height:13px;width:auto;display:block}
+  .gpc.mine::after{margin-left:1px}
   .gpc.mine::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#30d158;margin-left:7px;vertical-align:1px}
   .gpc.on.mine::after{background:#0a8a32}
   .gwhere{display:flex;align-items:center;gap:8px;font-size:13.5px;line-height:1.35;color:var(--text-dim);margin:0 0 12px}
@@ -3318,6 +3322,10 @@ function gBodyHTML(m){
  return h;
 }
 /* Dónde jugar: plataformas (toca la tuya si lo tienes) y tiendas, con lo tuyo marcado */
+/* Botones de plataforma de la ficha: el símbolo de la marca y el nombre (PS5 y PS4 como PS3, con el de PlayStation) */
+const GPL={"PS5":"psn","PS4":"psn","PS3":"psn","PS2":"psn","PlayStation":"psn","PSP":"psn","PS Vita":"psn","PS VR2":"psn","Switch 2":"sw","Switch":"sw",
+ "Xbox Series":"xsx","Xbox One":"xone","Xbox 360":"xsx","Xbox":"xsx","Meta Quest":"quest","iOS":"ios","Mac":"ios","Android":"android"};
+function gpcHTML(p){const svg=GPL[p]&&gLogo(GPL[p]);return svg?`<span class="gpl">${svg}</span>${esc(p)}`:esc(p);}
 function gWhereHTML(m,st,mine){
  const pl=m.platforms||[],sto=(m.stores||[]).filter(x=>m.links&&m.links[x]&&STORE[x]),own=gOnMine(m);
  if(!pl.length&&!sto.length)return "";
@@ -3325,7 +3333,7 @@ function gWhereHTML(m,st,mine){
   :own.length?`<div class="gwhere ok">${I.check}<span>Lo puedes jugar en ${esc(andList(own.map(x=>GPN[x].n)))}</span></div>`
   :`<div class="gwhere">${I.x}<span>No está en tus plataformas</span></div>`;
  return `<div class="dblock"><h4>${st?"Dónde jugar · toca dónde lo juegas":"Dónde jugar"}</h4>${line}
-  ${pl.length?`<div class="gplat">${pl.map(p=>`<button class="gpc ${p===mine?"on":""} ${gpMine(m,p)?"mine":""}" ${st?`data-gplat="${esc(p)}"`:"disabled"}>${esc(p)}</button>`).join("")}</div>`:""}
+  ${pl.length?`<div class="gplat">${pl.map(p=>`<button class="gpc ${p===mine?"on":""} ${gpMine(m,p)?"mine":""}" ${st?`data-gplat="${esc(p)}"`:"disabled"}>${gpcHTML(p)}</button>`).join("")}</div>`:""}
   ${sto.length?`<div class="gstores">${sto.map(x=>`<a class="gsto ${myGP().includes(x)?"mine":""}" href="${esc(m.links[x])}" target="_blank" rel="noopener"><i style="background:${STORE[x][1]}">${gLogo(x)}</i>${esc(STORE[x][0])}${I.chev}</a>`).join("")}</div>`:""}</div>`;
 }
 /* Selector de Mis plataformas de juego */

@@ -150,6 +150,10 @@ fun GamesErr() {
     else Offline { Cloud0.launch { Games.loadHome(true); if (Games.q.isNotBlank()) Games.search(Games.q) } }
 }
 
+/** Botones de plataforma de la ficha: el símbolo de la marca y el nombre (PS5 y PS4 como PS3, con el de PlayStation) */
+private val GPL = mapOf("PS5" to "psn", "PS4" to "psn", "PS3" to "psn", "PS2" to "psn", "PlayStation" to "psn", "PSP" to "psn", "PS Vita" to "psn", "PS VR2" to "psn",
+    "Switch 2" to "sw", "Switch" to "sw", "Xbox Series" to "xsx", "Xbox One" to "xone", "Xbox 360" to "xsx", "Xbox" to "xsx", "Meta Quest" to "quest", "iOS" to "ios", "Mac" to "ios", "Android" to "android")
+
 /* ======================= MIS JUEGOS (pestaña) ======================= */
 
 @Composable
@@ -284,9 +288,11 @@ fun ColumnScope.GameInfo(m: Title) {
         if (m.platforms.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             m.platforms.forEach { p ->
                 val on = p == mine; val my = GPlat.mine(m, p)
-                Row(Modifier.clip(RoundedCornerShape(9.dp)).background(if (on) Color.White else C.elev).border(1.dp, if (on) Color.White else if (my) Color(0x9930D158) else C.line, RoundedCornerShape(9.dp))
+                Row(Modifier.heightIn(min = 31.dp).clip(RoundedCornerShape(9.dp)).background(if (on) Color.White else C.elev).border(1.dp, if (on) Color.White else if (my) Color(0x9930D158) else C.line, RoundedCornerShape(9.dp))
                     .clickable(enabled = st.isNotEmpty()) { Store.setGamePlat(k, if (on) "" else p); Store.save() }.padding(horizontal = 11.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(p, color = if (on) Color.Black else if (my) Color.White else C.dim, fontSize = 12.5.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
+                    val col = if (on) Color.Black else if (my) Color.White else C.dim
+                    GPL[p]?.let { GLogo.of(it) }?.let { Icon(it, null, tint = col, modifier = Modifier.padding(end = 6.dp).size(13.dp)) }
+                    Text(p, color = col, fontSize = 12.5.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
                     if (my) Box(Modifier.padding(start = 7.dp).size(6.dp).clip(CircleShape).background(if (on) Color(0xFF0A8A32) else C.green))
                 }
             }
