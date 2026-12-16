@@ -369,7 +369,9 @@ private fun GPlatsSheet() {
                         Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (on) Color(0x2230D158) else C.sheetRow).border(1.5.dp, if (on) C.green else Color.Transparent, RoundedCornerShape(14.dp))
                             .clickable { if (on) sel.remove(p.id) else sel.add(p.id) }.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(Color(p.color)), contentAlignment = Alignment.Center) {
-                                Icon(if (g == "Consolas") Ic.pad else if (g == "PC") Ic.tv else Ic.phone, null, tint = Color.White, modifier = Modifier.size(23.dp))
+                                val lg = GLogo.of(p.id)
+                                Icon(lg ?: if (g == "Consolas") Ic.pad else if (g == "PC") Ic.tv else Ic.phone, null, tint = Color.White,
+                                    modifier = if (lg != null) Modifier.size(width = 34.dp, height = 22.dp) else Modifier.size(23.dp))
                             }
                             Text(p.name, color = Color.White, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
                         }

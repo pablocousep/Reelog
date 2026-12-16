@@ -297,7 +297,9 @@ fun ColumnScope.GameInfo(m: Title) {
                 Row(Modifier.clip(RoundedCornerShape(11.dp)).background(C.elev).border(1.dp, if (my) Color(0x9930D158) else C.line, RoundedCornerShape(11.dp))
                     .clickable { try { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(m.links[id]))) } catch (e: Exception) { } }
                     .padding(horizontal = 11.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(9.dp).clip(RoundedCornerShape(3.dp)).background(Color(col)))
+                    Box(Modifier.size(20.dp).clip(RoundedCornerShape(6.dp)).background(Color(col)), contentAlignment = Alignment.Center) {
+                        GLogo.of(id)?.let { Icon(it, null, tint = Color.White, modifier = Modifier.size(width = 15.dp, height = 13.dp)) }
+                    }
                     Text(name, color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp))
                     Icon(Ic.chev, null, tint = C.faint, modifier = Modifier.padding(start = 4.dp).size(11.dp))
                 }
