@@ -81,19 +81,23 @@ fun GamesHome() {
                 }
                 if (searching) Icon(Ic.x, null, tint = C.dim, modifier = Modifier.size(18.dp).press({ Games.q = "" }))
             }
-        }, right = { IconBtn(Ic.gear, { Ui.sheet = Sheet.Settings }) })
+        }, right = {
+            IconBtn(Ic.sliders, { Ui.sheet = Sheet.GFilters }, badge = Ui.gf.count)
+            IconBtn(Ic.gear, { Ui.sheet = Sheet.Settings })
+        })
     }) {
         item { SecChips() }
         item { GamesTop() }
-        val f: (List<Title>) -> List<Title> = { l -> if (Ui.gmf && Store.myGPlat.isNotEmpty()) l.filter { GPlat.playable(it) } else l }
+        val gf = Ui.gf
+        val f: (List<Title>) -> List<Title> = { l -> if (gf.count > 0) l.filter { gf.pass(it) } else l }
         if (searching) {
             val r = f(Games.results)
             when {
                 Games.searching && Games.results.isEmpty() -> item { Spin() }
                 Games.err.isNotEmpty() && Games.results.isEmpty() -> item { GamesErr() }
                 Games.results.isEmpty() -> item { MiniEmpty(Ic.search, "Sin resultados para «${Games.q.trim()}».") }
-                r.isEmpty() -> item { MiniEmpty(Ic.search, "Nada de «${Games.q.trim()}» en tus plataformas.") }
-                else -> { item { SubHead("${r.size} ${if (r.size == 1) "juego" else "juegos"}${if (r.size < Games.results.size) " en tus plataformas" else ""}") }; item { Grid(r, Ui::open, Act::quickAdd) } }
+                r.isEmpty() -> item { MiniEmpty(Ic.search, "Nada de «${Games.q.trim()}» ${gf.note}.") }
+                else -> { item { SubHead("${r.size} ${if (r.size == 1) "juego" else "juegos"}${if (r.size < Games.results.size) " " + gf.note else ""}") }; item { Grid(r, Ui::open, Act::quickAdd) } }
             }
             return@TabPage
         }
@@ -110,11 +114,12 @@ fun GamesHome() {
         if (pop.isNotEmpty()) { item { SectionTitle("Populares ahora") }; item { Rail(pop, Ui::open, Act::quickAdd) } }
         if (up.isNotEmpty()) { item { SectionTitle("Próximos lanzamientos") { Ui.gameTab = "b"; Ui.tab = "games" } }; item { Rail(up, Ui::open, Act::quickAdd) } }
         if (top.isNotEmpty()) { item { SectionTitle("Lo mejor del año") }; item { Rail(top, Ui::open, Act::quickAdd) } }
+        if (pop.isEmpty() && up.isEmpty() && top.isEmpty()) item { MiniEmpty(Ic.sliders, "Nada con estos filtros.") }
         item { Text("Datos de videojuegos: IGDB.com", color = C.faint, fontSize = 11.5.sp, modifier = Modifier.padding(16.dp)) }
     }
 }
 
-/** Bajo las secciones: aviso para elegir dónde juegas o, si ya lo has hecho, «Solo en mis plataformas» */
+/** Bajo las secciones: aviso para elegir dónde juegas (el filtro por tus plataformas está en el botón de filtrar) */
 @Composable
 private fun GamesTop() {
     Bus.rev.intValue
@@ -131,16 +136,6 @@ private fun GamesTop() {
             Text("Elegir", color = Color.Black, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.press({ Ui.sheet = Sheet.GPlats }, .92f).clip(RoundedCornerShape(11.dp)).background(Color.White).padding(horizontal = 13.dp, vertical = 8.dp))
             Icon(Ic.x, "Ahora no", tint = C.faint, modifier = Modifier.padding(start = 4.dp).size(30.dp).press({ Store.gpSkip = true; Store.save() }).padding(7.dp))
         }
-        return
-    }
-    val on = Ui.gmf
-    val bg by animateColorAsState(if (on) Color(0x2430D158) else C.elev, tween(250), label = "gmf")
-    Row(Modifier.padding(start = 16.dp, bottom = 8.dp).clip(CircleShape).background(bg).border(1.dp, if (on) Color(0x8030D158) else C.line, CircleShape)
-        .clickable { Ui.saveGmf(!on) }.padding(horizontal = 13.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(15.dp).clip(CircleShape).background(if (on) C.green else Color.Transparent).border(1.5.dp, if (on) C.green else C.dim, CircleShape), contentAlignment = Alignment.Center) {
-            if (on) Icon(Ic.check, null, tint = Color.Black, modifier = Modifier.size(9.dp))
-        }
-        Text("Solo en mis plataformas", color = if (on) Color.White else C.dim, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 7.dp))
     }
 }
 

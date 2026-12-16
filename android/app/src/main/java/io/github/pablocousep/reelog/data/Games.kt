@@ -57,6 +57,13 @@ object GPlat {
         if (p.group == "PC") "PC" in m.platforms && id in m.stores else m.platforms.any { id in OF[it].orEmpty() }
     }
     fun playable(m: Title) = onMine(m).isNotEmpty()
+    /** Para el filtro «Dónde jugar»: mis plataformas, Windows, el móvil o una consola (en PS5 también los de PS4, y en Switch 2 los de Switch) */
+    fun on(m: Title, p: String): Boolean = when (p) {
+        "mine" -> Store.myGPlat.isEmpty() || playable(m)
+        "pc" -> "PC" in m.platforms
+        "movil" -> "iOS" in m.platforms || "Android" in m.platforms
+        else -> m.platforms.any { p in OF[it].orEmpty() }
+    }
     fun and(l: List<String>) = if (l.size < 2) l.joinToString("") else l.dropLast(1).joinToString(", ") + " y " + l.last()
 }
 

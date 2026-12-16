@@ -62,6 +62,7 @@ fun SheetBody(s: Sheet) {
         when (s) {
             Sheet.Settings -> SettingsSheet()
             Sheet.Filters -> FiltersSheet()
+            Sheet.GFilters -> GFiltersSheet()
             Sheet.Data -> DataSheet()
             Sheet.Account -> AccountSheet()
             Sheet.NewPassword -> NewPasswordSheet()
@@ -320,6 +321,26 @@ private fun FiltersSheet() {
     if (Explore.q.isNotBlank() && (f.prov.isNotEmpty() || f.rt > 0)) P("Al buscar por título no se aplican «Dónde ver» ni la duración: borra la búsqueda para combinarlos.")
     Row(Modifier.padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
         Btn("Restablecer", Modifier.weight(1f), ghost = true) { Explore.f = Filters() }
+        Btn("Listo", Modifier.weight(1f)) { Ui.sheet = null }
+    }
+}
+
+/** Filtros de Videojuegos: dónde jugar, género y nota mínima */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GFiltersSheet() {
+    io.github.pablocousep.reelog.data.Bus.rev.intValue
+    val f = Ui.gf
+    H3("Filtros")
+    @Composable fun grp(t: String, opts: List<Pair<String, String>>, cur: String, set: (String) -> Unit) {
+        H5(t)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { opts.forEach { (v, l) -> Chip(l, v == cur) { set(v) } } }
+    }
+    grp("Dónde jugar", listOf("" to "Cualquiera") + GFilters.PL.filter { it.first != "mine" || Store.myGPlat.isNotEmpty() }, f.p) { Ui.saveGf(f.copy(p = it)) }
+    grp("Género", listOf("" to "Todos") + GFilters.GEN.map { it to it }, f.g) { Ui.saveGf(f.copy(g = it)) }
+    grp("Nota mínima", listOf("0" to "Cualquiera", "6" to "6+", "7" to "7+", "8" to "8+"), "${f.min}") { Ui.saveGf(f.copy(min = it.toInt())) }
+    Row(Modifier.padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        Btn("Restablecer", Modifier.weight(1f), ghost = true) { Ui.saveGf(GFilters()) }
         Btn("Listo", Modifier.weight(1f)) { Ui.sheet = null }
     }
 }

@@ -336,10 +336,14 @@ fun PillBtn(label: String, icon: ImageVector? = null, big: Boolean = false, onCl
 @Composable
 fun IconBtn(icon: ImageVector, onClick: () -> Unit, badge: Int = 0, size: Dp = 42.dp) {
     io.github.pablocousep.reelog.data.Bus.rev.intValue
-    Box(Modifier.size(size).press(onClick, .88f).glass(CircleShape, tint = Color(0x612C2C30), fallback = C.elev, border = Color(0x21FFFFFF), blur = 14.dp, sat = 1f, bright = .58f, hi = .16f), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(21.dp))
-        if (badge > 0) Box(Modifier.align(Alignment.TopEnd).size(16.dp).clip(CircleShape).background(C.accent), contentAlignment = Alignment.Center) {
-            Text("$badge", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+    Box(Modifier.size(size).press(onClick, .88f)) {
+        Box(Modifier.fillMaxSize().glass(CircleShape, tint = Color(0x612C2C30), fallback = C.elev, border = Color(0x21FFFFFF), blur = 14.dp, sat = 1f, bright = .58f, hi = .16f), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = Color.White, modifier = Modifier.size(21.dp))
+        }
+        // El número va fuera del círculo de cristal (que recorta lo de dentro), asomando por la esquina como en la web
+        if (badge > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-3).dp).heightIn(min = 17.dp).widthIn(min = 17.dp).clip(RoundedCornerShape(9.dp))
+            .background(Color.Black).padding(2.dp).clip(RoundedCornerShape(7.dp)).background(C.accent).padding(horizontal = 3.dp), contentAlignment = Alignment.Center) {
+            Text("$badge", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 10.sp)
         }
     }
 }

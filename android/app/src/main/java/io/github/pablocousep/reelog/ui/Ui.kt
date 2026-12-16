@@ -18,10 +18,28 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+/** Filtros del Inicio de Juegos: dónde jugar (p), género (g) y nota mínima */
+data class GFilters(val p: String = "", val g: String = "", val min: Int = 0) {
+    val count get() = (if (p.isNotEmpty()) 1 else 0) + (if (g.isNotEmpty()) 1 else 0) + (if (min > 0) 1 else 0)
+    /** Cómo se dice en los avisos: «en tus plataformas» si solo filtras por las tuyas */
+    val note get() = if (p == "mine" && g.isEmpty() && min == 0) "en tus plataformas" else "con estos filtros"
+    fun pass(m: io.github.pablocousep.reelog.data.Title) = (p.isEmpty() || io.github.pablocousep.reelog.data.GPlat.on(m, p)) && (g.isEmpty() || g in m.genres) && (min == 0 || m.rating >= min)
+    companion object {
+        val PL = listOf("mine" to "Mis plataformas", "pc" to "Windows", "ps5" to "PS5", "ps4" to "PS4", "xsx" to "Xbox Series", "xone" to "Xbox One", "sw2" to "Switch 2", "sw" to "Switch", "movil" to "Móvil")
+        val GEN = listOf("Acción", "Aventura", "Rol", "Disparos", "Plataformas", "Deportes", "Carreras", "Lucha", "Estrategia", "Simulación", "Puzle", "Terror", "Mundo abierto", "Indie")
+        fun load(): GFilters = try {
+            val o = io.github.pablocousep.reelog.data.Kv.read("reelog_gf")?.let { org.json.JSONObject(it) }
+            if (o != null) GFilters(o.optString("p"), o.optString("g"), o.optInt("min"))
+            else GFilters(p = if (io.github.pablocousep.reelog.data.Kv.read("reelog_gmf") == "1") "mine" else "")   // antes era el botón «Solo en mis plataformas»
+        } catch (e: Exception) { GFilters() }
+    }
+}
+
 /** Hojas que suben desde abajo (las .sheet de la web) */
 sealed class Sheet {
     data object Settings : Sheet()
     data object Filters : Sheet()
+    data object GFilters : Sheet()
     data object Data : Sheet()
     data object Account : Sheet()
     data object NewPassword : Sheet()
@@ -78,9 +96,13 @@ object Ui {
     var gameTab by mutableStateOf("a")
     var progTab by mutableStateOf("a"); var movTab by mutableStateOf("a"); var actTab by mutableStateOf("news")
     var wlFilter by mutableStateOf("all")
-    /** «Solo en mis plataformas» en el Inicio de Juegos */
-    var gmf by mutableStateOf(io.github.pablocousep.reelog.data.Kv.read("reelog_gmf") == "1")
-    fun saveGmf(v: Boolean) { gmf = v; io.github.pablocousep.reelog.data.Kv.write("reelog_gmf", if (v) "1" else "0") }
+    /** Filtros del Inicio de Juegos (botón de filtrar, como en Cine y series). Se guardan en este dispositivo */
+    var gf by mutableStateOf(GFilters.load())
+    fun saveGf(v: GFilters) {
+        gf = v
+        io.github.pablocousep.reelog.data.Kv.write("reelog_gf", org.json.JSONObject().put("p", v.p).put("g", v.g).put("min", v.min).toString())
+        io.github.pablocousep.reelog.data.Kv.write("reelog_gmf", null)
+    }
     /** Modo de una lista propia: grid, sort o tier (lmode de la web) y carátula elegida en la tier list */
     var lmode by mutableStateOf("grid")
     var tierSel by mutableStateOf<String?>(null)

@@ -1358,13 +1358,6 @@
   .gpban .gpbo{background:#fff;color:#000;border:0;border-radius:11px;padding:8px 13px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;flex:none}
   .gpban .gpbx{background:none;border:0;color:var(--text-faint);padding:4px;cursor:pointer;flex:none;display:flex}
   .gpban .gpbx svg{width:16px;height:16px}
-  .gmfrow{display:flex;margin:2px 20px 4px}
-  .gmf{display:inline-flex;align-items:center;gap:7px;background:var(--bg-elev);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font:inherit;font-size:12.5px;font-weight:600;color:var(--text-dim);cursor:pointer;transition:background .25s,color .25s,border-color .25s}
-  .gmf i{width:15px;height:15px;border-radius:50%;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center}
-  .gmf i svg{width:9px;height:9px;opacity:0}
-  .gmf.on{background:rgba(48,209,88,.14);border-color:rgba(48,209,88,.5);color:#fff}
-  .gmf.on i{background:#30d158;border-color:#30d158;color:#000}
-  .gmf.on i svg{opacity:1}
 </style>
 </head>
 <body>
@@ -2983,7 +2976,7 @@ $("btnConnect").onclick=async()=>{
  $("btnConnect").disabled=false;
 };
 $("btnFDone").onclick=closeSheets;
-$("btnFReset").onclick=()=>{F={...F0};renderFilters();fillHome();};
+$("btnFReset").onclick=()=>{if(SEC==="games"){GF={...GF0};gfApply();return;}F={...F0};renderFilters();fillHome();};
 
 const INAPP=/; wv\)/.test(navigator.userAgent);   // dentro del APK (WebView de Android)
 if(INAPP)document.documentElement.classList.add("inapp");
@@ -3104,12 +3097,37 @@ async function gameAct(k,st){
 
 /* ---- Cliente de la función «games» ---- */
 const GM={popular:[],upcoming:[],top:[],hero:null,results:[],q:"",searching:false,loading:false,err:"",at:0,failAt:0,tok:0};
-let gTimer=0,gTab="a",GMF=(()=>{try{return localStorage.getItem("reelog_gmf")==="1";}catch(e){return false;}})();
-/* «Solo en mis plataformas» en el Inicio de Juegos */
-const gF=l=>GMF&&myGP().length?l.filter(gPlayable):l;
+let gTimer=0,gTab="a";
+/* Filtros del Inicio de Juegos (botón de filtrar, como en Cine y series): dónde jugar, género y nota mínima. Se guardan en este dispositivo */
+const GF0={p:"",g:"",min:0};
+let GF=(()=>{try{const o=JSON.parse(localStorage.getItem("reelog_gf")||"null");if(o&&typeof o==="object")return {p:typeof o.p==="string"?o.p:"",g:typeof o.g==="string"?o.g:"",min:+o.min||0};
+ return {...GF0,p:localStorage.getItem("reelog_gmf")==="1"?"mine":""};}catch(e){return {...GF0};}})();   // antes era el botón «Solo en mis plataformas»
+const GF_PL=[["mine","Mis plataformas"],["pc","Windows"],["ps5","PS5"],["ps4","PS4"],["xsx","Xbox Series"],["xone","Xbox One"],["sw2","Switch 2"],["sw","Switch"],["movil","Móvil"]];
+const GF_GEN=["Acción","Aventura","Rol","Disparos","Plataformas","Deportes","Carreras","Lucha","Estrategia","Simulación","Puzle","Terror","Mundo abierto","Indie"];
+const gfcount=()=>(GF.p!=="")+(GF.g!=="")+(GF.min>0);
+function gfOn(m,p){const pl=m.platforms||[];
+ if(p==="mine")return !myGP().length||gPlayable(m);
+ if(p==="pc")return pl.includes("PC");
+ if(p==="movil")return pl.includes("iOS")||pl.includes("Android");
+ return pl.some(x=>(GP_OF[x]||[]).includes(p));}   // en PS5 también los de PS4, y en Switch 2 los de Switch
+const gF=l=>gfcount()?l.filter(m=>(!GF.p||gfOn(m,GF.p))&&(!GF.g||(m.genres||[]).includes(GF.g))&&(!GF.min||(m.rating||0)>=GF.min)):l;
+const gfNote=()=>GF.p==="mine"&&!GF.g&&!GF.min?"en tus plataformas":"con estos filtros";
+function renderGFilters(){
+ const grp=(t,f,opts)=>`<h5>${t}</h5><div class="fchips">${opts.map(([v,l])=>`<div class="chip ${String(GF[f])===String(v)?"active":""}" data-gf="${f}" data-v="${esc(String(v))}">${esc(l)}</div>`).join("")}</div>`;
+ $("fbody").innerHTML=
+  grp("Dónde jugar","p",[["","Cualquiera"],...GF_PL.filter(x=>x[0]!=="mine"||myGP().length)])+
+  grp("Género","g",[["","Todos"],...GF_GEN.map(g=>[g,g])])+
+  grp("Nota mínima","min",[[0,"Cualquiera"],[6,"6+"],[7,"7+"],[8,"8+"]]);
+}
+function setGFilter(f,v){GF[f]=f==="min"?+v||0:v;gfApply();}
+function gfApply(){
+ try{localStorage.setItem("reelog_gf",JSON.stringify(GF));localStorage.removeItem("reelog_gmf");}catch(e){}
+ renderGFilters();paintGBadge();fillGHome(true);
+}
+function paintGBadge(){const n=gfcount(),b=$("gfbadge");if(b)b.outerHTML=n?`<span class="fbadge" id="gfbadge">${n}</span>`:`<span id="gfbadge"></span>`;}
 function gTopHTML(){
  if(!myGP().length)return S.prefs&&S.prefs.gpSkip?"":`<div class="gpban"><div class="gpbi">${I.pad}</div><div class="gpbt"><b>¿Dónde juegas?</b>Elige tus consolas y tiendas y verás qué puedes jugar.</div><button class="gpbo" data-gpopen>Elegir</button><button class="gpbx" data-gpskip aria-label="Ahora no">${I.x}</button></div>`;
- return `<div class="gmfrow"><button class="gmf ${GMF?"on":""}" data-gmf><i>${I.check}</i>Solo en mis plataformas</button></div>`;
+ return "";
 }
 async function gget(p){
  const u=new URL(SB_URL+"/functions/v1/games");Object.entries(p).forEach(([k,v])=>u.searchParams.set(k,v));
@@ -3198,7 +3216,7 @@ function pickSec(s){
 /* ---- INICIO de Videojuegos ---- */
 function renderGHome(){
  $("view-home").innerHTML=`${topbar(`<div class="sb">${I.search}<input id="si" type="search" placeholder="Buscar videojuegos…" value="${esc(GM.q)}" autocomplete="off"><button class="sbx ${GM.q.trim()?"on":""}" data-gclear aria-label="Borrar búsqueda">${I.x}</button></div>`,
-  `<div class="iconbtn" data-settings aria-label="Ajustes">${I.gear}</div>`)}
+  `<div class="iconbtn fbtn" data-gfilters aria-label="Filtros">${I.sliders}${gfcount()?`<span class="fbadge" id="gfbadge">${gfcount()}</span>`:`<span id="gfbadge"></span>`}</div><div class="iconbtn" data-settings aria-label="Ajustes">${I.gear}</div>`)}
  ${secChips()}<div id="gTop">${gTopHTML()}</div><div id="gMain"></div>`;
  $("si").addEventListener("input",e=>{
   GM.q=e.target.value;const x=document.querySelector("#view-home .sbx");if(x)x.classList.toggle("on",!!GM.q.trim());
@@ -3232,8 +3250,8 @@ function fillGHome(quiet){
   else if(GM.err&&!GM.results.length)h=gErrHTML();
   else if(!GM.results.length)h=miniEmpty(I.search,`Sin resultados para «${esc(s)}».`);
   else{const r=gF(GM.results);
-   h=r.length?`<div class="subhead"><span>${r.length} ${r.length===1?"juego":"juegos"}${r.length<GM.results.length?" en tus plataformas":""}</span></div><div class="grid">${cards(r)}</div>`
-    :miniEmpty(I.search,`Nada de «${esc(s)}» en tus plataformas.`);}
+   h=r.length?`<div class="subhead"><span>${r.length} ${r.length===1?"juego":"juegos"}${r.length<GM.results.length?" "+gfNote():""}</span></div><div class="grid">${cards(r)}</div>`
+    :miniEmpty(I.search,`Nada de «${esc(s)}» ${gfNote()}.`);}
   setBody(main,h,quiet);return;
  }
  h=gHeroHTML()+`<div id="gMine">${gMineHTML()}</div>`;
@@ -3242,6 +3260,7 @@ function fillGHome(quiet){
  if(pop.length)h+=`<div class="section"><h2>Populares ahora</h2><div class="rail">${cards(pop)}</div></div>`;
  if(up.length)h+=`<div class="section"><h2 data-gcal>Próximos lanzamientos ${I.chev}</h2><div class="rail">${cards(up)}</div></div>`;
  if(top.length)h+=`<div class="section"><h2>Lo mejor del año</h2><div class="rail">${cards(top)}</div></div>`;
+ if(!pop.length&&!up.length&&!top.length)h+=miniEmpty(I.sliders,"Nada con estos filtros.");
  h+=`<p class="gcredit">Datos de videojuegos: IGDB.com</p>`;
  setBody(main,h,quiet);
 }
@@ -3397,7 +3416,8 @@ document.addEventListener("click",e=>{
  if(n=t.closest("[data-gcal]")){gTab="b";show("games");return;}
  if(n=t.closest("[data-gpopen]")){openGPlats();return;}
  if(n=t.closest("[data-gpskip]")){S.prefs.gpSkip=1;save();const x=$("gTop");if(x)x.innerHTML=gTopHTML();return;}
- if(n=t.closest("[data-gmf]")){GMF=!GMF;try{localStorage.setItem("reelog_gmf",GMF?"1":"0");}catch(e){}n.classList.toggle("on",GMF);fillGHome(true);return;}
+ if(n=t.closest("[data-gfilters]")){renderGFilters();openSh("fsheet");return;}
+ if(n=t.closest("[data-gf]")){setGFilter(n.dataset.gf,n.dataset.v);return;}
  if(n=t.closest("[data-close]")){closeDetail();return;}
  if(n=t.closest("[data-act]")){doAction(openKey,n.dataset.act);return;}
  if(n=t.closest("[data-star]")){doRate(openKey,+n.dataset.star);return;}
