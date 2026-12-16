@@ -41,6 +41,11 @@ object GPlat {
     /** Con qué se juega cada plataforma (las consolas nuevas también juegan a lo de la anterior) */
     private val OF = mapOf("PS5" to listOf("ps5"), "PS4" to listOf("ps4", "ps5"), "Xbox Series" to listOf("xsx"), "Xbox One" to listOf("xone", "xsx"),
         "Switch 2" to listOf("sw2"), "Switch" to listOf("sw", "sw2"), "Meta Quest" to listOf("quest"), "iOS" to listOf("ios"), "Android" to listOf("android"))
+    /** Plataformas de un juego: «PC» se llama Windows, y van primero los ordenadores, luego PlayStation, Xbox, Nintendo, Meta Quest y el móvil */
+    private val ORD = listOf("PC", "Linux", "Mac", "PS5", "PS4", "PS3", "PS2", "PlayStation", "PS Vita", "PSP", "PS VR2", "Xbox Series", "Xbox One", "Xbox 360", "Xbox",
+        "Switch 2", "Switch", "Wii U", "Wii", "GameCube", "Nintendo 64", "3DS", "Nintendo DS", "Game Boy Advance", "Game Boy Color", "Game Boy", "SNES", "NES", "Meta Quest", "iOS", "Android")
+    fun name(p: String) = if (p == "PC") "Windows" else p
+    fun sorted(l: List<String>) = l.sortedBy { ORD.indexOf(it).let { i -> if (i < 0) 99 else i } }
     /** ¿Puedes jugar en esta plataforma del juego con lo que tienes? */
     fun mine(m: Title, p: String): Boolean {
         val my = Store.myGPlat; if (my.isEmpty()) return false

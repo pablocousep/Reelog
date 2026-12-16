@@ -151,8 +151,8 @@ fun GamesErr() {
 }
 
 /** Botones de plataforma de la ficha: el símbolo de la marca y el nombre (PS5 y PS4 como PS3, con el de PlayStation) */
-private val GPL = mapOf("PS5" to "psn", "PS4" to "psn", "PS3" to "psn", "PS2" to "psn", "PlayStation" to "psn", "PSP" to "psn", "PS Vita" to "psn", "PS VR2" to "psn",
-    "Switch 2" to "sw", "Switch" to "sw", "Xbox Series" to "xsx", "Xbox One" to "xone", "Xbox 360" to "xsx", "Xbox" to "xsx", "Meta Quest" to "quest", "iOS" to "ios", "Mac" to "ios", "Android" to "android")
+private val GPL = mapOf("PC" to "win", "Linux" to "linux", "Mac" to "ios", "PS5" to "psn", "PS4" to "psn", "PS3" to "psn", "PS2" to "psn", "PlayStation" to "psn", "PSP" to "psn", "PS Vita" to "psn", "PS VR2" to "psn",
+    "Switch 2" to "sw", "Switch" to "sw", "Xbox Series" to "xsx", "Xbox One" to "xone", "Xbox 360" to "xsx", "Xbox" to "xsx", "Meta Quest" to "quest", "iOS" to "ios", "Android" to "android")
 
 /* ======================= MIS JUEGOS (pestaña) ======================= */
 
@@ -194,7 +194,7 @@ fun GamesScreen() {
 }
 
 /** «PS5 · PC · Nintendo» */
-fun gameSub(m: Title): String = (listOfNotNull(Store.gamePlat(m.key).ifEmpty { null }) + m.platforms).distinct().take(3).joinToString(" · ")
+fun gameSub(m: Title): String = (listOfNotNull(Store.gamePlat(m.key).ifEmpty { null }) + GPlat.sorted(m.platforms)).distinct().take(3).joinToString(" · ") { GPlat.name(it) }
 
 @Composable
 private fun GameRow(m: Title) {
@@ -286,21 +286,20 @@ fun ColumnScope.GameInfo(m: Title) {
             }
         }
         if (m.platforms.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            m.platforms.forEach { p ->
-                val on = p == mine; val my = GPlat.mine(m, p)
-                Row(Modifier.heightIn(min = 31.dp).clip(RoundedCornerShape(9.dp)).background(if (on) Color.White else C.elev).border(1.dp, if (on) Color.White else if (my) Color(0x9930D158) else C.line, RoundedCornerShape(9.dp))
+            GPlat.sorted(m.platforms).forEach { p ->
+                val on = p == mine
+                Row(Modifier.heightIn(min = 31.dp).clip(RoundedCornerShape(9.dp)).background(if (on) Color.White else C.elev).border(1.dp, if (on) Color.White else C.line, RoundedCornerShape(9.dp))
                     .clickable(enabled = st.isNotEmpty()) { Store.setGamePlat(k, if (on) "" else p); Store.save() }.padding(horizontal = 11.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val col = if (on) Color.Black else if (my) Color.White else C.dim
+                    val col = if (on) Color.Black else C.dim
                     GPL[p]?.let { GLogo.of(it) }?.let { Icon(it, null, tint = col, modifier = Modifier.padding(end = 6.dp).size(13.dp)) }
-                    Text(p, color = col, fontSize = 12.5.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
-                    if (my) Box(Modifier.padding(start = 7.dp).size(6.dp).clip(CircleShape).background(if (on) Color(0xFF0A8A32) else C.green))
+                    Text(GPlat.name(p), color = col, fontSize = 12.5.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
                 }
             }
         }
         if (sto.isNotEmpty()) FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             sto.forEach { id ->
-                val (name, col) = GPlat.STORE[id]!!; val my = id in Store.myGPlat
-                Row(Modifier.clip(RoundedCornerShape(11.dp)).background(C.elev).border(1.dp, if (my) Color(0x9930D158) else C.line, RoundedCornerShape(11.dp))
+                val (name, col) = GPlat.STORE[id]!!
+                Row(Modifier.clip(RoundedCornerShape(11.dp)).background(C.elev).border(1.dp, C.line, RoundedCornerShape(11.dp))
                     .clickable { try { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(m.links[id]))) } catch (e: Exception) { } }
                     .padding(horizontal = 11.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(20.dp).clip(RoundedCornerShape(6.dp)).background(Color(col)), contentAlignment = Alignment.Center) {

@@ -145,7 +145,7 @@ fun PosterCard(m: Title, modifier: Modifier = Modifier.width(112.dp), onOpen: (S
             }
         }
         Text(m.title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 1.dp, top = 8.dp))
-        Text(if (m.isGame) listOf(m.year, m.platforms.sortedByDescending { io.github.pablocousep.reelog.data.GPlat.mine(m, it) }.take(2).joinToString(" · ")).filter { it.isNotEmpty() }.joinToString(" · ") else "${m.year} · ${cap(m.type)}", color = C.faint, fontSize = 11.5.sp, maxLines = 1, modifier = Modifier.padding(start = 1.dp, top = 1.dp))
+        Text(if (m.isGame) listOf(m.year, io.github.pablocousep.reelog.data.GPlat.let { g -> g.sorted(m.platforms).sortedByDescending { g.mine(m, it) }.take(2).joinToString(" · ") { g.name(it) } }).filter { it.isNotEmpty() }.joinToString(" · ") else "${m.year} · ${cap(m.type)}", color = C.faint, fontSize = 11.5.sp, maxLines = 1, modifier = Modifier.padding(start = 1.dp, top = 1.dp))
     }
 }
 
