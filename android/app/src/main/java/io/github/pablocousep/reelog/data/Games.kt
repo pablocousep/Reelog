@@ -95,6 +95,7 @@ object Games {
         o.optJSONArray("platforms")?.let { t.platforms = it.strings() }
         o.optJSONArray("stores")?.let { t.stores = it.strings() }
         if (o.has("endless")) t.endless = o.optBoolean("endless")
+        if (t.endless && t.key in Store.watched) { Store.unfinish(t.key); Store.remember(t.key); Store.save() }
         o.optJSONArray("genres")?.let { if (it.length() > 0 || t.genres.isEmpty()) t.genres = it.strings() }
         if (o.optBoolean("full")) {
             t.overview = o.str("overview").ifEmpty { o.str("story") }

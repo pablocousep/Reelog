@@ -193,7 +193,8 @@ object Act {
     /** Videojuegos: pendiente, jugando, terminado (pregunta cuándo) o abandonado; repetir el mismo lo quita */
     fun gameState(k: String, st: String) = scope.launch {
         val m = Store.item(k) ?: return@launch
-        if (st == "done" && Store.gameState(k) != "done" && !Store.gameEnd(m)) {
+        if (st == "done" && Store.gameEnd(m)) return@launch   // un juego sin final no se termina
+        if (st == "done" && Store.gameState(k) != "done") {
             val c = Ui.askWhen("¿Cuándo lo terminaste?", m.title, null, false, game = true) ?: return@launch
             Ui.show(Store.setGameState(k, "done", stampOf(c, null))); Store.save(); return@launch
         }

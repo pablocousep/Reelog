@@ -258,8 +258,7 @@ private fun MineBody() {
     acts.groupBy { Dates.dayLabel(it.t) }.forEach { (day, l) ->
         GHead(day)
         Group(inset = 72.dp) { l.forEach { a ->
-            val m = Store.item(a.k)!!; val (vl, ic, col) = (if (m.isGame && a.verb == "watched" && Store.gameEnd(m)) Triple("Jugado", Ic.checks, Color(0xFF30D158)) else null)
-                ?: (if (m.isGame) VERB_G[a.verb] else null) ?: VERB[a.verb] ?: Triple("Actualizada", Ic.list, Color.White)
+            val m = Store.item(a.k)!!; val (vl, ic, col) = (if (m.isGame) VERB_G[a.verb] else null) ?: VERB[a.verb] ?: Triple("Actualizada", Ic.list, Color.White)
             val what = when { a.verb == "ep" -> "Viste ${a.x}"; a.verb == "list" -> (if (m.isGame) "Añadido a «${a.x}»" else "Añadida a «${a.x}»"); a.verb == "rated" && Store.ratings[a.k] != null -> (if (m.isGame) "Valorado " else "Puntuada ") + "★".repeat(Store.ratings[a.k]!!); else -> vl }
             ActRow(m, ic, m.title, what, if (System.currentTimeMillis() - a.t < 864e5) Dates.ago(a.t) else Dates.hhmm(a.t), col)
         } }

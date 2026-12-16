@@ -1338,7 +1338,6 @@
   #onb [data-obskipso]{display:block;margin:14px auto 0;color:var(--text-dim);font-size:14px}
   .gsrc{display:inline-block;margin-top:8px;font-size:12px;color:var(--text-faint);text-decoration:underline;text-underline-offset:3px}
   .gnote{font-size:13.5px;color:var(--text-dim);line-height:1.45}
-  .gfix{background:none;border:0;padding:0 0 0 10px;color:var(--text-faint);font:inherit;font-size:12.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
   .gpban{display:flex;align-items:center;gap:12px;margin:4px 20px 6px;padding:13px 12px 13px 14px;border-radius:18px;background:linear-gradient(135deg,rgba(48,209,88,.16),rgba(48,209,88,.05));border:1px solid rgba(48,209,88,.25)}
   .gpban .gpbi{width:38px;height:38px;border-radius:12px;background:#30d158;color:#000;display:flex;align-items:center;justify-content:center;flex:none}
   .gpban .gpbi svg{width:22px;height:22px}
@@ -1658,6 +1657,7 @@ function normalize(){
  S.epv=S.epv&&typeof S.epv==="object"?S.epv:{};                                   // reacción y MVP de cada episodio
  S.lists.forEach(L=>{if(!L.tiers||typeof L.tiers!=="object")L.tiers={};});
  S.home=homeOrder(S.home);
+ S.watched.filter(k=>isG(k)&&S.items[k]&&S.items[k].endless).forEach(gUnfinish);   // los juegos sin final no se terminan
  diaryInit();                                                                       // diario de visionados                                                         // orden y visibilidad de los bloques de Inicio
 }
 normalize();
@@ -1988,7 +1988,7 @@ function card(m,i){
   <div class="poster ${wd?"watched":""} ${g&&wd?"gdone":""}" data-key="${k}">
    ${pph(m)}${img(m.poster)}
    ${g&&gs&&gs!=="pending"?"":`<div class="add ${wl?"on":""}" data-add="${k}">${wl?I.check:I.plus}</div>`}
-   <div class="mark">${g&&!gEnd(m)?I.trophy:I.check}</div>${g&&gs==="playing"?`<div class="gpb">${I.pad}</div>`:""}${g?"":pvBadge(k)}
+   <div class="mark">${g?I.trophy:I.check}</div>${g&&gs==="playing"?`<div class="gpb">${I.pad}</div>`:""}${g?"":pvBadge(k)}
   </div>
   <div class="cmeta"><div class="ct">${esc(m.title)}</div><div class="cy">${g?esc(sub):`${esc(m.year)} · ${cap(m.type)}`}</div></div>
  </div>`;
@@ -2414,7 +2414,7 @@ function mineHTML(){
  let h=`<div class="ghead">Últimos 7 días</div><div class="wkrow">${T.map(x=>tile(...x)).join("")}</div>`;
  const days=[];acts.forEach(a=>{const l=dayLabel(a.t),g=days.find(d=>d.l===l);g?g.a.push(a):days.push({l,a:[a]});});
  let i=0;
- days.forEach(d=>{h+=`<div class="ghead">${esc(d.l)}</div><div class="lib-group">${d.a.map(a=>{const m=item(a.k);let [vc,vl,vi]=(g&&VERB_G[a.verb])||VERB[a.verb]||["list","Actualizada",I.list];if(g&&a.verb==="watched"&&gEnd(m)){vl="Jugado";vi=I.checks;}
+ days.forEach(d=>{h+=`<div class="ghead">${esc(d.l)}</div><div class="lib-group">${d.a.map(a=>{const m=item(a.k);let [vc,vl,vi]=(g&&VERB_G[a.verb])||VERB[a.verb]||["list","Actualizada",I.list];
   const what=a.verb==="ep"?`Viste ${esc(a.x)}`:a.verb==="list"?`${g?"Añadido":"Añadida"} a «${esc(a.x)}»`:a.verb==="rated"&&S.ratings[a.k]?`${g?"Valorado":"Puntuada"} <em class="a2s">${"★".repeat(S.ratings[a.k])}</em>`:vl;
   const hr=new Date(a.t).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
   return `<div class="act a2" data-open="${m.key}" style="--i:${i++}"><div class="aposter">${pph(m)}${img(m.poster)}<i class="a2i k-${vc}">${vi}</i></div>
@@ -2994,6 +2994,13 @@ $("btnImport").onclick=()=>{
 /* ---- Navegación ---- */
 /* ---- VIDEOJUEGOS: IGDB a través de nuestra función de Supabase, que guarda cada ficha en nuestro propio catálogo ---- */
 function isG(k){return typeof k==="string"&&k.charAt(0)==="g";}
+/* Un juego sin final que quedó como terminado (de antes de saberlo) pasa a «Jugando» */
+function gUnfinish(k){
+ const i=S.watched.indexOf(k);if(i<0)return;
+ S.watched.splice(i,1);delete S.watchedAt[k];if(Array.isArray(S.diary))S.diary=S.diary.filter(x=>x.k!==k);
+ S.games[k]=Object.assign({},S.games[k],{st:"playing"});
+ S.activity.forEach(a=>{if(a.k===k&&a.verb==="watched")a.verb="playing";});
+}
 function secOf(k){return isG(k)?"games":"cine";}
 /* Sección de una lista: se guarda al crearla; las antiguas son de cine salvo que solo tengan juegos */
 function listSec(L){return L.sec==="games"?"games":L.sec?"cine":(L.items.length&&L.items.every(isG)?"games":"cine");}
@@ -3022,8 +3029,8 @@ function gOnMine(m){const mine=myGP();if(!mine.length||!m)return [];const pl=m.p
  return mine.filter(id=>GPN[id]&&(GPN[id].g==="PC"?pl.includes("PC")&&st.includes(id):pl.some(p=>(GP_OF[p]||[]).includes(id))));}
 const gPlayable=m=>gOnMine(m).length>0;
 const andList=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" y "+a[a.length-1];
-/* Juegos sin final (Valorant, Fortnite…): no se terminan, se marcan como «Jugado». Lo que diga el usuario manda */
-function gEnd(m){if(!m)return false;const o=S.games[m.key];return o&&o.e!=null?!!o.e:!!m.endless;}
+/* Juegos sin final (Valorant, Fortnite…): no se terminan; se tienen pendientes, se juegan o se dejan */
+function gEnd(m){return !!(m&&m.endless);}
 const safeHttp=u=>typeof u==="string"&&/^https?:\/\//i.test(u)?u:"";
 function gamesIn(st){
  const ks=st==="pending"?S.watchlist.filter(isG):st==="done"?S.watched.filter(isG):Object.keys(S.games).filter(k=>S.games[k]&&S.games[k].st===st);
@@ -3031,7 +3038,7 @@ function gamesIn(st){
 }
 /* Cambia el estado (el mismo estado otra vez lo quita). Devuelve el aviso */
 function setGState(k,st,stamp){
- const to=gState(k)===st?"":st,p=gPlat(k),e=S.games[k]&&S.games[k].e,m=item(k);
+ const to=gState(k)===st?"":st,p=gPlat(k),m=item(k);
  const i=S.watchlist.indexOf(k);if(i>=0)S.watchlist.splice(i,1);
  if(to!=="done"&&has(S.watched,k)){S.watched.splice(S.watched.indexOf(k),1);delete S.watchedAt[k];S.diary=S.diary.filter(x=>x.k!==k);}
  delete S.games[k];
@@ -3040,13 +3047,13 @@ function setGState(k,st,stamp){
  if(to==="done"){if(!has(S.watched,k))S.watched.push(k);S.watchedAt[k]=stamp||nowStamp();logAct(k,"watched");if(!diaryOf(k).length)diaryAdd(k,S.watchedAt[k],{r:S.ratings[k]||0});}
  if(p&&to)setGPlat(k,p);
  if(to==="playing"&&!p&&m){const own=(m.platforms||[]).filter(x=>gpMine(m,x));if(own.length===1)setGPlat(k,own[0]);}   // si solo puedes jugarlo en un sitio, queda elegido
- if(e!=null)S.games[k]=Object.assign({},S.games[k],{e});
  remember(k);
- return {pending:"Añadido a pendientes",playing:"Jugando",done:gEnd(m)?"Marcado como jugado":"Marcado como terminado",dropped:"Marcado como abandonado"}[to]||"Quitado de tu biblioteca";
+ return {pending:"Añadido a pendientes",playing:"Jugando",done:"Marcado como terminado",dropped:"Marcado como abandonado"}[to]||"Quitado de tu biblioteca";
 }
 async function gameAct(k,st){
  const m=item(k);if(!m||!st)return;let msg;
- if(st==="done"&&gState(k)!=="done"&&!gEnd(m)){
+ if(st==="done"&&gEnd(m))return;   // un juego sin final no se termina
+ if(st==="done"&&gState(k)!=="done"){
   const c=await askWhen({title:"¿Cuándo lo terminaste?",sub:m.title,game:true});if(!c)return;
   msg=setGState(k,"done",stampOf(c,null));
  }else msg=setGState(k,st);
@@ -3082,6 +3089,7 @@ function gAbsorb(o){
  if(Array.isArray(o.platforms))t.platforms=o.platforms;
  if(Array.isArray(o.stores))t.stores=o.stores.filter(x=>typeof x==="string");
  if(o.endless!=null)t.endless=!!o.endless;
+ if(t.endless&&S.watched.includes(k)){gUnfinish(k);remember(k);save();}
  if(Array.isArray(o.genres)&&(o.genres.length||!t.genres||!t.genres.length))t.genres=o.genres;
  if(o.full){
   t.overview=o.overview||o.story||"";t.ovSrc=o.ovSrc||"";t.ovUrl=o.ovSrc==="wikipedia"?safeHttp(o.ovUrl):"";t.backdrop=o.backdrop||t.backdrop||null;t.shots=Array.isArray(o.shots)?o.shots:[];
@@ -3207,7 +3215,7 @@ function gSub(m){const p=gPlat(m.key);return [...new Set([p,...(m.platforms||[])
 function gRow(m,i){
  const k=m.key,st=gState(k),fut=m.date&&m.date>TODAY;
  const sub=fut?`Sale el ${shortDate(m.date)}`:[m.year,gSub(m)].filter(Boolean).join(" · ");
- const btn=st==="playing"?`<div class="snext" data-gnext="${k}" data-st="done" aria-label="${gEnd(m)?"Marcar como jugado":"Marcar como terminado"}">${I.check}</div>`
+ const btn=st==="playing"&&!gEnd(m)?`<div class="snext" data-gnext="${k}" data-st="done" aria-label="Marcar como terminado">${I.check}</div>`
   :st==="pending"&&!fut?`<div class="snext gplay" data-gnext="${k}" data-st="playing" aria-label="Empezar a jugar">${I.play}</div>`:"";
  return `<div class="srow" data-open="${k}" style="--i:${i}">${thumb(m)}
   <div class="sinfo"><div class="st">${esc(m.title)}</div><div class="ss">${esc(sub)}</div><div class="sp">${fut?inDays(m.date):esc((m.genres||[]).slice(0,2).join(" · "))}</div></div>${btn}</div>`;
@@ -3216,16 +3224,14 @@ const gActRow=(m,i,sub,badge)=>`<div class="act" data-open="${m.key}" style="--i
  <div class="atext"><b>${esc(m.title)}</b><div class="nwhen">${sub}</div></div>${badge?`<div class="abadge">${badge}</div>`:""}</div>`;
 function myGamesHTML(){
  const play=gamesIn("playing"),pend=gamesIn("pending").reverse(),drop=gamesIn("dropped");
- const all=gamesIn("done").sort((a,b)=>String(S.watchedAt[b.key]||"").localeCompare(String(S.watchedAt[a.key]||""))),done=all.filter(m=>!gEnd(m)),played=all.filter(gEnd);
- if(!play.length&&!pend.length&&!all.length&&!drop.length)return emptyState({pool:GM.popular,ic:I.pad,t:"Aún no tienes juegos",
+ const done=gamesIn("done").sort((a,b)=>String(S.watchedAt[b.key]||"").localeCompare(String(S.watchedAt[a.key]||"")));
+ if(!play.length&&!pend.length&&!done.length&&!drop.length)return emptyState({pool:GM.popular,ic:I.pad,t:"Aún no tienes juegos",
   p:"Busca un juego y márcalo como pendiente, jugando o terminado. Aquí verás en qué estás y lo que te queda.",cta:esBtn("data-search","Explorar juegos")});
  let h="",i=0;
- if(play.length)h+=`<div class="subhead"><span>Jugando · ${play.length}</span><span>Toca ✓ al terminarlo</span></div><div class="srows">${play.map(m=>gRow(m,i++)).join("")}</div>`;
+ if(play.length)h+=`<div class="subhead"><span>Jugando · ${play.length}</span>${play.some(m=>!gEnd(m))?"<span>Toca ✓ al terminarlo</span>":""}</div><div class="srows">${play.map(m=>gRow(m,i++)).join("")}</div>`;
  if(pend.length)h+=`<div class="ghead">Pendientes · ${pend.length}</div><div class="srows">${pend.map(m=>gRow(m,i++)).join("")}</div>`;
  if(done.length)h+=`<div class="ghead">Terminados · ${done.length}</div><div class="lib-group">${done.slice(0,15).map(m=>gActRow(m,i++,
   S.watchedAt[m.key]?`Terminado el ${esc(shortW(S.watchedAt[m.key]))}`:"Terminado",S.ratings[m.key]?`★ ${S.ratings[m.key]}`:"")).join("")}</div>`;
- if(played.length)h+=`<div class="ghead">Jugados · ${played.length}</div><div class="lib-group">${played.slice(0,15).map(m=>gActRow(m,i++,
-  esc(gSub(m))||"Jugado",S.ratings[m.key]?`★ ${S.ratings[m.key]}`:"")).join("")}</div>`;
  if(drop.length)h+=`<div class="ghead">Abandonados · ${drop.length}</div><div class="lib-group">${drop.map(m=>gActRow(m,i++,esc(gSub(m)),"")).join("")}</div>`;
  return h;
 }
@@ -3247,7 +3253,7 @@ function gActionsHTML(k){
  const st=gState(k),fav=has(S.favorites,k),r=S.ratings[k]||0,nl=S.lists.filter(L=>L.items.includes(k)).length;
  const b=(s,ic,l)=>`<button data-gst="${s}" class="gs ${st===s?"on":""}">${ic}<span>${esc(l)}</span></button>`;
  const end=gEnd(item(k));
- return `<div class="gacts">${b("pending",st==="pending"?I.check:I.bookmark,"Pendiente")}${b("playing",I.pad,"Jugando")}${end?b("done",I.checks,"Jugado"):b("done",I.trophy,st==="done"&&S.watchedAt[k]?shortW(S.watchedAt[k]):"Terminado")}</div>
+ return `<div class="gacts">${b("pending",st==="pending"?I.check:I.bookmark,"Pendiente")}${b("playing",I.pad,"Jugando")}${end?"":b("done",I.trophy,st==="done"&&S.watchedAt[k]?shortW(S.watchedAt[k]):"Terminado")}</div>
   <div class="quickacts">
    <button data-act="fav" class="qa fav ${fav?"on":""}"><i>${I.heartF}</i><span>Favorito</span></button>
    <button data-addlist class="qa ${nl?"on":""}"><i>${I.list}</i><span>${nl?(nl===1?"En 1 lista":`En ${nl} listas`):"Listas"}</span></button>
@@ -3261,12 +3267,12 @@ function gBodyHTML(m){
  if(m.trailer)h+=`<a class="trailer" href="https://www.youtube.com/watch?v=${m.trailer}" data-trailer="${esc(m.trailer)}" data-title="${esc(m.title)}" target="_blank" rel="noopener">${trOn()&&TR.key===openKey?I.x+"Cerrar tráiler":I.play+"Ver tráiler"}</a>`;
  h+=`<div class="dblock"><h4>Sinopsis</h4>${!m._full&&!m.overview&&!GM.err?`<div class="spin"></div>`:`<p>${esc(m.overview)||"Sin sinopsis disponible."}</p>${m.ovUrl?`<a class="gsrc" href="${esc(m.ovUrl)}" target="_blank" rel="noopener">Fuente: Wikipedia</a>`:""}`}</div>`;
  h+=gWhereHTML(m,st,mine);
- if(end)h+=`<div class="dblock"><h4>Cuánto dura</h4><p class="gnote">No tiene final: es para jugar sin acabarlo. En vez de «Terminado», márcalo como «Jugado».</p></div>`;
+ if(end)h+=`<div class="dblock"><h4>Cuánto dura</h4><p class="gnote">No tiene final: es para jugar sin acabarlo.</p></div>`;
  else if(m.ttb){const {h:a,n,c}=m.ttb,t=[["Historia",a],["Con extras",n],["Al 100 %",c]].filter(x=>x[1]>0);
   if(t.length)h+=`<div class="dblock"><h4>Cuánto dura</h4><div class="ttb">${t.map(([l,v])=>`<div><b>${v} h</b><span>${l}</span></div>`).join("")}</div></div>`;}
  const fecha=m.date?new Date(m.date+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"long",year:"numeric"}):"";
  const info=[["Desarrolla",m.dev],["Distribuye",m.pub],["Saga",m.saga],["Modos",(m.modes||[]).join(", ")],["Lanzamiento",fecha]].filter(x=>x[1]);
- h+=`<div class="dblock"><h4>Ficha</h4><div class="gfi">${info.map(([l,v])=>`<div><span>${l}</span><b>${esc(v)}</b></div>`).join("")}<div><span>Final</span><b>${end?"Sin final":"Tiene final"}<button class="gfix" data-gend>${end?"¿Sí tiene final?":"¿No tiene final?"}</button></b></div></div></div>`;
+ h+=`<div class="dblock"><h4>Ficha</h4><div class="gfi">${info.map(([l,v])=>`<div><span>${l}</span><b>${esc(v)}</b></div>`).join("")}</div></div>`;
  if((m.shots||[]).length)h+=`<div class="dblock flush"><h4>Capturas</h4><div class="rail">${m.shots.map(u=>`<div class="shot">${img(u)}</div>`).join("")}</div></div>`;
  const sim=(m.similar||[]).map(item).filter(Boolean);
  if(sim.length)h+=`<div class="dblock flush"><h4>Juegos similares</h4><div class="rail">${cards(sim)}</div></div>`;
@@ -3343,11 +3349,6 @@ document.addEventListener("click",e=>{
  if(n=t.closest("[data-gpopen]")){openGPlats();return;}
  if(n=t.closest("[data-gpskip]")){S.prefs.gpSkip=1;save();const x=$("gTop");if(x)x.innerHTML=gTopHTML();return;}
  if(n=t.closest("[data-gmf]")){GMF=!GMF;try{localStorage.setItem("reelog_gmf",GMF?"1":"0");}catch(e){}n.classList.toggle("on",GMF);fillGHome(true);return;}
- if(n=t.closest("[data-gend]")){const m=item(openKey);if(!m)return;const o=Object.assign({},S.games[openKey]),now=gEnd(m);
-  if(now===!!m.endless)o.e=now?0:1;else delete o.e;
-  if(Object.keys(o).length)S.games[openKey]=o;else delete S.games[openKey];
-  remember(openKey);save();dirty=true;toast(gEnd(m)?"Marcado como juego sin final":"Marcado como juego con final");
-  if($("dAct"))$("dAct").innerHTML=actionsHTML(openKey);fillDetail(m);return;}
  if(n=t.closest("[data-close]")){closeDetail();return;}
  if(n=t.closest("[data-act]")){doAction(openKey,n.dataset.act);return;}
  if(n=t.closest("[data-star]")){doRate(openKey,+n.dataset.star);return;}

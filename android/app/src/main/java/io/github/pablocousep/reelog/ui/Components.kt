@@ -134,7 +134,7 @@ fun PosterCard(m: Title, modifier: Modifier = Modifier.width(112.dp), onOpen: (S
                 .border(1.dp, if (wl) C.blue else Color(0x40FFFFFF), CircleShape), contentAlignment = Alignment.Center) {
                 Icon(if (wl) Ic.check else Ic.plus, null, tint = Color.White, modifier = Modifier.size(14.dp))
             }
-            if (wd) Icon(if (m.isGame && !Store.gameEnd(m)) Ic.trophy else Ic.check, null, tint = if (m.isGame) C.green else C.accent, modifier = Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 9.dp).size(16.dp))
+            if (wd) Icon(if (m.isGame) Ic.trophy else Ic.check, null, tint = if (m.isGame) C.green else C.accent, modifier = Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 9.dp).size(16.dp))
             else if (m.isGame && Store.gameState(m.key) == "playing") Box(Modifier.align(Alignment.BottomStart).padding(7.dp).size(28.dp).clip(CircleShape).background(C.green), contentAlignment = Alignment.Center) {
                 Icon(Ic.pad, null, tint = Color.Black, modifier = Modifier.size(16.dp))
             }

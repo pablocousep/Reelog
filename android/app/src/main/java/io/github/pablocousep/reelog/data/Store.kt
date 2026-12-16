@@ -130,6 +130,7 @@ object Store {
     }
 
     private fun normalize() {
+        watched.filter { it.startsWith("g") && cache[it]?.endless == true }.forEach { unfinish(it) }   // los juegos sin final no se terminan
         watchlist.removeAll { it in watched }   // o la has visto o la vas a ver
         // Diario: lo visto sin entrada recibe una (id fijo: si dos dispositivos la crean, se funden en una)
         val have = diary.map { it.k }.toSet()
@@ -298,20 +299,21 @@ object Store {
         else -> games[k]?.optString("st").orEmpty()
     }
     fun gamePlat(k: String): String = games[k]?.optString("p").orEmpty()
-    /** Juegos sin final (Valorant, Fortnite…): no se terminan, se marcan como «Jugado». Lo que diga el usuario manda */
-    fun gameEnd(m: Title?): Boolean { if (m == null) return false; val o = games[m.key]; return if (o != null && o.has("e")) o.optInt("e") == 1 else m.endless }
-    fun toggleGameEnd(m: Title) {
-        val now = gameEnd(m); val o = JSONObject((games[m.key] ?: JSONObject()).toString())
-        if (now == m.endless) o.put("e", if (now) 0 else 1) else o.remove("e")
-        if (o.length() > 0) games[m.key] = o else games.remove(m.key)
-        remember(m.key)
+    /** Juegos sin final (Valorant, Fortnite…): no se terminan; se tienen pendientes, se juegan o se dejan */
+    fun gameEnd(m: Title?): Boolean = m?.endless == true
+    /** Un juego sin final que quedó como terminado (de antes de saberlo) pasa a «Jugando» */
+    fun unfinish(k: String) {
+        if (!watched.remove(k)) return
+        watchedAt.remove(k); diary.removeAll { it.k == k }
+        games[k] = JSONObject((games[k] ?: JSONObject()).toString()).put("st", "playing")
+        activity.replaceAll { if (it.k == k && it.verb == "watched") it.copy(verb = "playing") else it }
     }
     fun setGamePlat(k: String, p: String) { games.getOrPut(k) { JSONObject() }.let { if (p.isEmpty()) it.remove("p") else it.put("p", p) }; if (games[k]?.length() == 0) games.remove(k) }
 
     /** Cambia el estado de un juego (el mismo estado otra vez lo quita). Devuelve el aviso */
     fun setGameState(k: String, st: String, stamp: String = Dates.nowStamp()): String {
         val cur = gameState(k); val to = if (cur == st) "" else st
-        val p = gamePlat(k); val e = games[k]?.takeIf { it.has("e") }?.optInt("e"); val m = item(k)
+        val p = gamePlat(k); val m = item(k)
         watchlist.remove(k)
         if (to != "done" && k in watched) { watched.remove(k); watchedAt.remove(k); diary.removeAll { it.k == k } }
         games.remove(k)
@@ -323,9 +325,8 @@ object Store {
         }
         if (p.isNotEmpty() && to.isNotEmpty()) setGamePlat(k, p)
         if (to == "playing" && p.isEmpty() && m != null) m.platforms.filter { GPlat.mine(m, it) }.singleOrNull()?.let { setGamePlat(k, it) }   // si solo puedes jugarlo en un sitio, queda elegido
-        if (e != null) games.getOrPut(k) { JSONObject() }.put("e", e)
         remember(k)
-        return when (to) { "pending" -> "Añadido a pendientes"; "playing" -> "Jugando"; "done" -> if (gameEnd(m)) "Marcado como jugado" else "Marcado como terminado"; "dropped" -> "Marcado como abandonado"; else -> "Quitado de tu biblioteca" }
+        return when (to) { "pending" -> "Añadido a pendientes"; "playing" -> "Jugando"; "done" -> "Marcado como terminado"; "dropped" -> "Marcado como abandonado"; else -> "Quitado de tu biblioteca" }
     }
     fun gamesIn(st: String): List<Title> = when (st) {
         "pending" -> watchlist.filter { it.startsWith("g") }

@@ -156,28 +156,23 @@ fun GamesErr() {
 fun GamesScreen() {
     Bus.rev.intValue
     val playing = Store.gamesIn("playing"); val pend = Store.gamesIn("pending").reversed()
-    val all = Store.gamesIn("done").sortedByDescending { Store.watchedAt[it.key].orEmpty() }; val dropped = Store.gamesIn("dropped")
-    val done = all.filter { !Store.gameEnd(it) }; val played = all.filter { Store.gameEnd(it) }
+    val done = Store.gamesIn("done").sortedByDescending { Store.watchedAt[it.key].orEmpty() }; val dropped = Store.gamesIn("dropped")
     LaunchedEffect(Ui.gameTab) { if (Ui.gameTab == "b") Games.loadHome() }
     TabPage {
         item { PageTitle("Juegos") }
         item { SecChips(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) }
         item { Segmented(listOf("a" to "Mis juegos", "b" to "Calendario"), Ui.gameTab, { Ui.gameTab = it }) }
         if (Ui.gameTab == "a") {
-            if (playing.isEmpty() && pend.isEmpty() && all.isEmpty() && dropped.isEmpty()) item {
+            if (playing.isEmpty() && pend.isEmpty() && done.isEmpty() && dropped.isEmpty()) item {
                 EmptyState(Games.popular, Ic.pad, "Aún no tienes juegos", "Busca un juego y márcalo como pendiente, jugando o terminado. Aquí verás en qué estás y lo que te queda.", "Explorar juegos") { Ui.tab = "home"; Ui.focusSearch++ }
             }
-            if (playing.isNotEmpty()) { item { SubHead("Jugando · ${playing.size}", "Toca ✓ al terminarlo") }; items(playing, key = { "p" + it.key }) { GameRow(it) } }
+            if (playing.isNotEmpty()) { item { SubHead("Jugando · ${playing.size}", if (playing.any { !Store.gameEnd(it) }) "Toca ✓ al terminarlo" else null) }; items(playing, key = { "p" + it.key }) { GameRow(it) } }
             if (pend.isNotEmpty()) { item { GHead("Pendientes · ${pend.size}") }; items(pend, key = { "w" + it.key }) { GameRow(it) } }
             if (done.isNotEmpty()) item {
                 GHead("Terminados · ${done.size}")
                 Group(inset = 72.dp) { done.take(15).forEach { m ->
                     ActRow(m, null, m.title, Store.watchedAt[m.key]?.let { "Terminado el ${Dates.shortW(it)}" } ?: "Terminado", Store.ratings[m.key]?.let { "★ $it" })
                 } }
-            }
-            if (played.isNotEmpty()) item {
-                GHead("Jugados · ${played.size}")
-                Group(inset = 72.dp) { played.take(15).forEach { m -> ActRow(m, null, m.title, gameSub(m).ifEmpty { "Jugado" }, Store.ratings[m.key]?.let { "★ $it" }) } }
             }
             if (dropped.isNotEmpty()) item {
                 GHead("Abandonados · ${dropped.size}")
@@ -208,7 +203,7 @@ private fun GameRow(m: Title) {
             Text(if (fut) "Sale el ${Dates.short(m.date)}" else listOf(m.year, gameSub(m)).filter { it.isNotEmpty() }.joinToString(" · "), color = C.dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
             Text(if (fut) Dates.inDays(m.date) else m.genres.take(2).joinToString(" · "), color = C.faint, fontSize = 11.5.sp, modifier = Modifier.padding(top = 6.dp))
         }
-        if (st == "playing") CheckCircle { Act.gameState(m.key, "done") }
+        if (st == "playing" && !Store.gameEnd(m)) CheckCircle { Act.gameState(m.key, "done") }
         else if (st == "pending" && !fut) Box(Modifier.size(40.dp).press({ Act.gameState(m.key, "playing") }, .82f).clip(CircleShape).background(Color(0x14FFFFFF)).border(1.dp, Color(0x24FFFFFF), CircleShape), contentAlignment = Alignment.Center) {
             Icon(Ic.play, null, tint = Color.White, modifier = Modifier.size(16.dp))
         }
@@ -225,8 +220,7 @@ fun GameActions(m: Title) {
     Row(Modifier.padding(top = 6.dp, bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         StateBtn(Modifier.weight(1f), if (st == "pending") Ic.check else Ic.bookmark, "Pendiente", st == "pending") { Act.gameState(k, "pending") }
         StateBtn(Modifier.weight(1f), Ic.pad, "Jugando", st == "playing") { Act.gameState(k, "playing") }
-        if (Store.gameEnd(m)) StateBtn(Modifier.weight(1f), Ic.checks, "Jugado", st == "done") { Act.gameState(k, "done") }
-        else StateBtn(Modifier.weight(1f), Ic.trophy, if (st == "done") (Store.watchedAt[k]?.let { Dates.shortW(it) } ?: "Terminado") else "Terminado", st == "done") { Act.gameState(k, "done") }
+        if (!Store.gameEnd(m)) StateBtn(Modifier.weight(1f), Ic.trophy, if (st == "done") (Store.watchedAt[k]?.let { Dates.shortW(it) } ?: "Terminado") else "Terminado", st == "done") { Act.gameState(k, "done") }
     }
     Row(Modifier.padding(bottom = 18.dp).fillMaxWidth()) {
         QuickG(Modifier.weight(1f), Ic.heartF, "Favorito", fav, C.accent) { Act.fav(k) }
@@ -310,7 +304,7 @@ fun ColumnScope.GameInfo(m: Title) {
             }
         }
     }
-    if (end) Block("Cuánto dura") { Text("No tiene final: es para jugar sin acabarlo. En vez de «Terminado», márcalo como «Jugado».", color = C.dim, fontSize = 13.5.sp, lineHeight = 19.sp) }
+    if (end) Block("Cuánto dura") { Text("No tiene final: es para jugar sin acabarlo.", color = C.dim, fontSize = 13.5.sp, lineHeight = 19.sp) }
     else m.ttb?.let { (h, n, c) ->
         Block("Cuánto dura") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -332,13 +326,6 @@ fun ColumnScope.GameInfo(m: Title) {
                     Text(l, color = C.faint, fontSize = 13.5.sp, modifier = Modifier.width(104.dp))
                     Text(v, color = Color.White, fontSize = 13.5.sp, modifier = Modifier.weight(1f))
                 }
-            }
-            // Si nos equivocamos con el final, el usuario lo corrige aquí
-            Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Final", color = C.faint, fontSize = 13.5.sp, modifier = Modifier.width(104.dp))
-                Text(if (end) "Sin final" else "Tiene final", color = Color.White, fontSize = 13.5.sp)
-                Text(if (end) "¿Sí tiene final?" else "¿No tiene final?", color = C.faint, fontSize = 12.5.sp, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
-                    modifier = Modifier.padding(start = 10.dp).clickable { Store.toggleGameEnd(m); Store.save(); Ui.show(if (Store.gameEnd(m)) "Marcado como juego sin final" else "Marcado como juego con final") })
             }
         }
     }
