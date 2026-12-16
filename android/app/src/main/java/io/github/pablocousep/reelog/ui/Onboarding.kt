@@ -248,6 +248,12 @@ private fun ObFeat(icon: ImageVector, k: Color, b: String, t: String) {
 @Composable
 private fun StepCuenta() {
     val u = Cloud.user
+    // Recién entrado y sin nombre de usuario: se elige aquí mismo
+    if (u != null && io.github.pablocousep.reelog.data.Social.askName && io.github.pablocousep.reelog.data.Social.me == null) {
+        SetupForm(false) { Onb.next() }
+        ObGhost("Ahora no", Ic.x) { io.github.pablocousep.reelog.data.Social.askName = false; Onb.next() }
+        return
+    }
     if (u != null) {
         val n = u.name.split(" ").firstOrNull().orEmpty()
         ObHead(Ic.check, K_WATCHED, "¡Hola${if (n.isNotEmpty()) ", $n" else ""}!",

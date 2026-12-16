@@ -26,9 +26,10 @@ sealed class Sheet {
     data object Account : Sheet()
     data object NewPassword : Sheet()
     data object MyProv : Sheet()
+    data object GPlats : Sheet()
     data object HomeEdit : Sheet()
     data object EpiPicker : Sheet()
-    data class When(val title: String, val sub: String, val airDate: String?, val airMany: Boolean) : Sheet()
+    data class When(val title: String, val sub: String, val airDate: String?, val airMany: Boolean, val game: Boolean = false) : Sheet()
     data class Rate(val k: String) : Sheet()
     data class Pick(val k: String) : Sheet()
     data class NewList(val add: String?) : Sheet()
@@ -60,14 +61,26 @@ data class Snack(val text: String, val action: String, val run: () -> Unit)
 /** Estado de la interfaz: pestaña, ficha abierta, hojas, avisos */
 object Ui {
     var tab by mutableStateOf("home")
+    /** Sección activa (cine | games): se recuerda en este dispositivo */
+    var sec by mutableStateOf(io.github.pablocousep.reelog.data.Kv.read("reelog_sec") ?: "cine")
+    fun pickSec(s: String) {
+        if (s == sec) return
+        sec = s; io.github.pablocousep.reelog.data.Kv.write("reelog_sec", s)
+        if (tab in listOf("progress", "movies", "games")) tab = "home"
+        libList = null; detail.clear(); stopTrailer()
+    }
     val detail = mutableStateListOf<String>()       // pila de fichas abiertas
     val openKey get() = detail.lastOrNull()
     var sheet by mutableStateOf<Sheet?>(null)
     var toast by mutableStateOf<String?>(null); private var toastJob: Job? = null
     var snack by mutableStateOf<Snack?>(null); private var snackJob: Job? = null
     var libList by mutableStateOf<String?>(null)
+    var gameTab by mutableStateOf("a")
     var progTab by mutableStateOf("a"); var movTab by mutableStateOf("a"); var actTab by mutableStateOf("news")
     var wlFilter by mutableStateOf("all")
+    /** «Solo en mis plataformas» en el Inicio de Juegos */
+    var gmf by mutableStateOf(io.github.pablocousep.reelog.data.Kv.read("reelog_gmf") == "1")
+    fun saveGmf(v: Boolean) { gmf = v; io.github.pablocousep.reelog.data.Kv.write("reelog_gmf", if (v) "1" else "0") }
     /** Modo de una lista propia: grid, sort o tier (lmode de la web) y carátula elegida en la tier list */
     var lmode by mutableStateOf("grid")
     var tierSel by mutableStateOf<String?>(null)
@@ -102,6 +115,7 @@ object Ui {
         detail.add(k)
         val n = Store.nextEp(m)
         curSeason = n?.s ?: m.seasons?.firstOrNull()?.n ?: 1; curEp = n?.e ?: 1
+        if (m.isGame) { scope.launch { io.github.pablocousep.reelog.data.Games.ensureFull(m) }; return }
         scope.launch {
             val was = m.full
             Tmdb.ensureFull(m)
@@ -112,10 +126,10 @@ object Ui {
     fun closeDetail() { hideSnack(); if (detail.isNotEmpty()) detail.removeAt(detail.size - 1) }
 
     /** Pregunta cuándo se vio. null si se cancela */
-    suspend fun askWhen(title: String, sub: String, airDate: String? = null, airMany: Boolean = false): WhenChoice? {
+    suspend fun askWhen(title: String, sub: String, airDate: String? = null, airMany: Boolean = false, game: Boolean = false): WhenChoice? {
         whenRes?.complete(null)
         val d = CompletableDeferred<WhenChoice?>(); whenRes = d
-        sheet = Sheet.When(title, sub, airDate, airMany)
+        sheet = Sheet.When(title, sub, airDate, airMany, game)
         return d.await()
     }
     fun answerWhen(c: WhenChoice?) { val d = whenRes; whenRes = null; if (sheet is Sheet.When) sheet = null; d?.complete(c) }
@@ -140,7 +154,10 @@ object Ui {
 object Act {
     private val scope get() = Cloud.scope
 
-    fun quickAdd(k: String) { val (_, msg) = Store.addPending(k); Store.save(); Ui.show(msg) }
+    fun quickAdd(k: String) {
+        if (k.startsWith("g") && Store.gameState(k).let { it.isNotEmpty() && it != "pending" }) { Ui.open(k); return }   // ya está en tu biblioteca: a su ficha
+        val (_, msg) = Store.addPending(k); Store.save(); Ui.show(msg)
+    }
 
     fun pending(k: String) = quickAdd(k)
     fun fav(k: String) { val msg = Store.toggleFav(k); Store.save(); Ui.show(msg) }
@@ -172,6 +189,16 @@ object Act {
     }
 
     fun rate(k: String, n: Int) { Ui.show(Store.rate(k, n)); Store.save() }
+
+    /** Videojuegos: pendiente, jugando, terminado (pregunta cuándo) o abandonado; repetir el mismo lo quita */
+    fun gameState(k: String, st: String) = scope.launch {
+        val m = Store.item(k) ?: return@launch
+        if (st == "done" && Store.gameState(k) != "done" && !Store.gameEnd(m)) {
+            val c = Ui.askWhen("¿Cuándo lo terminaste?", m.title, null, false, game = true) ?: return@launch
+            Ui.show(Store.setGameState(k, "done", stampOf(c, null))); Store.save(); return@launch
+        }
+        Ui.show(Store.setGameState(k, st)); Store.save()
+    }
 
     /** ✓ del siguiente episodio (Continuar viendo, Mis series) */
     fun markNext(k: String) = scope.launch {

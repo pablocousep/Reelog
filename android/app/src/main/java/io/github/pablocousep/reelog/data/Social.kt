@@ -1,5 +1,8 @@
 package io.github.pablocousep.reelog.data
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -19,6 +22,13 @@ object Social {
     var t = 0L
     var err = ""
     private var busy: CompletableDeferred<Unit>? = null
+
+    /** Al entrar o crear la cuenta (o si aún no lo tiene): se pide el nombre de usuario en ese momento */
+    var askName by mutableStateOf(false)
+    suspend fun checkName() { if (!on()) return; load(true); if (t > 0 && err.isEmpty() && me == null) askName = true }
+    /** Sugerencia a partir del nombre de la cuenta (nunca del correo) */
+    fun suggest(name: String?): String = java.text.Normalizer.normalize(name.orEmpty(), java.text.Normalizer.Form.NFD).lowercase()
+        .replace(Regex("[^a-z0-9_.]"), "").take(20).takeIf { it.length >= 3 }.orEmpty()
 
     fun myId(): String? = Cloud.user?.id
     fun on() = Cloud.logged()

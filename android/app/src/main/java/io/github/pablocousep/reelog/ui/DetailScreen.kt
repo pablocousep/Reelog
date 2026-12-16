@@ -83,21 +83,27 @@ fun DetailScreen(k: String) {
                 Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
                     Text(m.title, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 30.sp, letterSpacing = (-.5).sp)
                     Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        val r = Imdb.of(k)
-                        if (r != null || Imdb.waiting(k)) Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (m.isGame && m.rating > 0) Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Ic.star, null, tint = C.star, modifier = Modifier.size(14.dp))
+                            Text(String.format(java.util.Locale.US, "%.1f", m.rating), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp))
+                        }
+                        val r = if (m.isGame) null else Imdb.of(k)
+                        if (r != null || (!m.isGame && Imdb.waiting(k))) Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("IMDb", color = Color.Black, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = (-.2).sp, modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(C.star).padding(horizontal = 4.dp, vertical = 1.dp))
                             Text(r ?: "…", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 5.dp))
                         }
-                        listOf(m.year, cap(m.type), m.runtime).filter { it.isNotEmpty() }.forEach { Text(it, color = C.dim, fontSize = 13.sp) }
+                        listOf(m.year, if (m.isGame) "Videojuego" else cap(m.type), m.runtime, m.dev.substringBefore(",")).filter { it.isNotEmpty() }.forEach { Text(it, color = C.dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
                 }
             }
             Column(Modifier.padding(horizontal = 16.dp)) {
-                Actions(m)
+                if (m.isGame) GameActions(m) else Actions(m)
                 // Géneros y estreno (.meta-row)
                 FlowRow(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (m.isGame && Store.gameEnd(m)) Tag("Sin final")
                     m.genres.forEach { Tag(it) }
                     if (m.type == "película" && m.date.isNotEmpty() && m.date > Dates.today()) Tag("Estreno: ${Dates.short(m.date)}")
+                    if (m.isGame && m.date.isNotEmpty() && m.date > Dates.today()) Tag("Sale el ${Dates.short(m.date)}")
                 }
                 // .trailer: botón blanco a todo el ancho
                 if (m.trailer != null) Row(Modifier.padding(bottom = 14.dp).fillMaxWidth().press({
@@ -105,10 +111,17 @@ fun DetailScreen(k: String) {
                 }, .96f).clip(RoundedCornerShape(14.dp)).background(Color.White).padding(13.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                     Icon(if (here) Ic.x else Ic.play, null, tint = Color.Black, modifier = Modifier.size(16.dp)); Text(if (here) "Cerrar tráiler" else "Ver tráiler", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 14.5.sp, modifier = Modifier.padding(start = 8.dp))
                 }
-                Block("Sinopsis") { Text(m.overview.ifEmpty { "Sin sinopsis disponible." }, color = Color(0xFFC7C7CC), fontSize = 14.5.sp, lineHeight = 23.2.sp) }
-                Providers(m)
-                DiaryBlock(m)
-                FriendsBlock(m)
+                if (m.isGame && !m.full && m.overview.isEmpty() && io.github.pablocousep.reelog.data.Games.err.isEmpty()) Block("Sinopsis") { Spin() }
+                else Block("Sinopsis") {
+                    Text(m.overview.ifEmpty { "Sin sinopsis disponible." }, color = Color(0xFFC7C7CC), fontSize = 14.5.sp, lineHeight = 23.2.sp)
+                    if (m.ovUrl.isNotEmpty()) {   // el texto de Wikipedia se cita (CC BY-SA)
+                        val ctx = androidx.compose.ui.platform.LocalContext.current
+                        Text("Fuente: Wikipedia", color = C.faint, fontSize = 12.sp, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+                            modifier = Modifier.padding(top = 8.dp).clickable { try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(m.ovUrl))) } catch (e: Exception) { } })
+                    }
+                }
+                if (m.isGame) GameInfo(m)
+                else { Providers(m); DiaryBlock(m); FriendsBlock(m) }
                 // .crewb: píldora con el cargo en gris y el nombre en negrita
                 if (m.crew.isNotEmpty()) FlowRow(Modifier.padding(top = 6.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     m.crew.forEach { c ->
@@ -137,9 +150,10 @@ fun DetailScreen(k: String) {
                     }
                 }
             }
+            if (m.isGame) GameShots(m)
             val sim = m.similar.mapNotNull { Store.item(it) }
             if (sim.isNotEmpty()) {
-                H4(if (m.isSerie) "Series similares" else "Películas similares", Modifier.padding(start = 16.dp, top = 6.dp))
+                H4(if (m.isGame) "Juegos similares" else if (m.isSerie) "Series similares" else "Películas similares", Modifier.padding(start = 16.dp, top = 6.dp))
                 Rail(sim, Ui::open, Act::quickAdd)
             }
         }
@@ -156,11 +170,11 @@ private fun Tag(t: String) = Text(t, color = C.dim, fontSize = 12.sp, modifier =
 
 /** h4 de la ficha: 12px/700, mayúsculas, gris tenue */
 @Composable
-private fun H4(t: String, modifier: Modifier = Modifier) = Text(t.uppercase(), color = C.faint, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = .9.sp, modifier = modifier.padding(bottom = 8.dp))
+internal fun H4(t: String, modifier: Modifier = Modifier) = Text(t.uppercase(), color = C.faint, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = .9.sp, modifier = modifier.padding(bottom = 8.dp))
 
 /** .dblock: padding 6px 0 14px, h4 y contenido (con texto a la derecha como .ephead) */
 @Composable
-private fun Block(t: String, right: String? = null, content: @Composable ColumnScope.() -> Unit) {
+internal fun Block(t: String, right: String? = null, content: @Composable ColumnScope.() -> Unit) {
     io.github.pablocousep.reelog.data.Bus.rev.intValue
     Column(Modifier.padding(top = 6.dp, bottom = 14.dp)) {
         Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {

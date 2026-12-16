@@ -1270,6 +1270,90 @@
     html.web .nowbar{left:24px;right:24px;bottom:104px;margin:0 auto}
     html.web body.hasnow .toast{bottom:180px}
   }
+  /* ---- Secciones (cine y series / videojuegos) y videojuegos ---- */
+  .secs{display:flex;gap:8px;padding:4px 16px 12px;overflow-x:auto;scrollbar-width:none}
+  .secs::-webkit-scrollbar{display:none}
+  .secc{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:7px 13px;border-radius:18px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);
+    color:var(--text-dim);font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;transition:background .25s,border-color .25s,color .25s,transform .2s var(--spring)}
+  .secc svg{width:16px;height:16px;flex:0 0 auto}
+  .secc:active{transform:scale(.95)}
+  .secc.on{color:#fff}
+  .secc.cine.on{background:rgba(255,69,58,.2);border-color:rgba(255,69,58,.45)}.secc.cine.on svg{color:#ff453a}
+  .secc.games.on{background:rgba(48,209,88,.2);border-color:rgba(48,209,88,.45)}.secc.games.on svg{color:#30d158}
+  .poster.gdone .mark{color:#30d158}
+  .gpb{position:absolute;left:7px;bottom:7px;z-index:3;width:28px;height:28px;border-radius:50%;background:#30d158;color:#000;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+  .gpb svg{width:16px;height:16px}
+  .gcredit{font-size:11.5px;color:var(--text-faint);padding:16px}
+  .snext.gplay svg{width:16px;height:16px}
+  .gacts{display:flex;gap:8px;margin:6px 0 18px}
+  .gs{flex:1;min-width:0;height:66px;border-radius:20px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.16);
+    color:#fff;font-family:inherit;font-size:13.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;
+    transition:background .3s,color .3s,border-color .3s,transform .2s var(--spring)}
+  .gs svg{width:21px;height:21px;flex:0 0 auto}
+  .gs span{max-width:100%;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gs.on{background:#fff;color:#000;border-color:#fff;box-shadow:none}.gs.on svg{color:#1e9e48}
+  .gs:active{transform:scale(.95)}
+  .gs.pop{animation:pop .4s var(--spring)}
+  .grate{display:inline-flex;align-items:center;gap:4px;color:#fff;font-weight:700}
+  .grate svg{width:14px;height:14px;color:var(--star)}
+  .gplat{display:flex;flex-wrap:wrap;gap:8px}
+  .gpc{background:var(--bg-elev);border:1px solid var(--line);border-radius:9px;padding:6px 11px;font-family:inherit;font-size:12.5px;color:var(--text-dim);cursor:pointer;transition:background .25s,color .25s}
+  .gpc:disabled{cursor:default}
+  .gpc.on{background:#fff;border-color:#fff;color:#000;font-weight:700}
+  .ttb{display:flex;gap:8px}
+  .ttb div{flex:1;border-radius:16px;background:rgba(255,255,255,.055);padding:11px 0;text-align:center}
+  .ttb b{display:block;font-size:19px;color:#fff}
+  .ttb span{font-size:11.5px;color:var(--text-faint)}
+  .gfi{border-radius:16px;background:rgba(255,255,255,.04);padding:4px 14px}
+  .gfi div{display:flex;padding:9px 0;font-size:13.5px}
+  .gfi div+div{border-top:1px solid rgba(255,255,255,.06)}
+  .gfi span{width:104px;flex:0 0 auto;color:var(--text-faint)}
+  .gfi b{flex:1;font-weight:400;color:#fff}
+  .shot{flex:0 0 auto;width:260px;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--bg-elev)}
+  .shot img{width:100%;height:100%;object-fit:cover;display:block}
+  .k-playing{--k:#0a84ff}.k-dropped{--k:#8e8e93}
+  .a2i.k-playing,.a2i.k-dropped{color:#fff}
+  @media (min-width:900px){
+    .gacts{margin:0;gap:10px}
+    .gs{flex:0 0 auto;height:48px;flex-direction:row;gap:8px;padding:0 20px;border-radius:24px;font-size:15px}
+    .gs svg{width:19px;height:19px}
+    .shot{width:340px}
+  }
+  /* Mis plataformas de juego y «Dónde jugar» */
+  .mpgh{margin:16px 0 9px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-faint)}
+  .mp > i.gpi svg{width:24px;height:24px;color:#fff}
+  .gpc.mine{border-color:rgba(48,209,88,.6);color:#fff}
+  .gpc.mine::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#30d158;margin-left:7px;vertical-align:1px}
+  .gpc.on.mine::after{background:#0a8a32}
+  .gwhere{display:flex;align-items:center;gap:8px;font-size:13.5px;line-height:1.35;color:var(--text-dim);margin:0 0 12px}
+  .gwhere svg{width:16px;height:16px;flex:none}
+  .gwhere.ok{color:#30d158}
+  .gwhere button{background:none;border:0;color:#fff;font:inherit;font-weight:700;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+  .gstores{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .gsto{display:inline-flex;align-items:center;gap:8px;padding:7px 11px;border-radius:11px;background:var(--bg-elev);border:1px solid var(--line);color:var(--text);font-size:12.5px;font-weight:600;text-decoration:none;transition:background .2s}
+  .gsto:hover{background:#2c2c2f}
+  .gsto i{width:9px;height:9px;border-radius:3px;flex:none}
+  .gsto svg{width:11px;height:11px;opacity:.55;margin-left:-2px}
+  .gsto.mine{border-color:rgba(48,209,88,.6)}
+  #onb [data-obskipso]{display:block;margin:14px auto 0;color:var(--text-dim);font-size:14px}
+  .gsrc{display:inline-block;margin-top:8px;font-size:12px;color:var(--text-faint);text-decoration:underline;text-underline-offset:3px}
+  .gnote{font-size:13.5px;color:var(--text-dim);line-height:1.45}
+  .gfix{background:none;border:0;padding:0 0 0 10px;color:var(--text-faint);font:inherit;font-size:12.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+  .gpban{display:flex;align-items:center;gap:12px;margin:4px 20px 6px;padding:13px 12px 13px 14px;border-radius:18px;background:linear-gradient(135deg,rgba(48,209,88,.16),rgba(48,209,88,.05));border:1px solid rgba(48,209,88,.25)}
+  .gpban .gpbi{width:38px;height:38px;border-radius:12px;background:#30d158;color:#000;display:flex;align-items:center;justify-content:center;flex:none}
+  .gpban .gpbi svg{width:22px;height:22px}
+  .gpban .gpbt{flex:1;min-width:0;font-size:12.5px;color:var(--text-dim);line-height:1.35}
+  .gpban .gpbt b{display:block;color:#fff;font-size:14.5px;margin-bottom:1px}
+  .gpban .gpbo{background:#fff;color:#000;border:0;border-radius:11px;padding:8px 13px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;flex:none}
+  .gpban .gpbx{background:none;border:0;color:var(--text-faint);padding:4px;cursor:pointer;flex:none;display:flex}
+  .gpban .gpbx svg{width:16px;height:16px}
+  .gmfrow{display:flex;margin:2px 20px 4px}
+  .gmf{display:inline-flex;align-items:center;gap:7px;background:var(--bg-elev);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font:inherit;font-size:12.5px;font-weight:600;color:var(--text-dim);cursor:pointer;transition:background .25s,color .25s,border-color .25s}
+  .gmf i{width:15px;height:15px;border-radius:50%;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center}
+  .gmf i svg{width:9px;height:9px;opacity:0}
+  .gmf.on{background:rgba(48,209,88,.14);border-color:rgba(48,209,88,.5);color:#fff}
+  .gmf.on i{background:#30d158;border-color:#30d158;color:#000}
+  .gmf.on i svg{opacity:1}
 </style>
 </head>
 <body>
@@ -1287,6 +1371,7 @@
   <div class="view" id="view-movies"></div>
   <div class="view" id="view-activity"></div>
   <div class="view" id="view-library"></div>
+  <div class="view" id="view-games"></div>
 
   <div class="overlay" id="overlay"></div>
   <div class="navwrap"><nav class="nav" id="nav"></nav></div>
@@ -1541,6 +1626,8 @@ I.logout='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-widt
 I.book='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19"/><path d="M9 7.5h6M9 11h4"/></svg>';
 I.rewatch='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7"/><path d="M20 4v4.7h-4.7"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.3"/><path d="M4 20v-4.7h4.7"/></svg>';
 I.image='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-8.5 8.5"/></svg>';
+I.pad='<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M7.2 6.5h9.6a5 5 0 0 1 4.9 5.9l-.9 4.9a2.7 2.7 0 0 1-4.7 1.3l-1.6-2.1H9.5l-1.6 2.1a2.7 2.7 0 0 1-4.7-1.3l-.9-4.9a5 5 0 0 1 4.9-5.9zM6.6 9.6h1.6v1.6h1.6v1.6H8.2v1.6H6.6v-1.6H5v-1.6h1.6zM16.9 10.6a1.1 1.1 0 1 0-2.2 0a1.1 1.1 0 1 0 2.2 0zM18.9 12.8a1.1 1.1 0 1 0-2.2 0a1.1 1.1 0 1 0 2.2 0z"/></svg>';
+I.trophy='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h10v6a5 5 0 0 1-10 0z"/><path d="M7 5.5H4.5v1.5A3 3 0 0 0 7.4 10M17 5.5h2.5v1.5a3 3 0 0 1-2.9 3M12 14.5v3.5M8.5 20.5h7"/></svg>';
 document.querySelectorAll("[data-ic]").forEach(e=>e.innerHTML=I[e.dataset.ic]||"");
 I.cal='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
 
@@ -1551,11 +1638,14 @@ const DEFAULT_KEY="0661f2726abec723e64f2433c5da3c22";
 try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);
  if(k&&k.startsWith("cinevault_")){const n="reelog_"+k.slice(10);if(localStorage.getItem(n)==null)localStorage.setItem(n,localStorage.getItem(k));localStorage.removeItem(k);}}}catch(e){}
 const SKEY="reelog_v3";let S;
+/* Sección elegida: cine y series o videojuegos (cada una con su búsqueda, inicio y biblioteca) */
+let SEC=(()=>{try{return localStorage.getItem("reelog_sec")==="games"?"games":"cine";}catch(e){return "cine";}})();
 try{S=JSON.parse(localStorage.getItem(SKEY))||{};}catch(e){S={};}
 function normalize(){
  S.watchlist=S.watchlist||[];S.watched=S.watched||[];S.favorites=S.favorites||[];
  S.ratings=S.ratings||{};S.activity=S.activity||[];S.items=S.items||{};S.eps=S.eps||{};S.apiKey=S.apiKey||"";
  S.lists=Array.isArray(S.lists)?S.lists:[];
+ S.games=S.games&&typeof S.games==="object"&&!Array.isArray(S.games)?S.games:{};   // juegos: {g123:{st:"playing"|"dropped",p:"PS5"}}
  /* La Colección ya no existe: si tenía títulos, se convierten en la lista «Colección» */
  if(Array.isArray(S.collection)&&S.collection.length){const L=S.lists.find(l=>l.name==="Colección");
   if(L)S.collection.forEach(k=>{if(!L.items.includes(k))L.items.push(k);});
@@ -1626,12 +1716,13 @@ async function loadRemote(){
  MODE="live";
 }
 const item=k=>CACHE[k]||S.items[k];
-const KEEP=["key","tmdb","mt","imdb","title","year","date","type","rating","genres","overview","runtime","rtMin","epRun","poster","backdrop","seasons","epTotal","lastAired","nextAir"];
+const KEEP=["key","tmdb","mt","imdb","title","year","date","type","rating","genres","overview","runtime","rtMin","epRun","poster","backdrop","seasons","epTotal","lastAired","nextAir","platforms","dev","stores","endless"];
 function slim(m){const o={};KEEP.forEach(f=>{if(m[f]!==undefined)o[f]=m[f];});return o;}
 function remember(k){const m=item(k);if(m)S.items[k]=slim(m);}
 
 /* Ficha completa: duración, reparto, tráiler, similares, temporadas */
 function ensureFull(m){
+ if(isG(m.key))return gFull(m);
  if(m._full)return Promise.resolve(m);
  if(m._p)return m._p;
  if(!m.tmdb){ // demo
@@ -1695,8 +1786,8 @@ function askWhen(o){
   $("wTitle").textContent=o.title;$("wSub").textContent=o.sub||"";
   const okAir=!!o.airMany||!!(o.airDate&&o.airDate<=TODAY);
   const hora=new Date().toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
-  $("wOpts").innerHTML=`<div class="lib-row" data-when="now"><div class="lic">${I.clock}</div><div class="lname">Visto hoy</div><div class="lcount">${hora}</div></div>
-   <div class="lib-row ${okAir?"":"disabled"}" data-when="air"><div class="lic">${I.cal}</div><div class="lname">Visto en fecha de estreno</div><div class="lcount">${o.airMany?"cada episodio":o.airDate?(o.airDate>TODAY?"aún no":esc(shortDate(o.airDate))):"sin fecha"}</div></div>
+  $("wOpts").innerHTML=`<div class="lib-row" data-when="now"><div class="lic">${I.clock}</div><div class="lname">${o.game?"Terminado hoy":"Visto hoy"}</div><div class="lcount">${hora}</div></div>
+   ${o.game?"":`<div class="lib-row ${okAir?"":"disabled"}" data-when="air"><div class="lic">${I.cal}</div><div class="lname">Visto en fecha de estreno</div><div class="lcount">${o.airMany?"cada episodio":o.airDate?(o.airDate>TODAY?"aún no":esc(shortDate(o.airDate))):"sin fecha"}</div></div>`}
    <div class="lib-row" data-when="pick"><div class="lic">${I.calEdit}</div><div class="lname">Seleccionar fecha</div><div class="lchev">${I.chev}</div></div>`;
   $("wOpts").style.display="";$("wPick").style.display="none";
   openSh("wsheet");whenResolve=res;
@@ -1796,7 +1887,7 @@ function countUp(el){const to=parseFloat(el.dataset.to);if(isNaN(to)){el.textCon
 const LOADED=new Set();
 const img=u=>u?(LOADED.has(u)?`<img src="${esc(u)}" alt="" class="ld" decoding="async" onerror="this.remove()">`:`<img src="${esc(u)}" alt="" decoding="async" onload="this.classList.add('ld');LOADED.add(this.src)" onerror="this.remove()">`):"";
 /* Hueco sin carátula: icono discreto en vez del título escrito */
-const pph=m=>`<div class="pph">${m&&m.type==="serie"?I.tv:I.clap}</div>`;
+const pph=m=>`<div class="pph">${m&&isG(m.key)?I.pad:m&&m.type==="serie"?I.tv:I.clap}</div>`;
 function preloadAll(urls,ms){
  const list=[...new Set(urls.filter(u=>u&&!LOADED.has(u)))];if(!list.length)return Promise.resolve();
  return Promise.race([Promise.all(list.map(u=>new Promise(r=>{const i=new Image();i.onload=()=>{LOADED.add(u);r();};i.onerror=r;i.src=u;}))),new Promise(r=>setTimeout(r,ms||3000))]);
@@ -1891,14 +1982,15 @@ function paintImdb(k){
 
 /* ---- Componentes ---- */
 function card(m,i){
- const wl=has(S.watchlist,m.key),wd=has(S.watched,m.key);
- return `<div class="card" data-open="${m.key}" style="--i:${i||0}">
-  <div class="poster ${wd?"watched":""}" data-key="${m.key}">
+ const k=m.key,wl=has(S.watchlist,k),wd=has(S.watched,k),g=isG(k),gs=g?gState(k):"";
+ const sub=g?[m.year,[...(m.platforms||[])].sort((a,b)=>gpMine(m,b)-gpMine(m,a)).slice(0,2).join(" · ")].filter(Boolean).join(" · "):"";
+ return `<div class="card" data-open="${k}" style="--i:${i||0}">
+  <div class="poster ${wd?"watched":""} ${g&&wd?"gdone":""}" data-key="${k}">
    ${pph(m)}${img(m.poster)}
-   <div class="add ${wl?"on":""}" data-add="${m.key}">${wl?I.check:I.plus}</div>
-   <div class="mark">${I.check}</div>${pvBadge(m.key)}
+   ${g&&gs&&gs!=="pending"?"":`<div class="add ${wl?"on":""}" data-add="${k}">${wl?I.check:I.plus}</div>`}
+   <div class="mark">${g&&!gEnd(m)?I.trophy:I.check}</div>${g&&gs==="playing"?`<div class="gpb">${I.pad}</div>`:""}${g?"":pvBadge(k)}
   </div>
-  <div class="cmeta"><div class="ct">${esc(m.title)}</div><div class="cy">${esc(m.year)} · ${cap(m.type)}</div></div>
+  <div class="cmeta"><div class="ct">${esc(m.title)}</div><div class="cy">${g?esc(sub):`${esc(m.year)} · ${cap(m.type)}`}</div></div>
  </div>`;
 }
 const cards=(a,off)=>a.map((m,i)=>card(m,i+(off||0))).join("");
@@ -1997,7 +2089,7 @@ function ago(t){const x=(Date.now()-t)/1000;if(x<90)return"ahora";if(x<3600)retu
 const avatarHTML=()=>`<div class="avatar" data-settings aria-label="Perfil y ajustes">${S.photo?`<img src="${S.photo}" alt="">`:I.person}</div>`;
 function paintAvatar(el){if(el)el.innerHTML=S.photo?`<img src="${S.photo}" alt="">`:I.person;}
 function topbar(mid,right){
- return `<div class="topbar">${avatarHTML()}${mid||`<div class="searchpill" data-search>${I.search}<span>Buscar</span></div>`}${right||`<div class="iconbtn" data-stats aria-label="Estadísticas">${I.chart}</div><div class="iconbtn" data-settings aria-label="Ajustes">${I.gear}</div>`}</div>`;
+ return `<div class="topbar">${avatarHTML()}${mid||`<div class="searchpill" data-search>${I.search}<span>Buscar</span></div>`}${right||(SEC==="games"?`<div class="iconbtn" data-settings aria-label="Ajustes">${I.gear}</div>`:`<div class="iconbtn" data-stats aria-label="Estadísticas">${I.chart}</div><div class="iconbtn" data-settings aria-label="Ajustes">${I.gear}</div>`)}</div>`;
 }
 
 /* ---- INICIO ---- */
@@ -2006,7 +2098,7 @@ function contHTML(){
  return l.length?`<h2 data-goto="progress">Continuar viendo ${I.chev}</h2><div class="srows">${l.map(srow).join("")}</div>`:"";
 }
 function wlRail(){
- const wl=S.watchlist.map(item).filter(Boolean).reverse();
+ const wl=S.watchlist.filter(k=>!isG(k)).map(item).filter(Boolean).reverse();
  return wl.length?`<h2 data-pend>Pendiente de ver ${I.chev}</h2><div class="rail">${cards(wl)}</div>`:"";
 }
 function offHTML(){
@@ -2023,9 +2115,10 @@ const exploring=()=>!!(q.trim()||genre||fcount());
 let homeMode="rails";
 function paintClear(){const x=document.querySelector("#view-home .sbx");if(x)x.classList.toggle("on",exploring());}
 function renderHome(loading){
+ if(SEC==="games")return renderGHome();
  $("view-home").innerHTML=`${topbar(`<div class="sb">${I.search}<input id="si" type="search" placeholder="Buscar películas y series…" value="${esc(q)}" autocomplete="off"><button class="sbx" data-clearsearch aria-label="Borrar búsqueda">${I.x}</button></div>`,
   `<div class="iconbtn fbtn" data-filters aria-label="Filtros">${I.sliders}<span id="fbadge"></span></div><div class="iconbtn" data-settings aria-label="Ajustes">${I.gear}</div>`)}
- <div id="homeMain"></div>`;
+ ${secChips()}<div id="homeMain"></div>`;
  $("si").addEventListener("input",e=>{q=e.target.value;paintClear();clearTimeout(exTimer);
   exTimer=setTimeout(()=>{if((exploring()?"explore":"rails")!==homeMode)fillHome();else loadExplore(true);},MODE==="live"?380:120);});
  fillHome(loading);
@@ -2054,7 +2147,7 @@ function fillHome(loading){
  if(on.has("rec"))loadRecs();
  if(prev!=="rails")window.scrollTo(0,0);
 }
-function syncAllPosters(){document.querySelectorAll(".poster[data-key]").forEach(p=>{const k=p.dataset.key,wl=has(S.watchlist,k);p.classList.toggle("watched",has(S.watched,k));
+function syncAllPosters(){document.querySelectorAll(".poster[data-key]").forEach(p=>{const k=p.dataset.key,wl=has(S.watchlist,k);p.classList.toggle("watched",has(S.watched,k));p.classList.toggle("gdone",isG(k)&&has(S.watched,k));
  const a=p.querySelector(".add");if(a&&a.classList.contains("on")!==wl){a.classList.toggle("on",wl);a.innerHTML=wl?I.check:I.plus;}});}
 function refreshHome(){if(homeMode==="rails"){setBody($("homeCont"),contHTML(),true);setBody($("homeWl"),wlRail(),true);if($("homeRec"))loadRecs();}syncAllPosters();}
 
@@ -2310,27 +2403,33 @@ function newsHTML(){
 }
 const VERB={ep:["ep","Viste",I.tv],watched:["watched","Vista",I.checks],rated:["rated","Puntuada",I.star],fav:["fav","Favorita",I.heartF],added:["added","Añadida a pendientes",I.bookmark],list:["list","Añadida a una lista",I.list],col:["list","Añadida a tu colección",I.folder]};
 function mineHTML(){
- const acts=S.activity.filter(a=>item(a.k));
+ const g=SEC==="games",acts=S.activity.filter(a=>item(a.k)&&isG(a.k)===g);
+ if(!acts.length&&g)return emptyState({pool:GM.popular,ic:I.pad,t:"Tu historial empieza aquí",p:"Cada juego que empieces, termines o valores quedará guardado aquí, día a día.",cta:esBtn('data-search',"Descubrir juegos")});
  if(!acts.length)return emptyState({pool:DATA.trending,ic:I.checks,t:"Tu historial empieza aquí",p:"Cada película que veas, cada episodio y cada nota quedará guardado aquí, día a día.",cta:esBtn('data-explore="all"',"Descubrir títulos")});
  /* Resumen de los últimos 7 días */
  const wk=acts.filter(a=>Date.now()-a.t<7*864e5),c=v=>wk.filter(a=>a.verb===v).length;
  const tile=(n,l,ic,cl)=>`<div class="wk k-${cl}"><i>${ic}</i><b>${n}</b><span>${l}</span></div>`;
- let h=`<div class="ghead">Últimos 7 días</div><div class="wkrow">${tile(c("ep"),c("ep")===1?"episodio":"episodios",I.tv,"ep")}${tile(c("watched"),c("watched")===1?"vista":"vistas",I.checks,"watched")}${tile(c("rated"),c("rated")===1?"valorada":"valoradas",I.star,"rated")}${tile(c("added")+c("fav")+c("list"),"guardadas",I.bookmark,"added")}</div>`;
+ const T=g?[[c("playing"),"empezados",I.pad,"playing"],[c("watched"),c("watched")===1?"terminado":"terminados",I.trophy,"watched"],[c("rated"),c("rated")===1?"valorado":"valorados",I.star,"rated"],[c("added")+c("fav")+c("list"),"guardados",I.bookmark,"added"]]
+  :[[c("ep"),c("ep")===1?"episodio":"episodios",I.tv,"ep"],[c("watched"),c("watched")===1?"vista":"vistas",I.checks,"watched"],[c("rated"),c("rated")===1?"valorada":"valoradas",I.star,"rated"],[c("added")+c("fav")+c("list"),"guardadas",I.bookmark,"added"]];
+ let h=`<div class="ghead">Últimos 7 días</div><div class="wkrow">${T.map(x=>tile(...x)).join("")}</div>`;
  const days=[];acts.forEach(a=>{const l=dayLabel(a.t),g=days.find(d=>d.l===l);g?g.a.push(a):days.push({l,a:[a]});});
  let i=0;
- days.forEach(d=>{h+=`<div class="ghead">${esc(d.l)}</div><div class="lib-group">${d.a.map(a=>{const m=item(a.k),[vc,vl,vi]=VERB[a.verb]||["list","Actualizada",I.list];
-  const what=a.verb==="ep"?`Viste ${esc(a.x)}`:a.verb==="list"?`Añadida a «${esc(a.x)}»`:a.verb==="rated"&&S.ratings[a.k]?`Puntuada <em class="a2s">${"★".repeat(S.ratings[a.k])}</em>`:vl;
+ days.forEach(d=>{h+=`<div class="ghead">${esc(d.l)}</div><div class="lib-group">${d.a.map(a=>{const m=item(a.k);let [vc,vl,vi]=(g&&VERB_G[a.verb])||VERB[a.verb]||["list","Actualizada",I.list];if(g&&a.verb==="watched"&&gEnd(m)){vl="Jugado";vi=I.checks;}
+  const what=a.verb==="ep"?`Viste ${esc(a.x)}`:a.verb==="list"?`${g?"Añadido":"Añadida"} a «${esc(a.x)}»`:a.verb==="rated"&&S.ratings[a.k]?`${g?"Valorado":"Puntuada"} <em class="a2s">${"★".repeat(S.ratings[a.k])}</em>`:vl;
   const hr=new Date(a.t).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
   return `<div class="act a2" data-open="${m.key}" style="--i:${i++}"><div class="aposter">${pph(m)}${img(m.poster)}<i class="a2i k-${vc}">${vi}</i></div>
    <div class="a2b"><b>${esc(m.title)}</b><span>${what}</span></div><div class="a2t">${Date.now()-a.t<864e5?ago(a.t):hr}</div></div>`;}).join("")}</div>`;});
  return h;
 }
 function renderActivity(){
- $("view-activity").innerHTML=`${topbar()}<div class="pagetitle">Actividad</div>
- <div class="segmented three ${actTab==="friends"?"b":actTab==="mine"?"c":""}"><div class="ind"></div>
+ const g=SEC==="games";if(g&&actTab==="news")actTab="mine";   // las novedades son de cine y series
+ $("view-activity").innerHTML=`${topbar()}<div class="pagetitle">Actividad</div>${secChips()}
+ ${g?`<div class="segmented ${actTab==="friends"?"b":""}"><div class="ind"></div>
+  <button class="${actTab==="mine"?"active":""}" data-atab="mine">Tu actividad</button>
+  <button class="${actTab==="friends"?"active":""}" data-atab="friends"></button></div>`:`<div class="segmented three ${actTab==="friends"?"b":actTab==="mine"?"c":""}"><div class="ind"></div>
   <button class="${actTab==="news"?"active":""}" data-atab="news"></button>
   <button class="${actTab==="friends"?"active":""}" data-atab="friends"></button>
-  <button class="${actTab==="mine"?"active":""}" data-atab="mine">Tu actividad</button></div>
+  <button class="${actTab==="mine"?"active":""}" data-atab="mine">Tu actividad</button></div>`}
  <div id="actBody"></div>`;
  fillActivity();
 }
@@ -2368,15 +2467,17 @@ function slideSwap(id,d,render){
 let libList=null;
 function renderLibrary(){
  if(libList)return renderList(libList);
+ const g=SEC==="games",ins=a=>a.filter(k=>isG(k)===g).length,mine=S.lists.filter(L=>listSec(L)===SEC);
  const row=(attr,ic,name,n,i)=>`<div class="lib-row" ${attr} style="--i:${i}"><div class="lic">${ic}</div><div class="lname">${esc(name)}</div><div class="lcount">${n}</div><div class="lchev">${I.chev}</div></div>`;
- const lists=S.lists.map((L,i)=>row(`data-ulist="${L.id}"`,listCover(L),L.name,L.items.length,5+i).replace('class="lic"','class="lic lcov"')).join("");
+ const lists=mine.map((L,i)=>row(`data-ulist="${L.id}"`,listCover(L),L.name,L.items.length,5+i).replace('class="lic"','class="lic lcov"')).join("");
  $("view-library").innerHTML=`${topbar()}
- <div class="pagetitle">Biblioteca</div>
- <div class="lib-group">${row('data-list="watched"',I.checks,"Visto",S.watched.length,0)}${row('data-list="watchlist"',I.bookmark,"Pendiente de ver",S.watchlist.length,1)}</div>
- <div class="lib-group">${row('data-list="favorites"',I.heartF,"Favoritos",S.favorites.length,3)}${row('data-list="ratings"',I.star,"Valoraciones",Object.keys(S.ratings).length,4)}</div>
- <div class="lib-group">${row('data-list="diary"',I.book,"Diario",S.diary.length,5)}${row('data-yropen',I.spark,"Tu año en Reelog","",6)}</div>
+ <div class="pagetitle">Biblioteca</div>${secChips()}
+ ${g?`<div class="lib-group">${row('data-list="playing"',I.pad,"Jugando",gamesIn("playing").length,0)}${row('data-list="watched"',I.trophy,"Terminados",ins(S.watched),1)}${row('data-list="watchlist"',I.bookmark,"Pendientes de jugar",ins(S.watchlist),2)}${row('data-list="dropped"',I.x,"Abandonados",gamesIn("dropped").length,3)}</div>`
+  :`<div class="lib-group">${row('data-list="watched"',I.checks,"Visto",ins(S.watched),0)}${row('data-list="watchlist"',I.bookmark,"Pendiente de ver",ins(S.watchlist),1)}</div>`}
+ <div class="lib-group">${row('data-list="favorites"',I.heartF,"Favoritos",ins(S.favorites),3)}${row('data-list="ratings"',I.star,"Valoraciones",ins(Object.keys(S.ratings)),4)}</div>
+ ${g?"":`<div class="lib-group">${row('data-list="diary"',I.book,"Diario",S.diary.filter(x=>!isG(x.k)).length,5)}${row('data-yropen',I.spark,"Tu año en Reelog","",6)}</div>`}
  <div class="hdr"><h2>Mis listas</h2><div class="iconbtn" data-newlist aria-label="Nueva lista">${I.plus}</div></div>
- ${S.lists.length?`<div class="lib-group">${lists}</div>`:`<div class="hint">Crea una lista para agrupar tus películas y series.<button class="pillbtn" data-newlist>Nueva lista</button></div>`}`;
+ ${mine.length?`<div class="lib-group">${lists}</div>`:`<div class="hint">${g?"Crea una lista para agrupar tus juegos.":"Crea una lista para agrupar tus películas y series."}<button class="pillbtn" data-newlist>Nueva lista</button></div>`}`;
 }
 function renderList(which){
  libList=which;let title,keys,msg,menu="";
@@ -2387,27 +2488,33 @@ function renderList(which){
   title=L.name;keys=L.items;msg="Esta lista está vacía.<br>Añade títulos desde su ficha con «Añadir a una lista».";
   menu=`<div class="iconbtn" data-listmenu="${L.id}" aria-label="Editar lista">${I.dots}</div>`;
  }else{
-  const map={watched:["Visto",S.watched,"Aún no has marcado nada como visto."],
-   watchlist:["Pendiente de ver",S.watchlist,"No tienes nada pendiente.<br>Pulsa «+» en cualquier título para guardarlo aquí."],
+  const g=SEC==="games",gk=st=>gamesIn(st).map(m=>m.key);
+  const map={watched:[g?"Terminados":"Visto",S.watched,g?"Aún no has terminado ningún juego.":"Aún no has marcado nada como visto."],
+   watchlist:[g?"Pendientes de jugar":"Pendiente de ver",S.watchlist,"No tienes nada pendiente.<br>Pulsa «+» en cualquier título para guardarlo aquí."],
+   playing:["Jugando",g?gk("playing"):[],"No estás jugando a nada ahora mismo."],
+   dropped:["Abandonados",g?gk("dropped"):[],"No has abandonado ningún juego."],
    favorites:["Favoritos",S.favorites,"Aún no tienes favoritos."],
    ratings:["Valoraciones",Object.keys(S.ratings),"Aún no has puntuado nada."]};
+  if(!map[which]){libList=null;return renderLibrary();}
   [title,keys,msg]=map[which];
+  keys=keys.filter(k=>isG(k)===g);   // cada sección ve solo lo suyo
  }
  const U=which.startsWith("u:")?S.lists.find(l=>l.id===which.slice(2)):null;
  let items=U?listItems(U):keys.map(item).filter(Boolean).reverse();
  let wlBar="";
- if(which==="watchlist"&&myProv().length&&items.length){const av=items.filter(m=>onMine(m.key));
+ const gw=SEC==="games";
+ if(which==="watchlist"&&(gw?myGP().length:myProv().length)&&items.length){const av=items.filter(m=>gw?gPlayable(m):onMine(m.key));
   wlBar=`<div class="segmented ${wlFilter==="mine"?"b":""}"><div class="ind"></div><button class="${wlFilter!=="mine"?"active":""}" data-wlf="all">Todo</button><button class="${wlFilter==="mine"?"active":""}" data-wlf="mine">En mis plataformas · ${av.length}</button></div>`;
-  if(wlFilter==="mine"){items=av;msg="Nada de tus pendientes está ahora en tus plataformas.";}}
+  if(wlFilter==="mine"){items=av;msg=gw?"Ninguno de tus pendientes se puede jugar en tus plataformas.":"Nada de tus pendientes está ahora en tus plataformas.";}}
  const modes=U&&items.length?`<div class="segmented three ${lmode==="sort"?"b":lmode==="tier"?"c":""}"><div class="ind"></div>
   <button class="${lmode==="grid"?"active":""}" data-lmode="grid">Cuadrícula</button>
   <button class="${lmode==="sort"?"active":""}" data-lmode="sort">Ordenar</button>
   <button class="${lmode==="tier"?"active":""}" data-lmode="tier">Tier list</button></div>`:"";
- const body=!items.length?emptyState({pool:DATA.trending,ic:I.bookmark,t:"Nada por aquí todavía",p:msg}):U&&lmode==="sort"?sortHTML(U,items):U&&lmode==="tier"?tierHTML(U,items):`<div class="grid">${cards(items)}</div>`;
+ const body=!items.length?emptyState({pool:SEC==="games"?GM.popular:DATA.trending,ic:I.bookmark,t:"Nada por aquí todavía",p:msg}):U&&lmode==="sort"?sortHTML(U,items):U&&lmode==="tier"?tierHTML(U,items):`<div class="grid">${cards(items)}</div>`;
  $("view-library").innerHTML=`
  <div class="topbar"><div class="iconbtn" data-back-lib aria-label="Volver">${I.back}</div><div class="ltitle">${esc(title)}</div>${menu}</div>
  ${modes}${wlBar}
- <div class="subhead"><span>${items.length} ${items.length===1?"título":"títulos"}</span>${U&&lmode==="sort"&&items.length>1?`<span>Arrastra ${I.grip} para ordenar</span>`:U&&lmode==="tier"&&items.length?`<button class="linkbtn" data-tierexport="${U.id}" style="padding:0">Exportar imagen</button>`:""}</div>
+ <div class="subhead"><span>${items.length} ${SEC==="games"?(items.length===1?"juego":"juegos"):(items.length===1?"título":"títulos")}</span>${U&&lmode==="sort"&&items.length>1?`<span>Arrastra ${I.grip} para ordenar</span>`:U&&lmode==="tier"&&items.length?`<button class="linkbtn" data-tierexport="${U.id}" style="padding:0">Exportar imagen</button>`:""}</div>
  ${body}`;
  if(U&&lmode==="sort")bindSort(U);
  if(U&&lmode==="tier")bindTier(U);
@@ -2418,7 +2525,7 @@ let pendingAdd=null,menuList=null,delArmed=false;
 function openNewList(addKey){pendingAdd=addKey||null;$("nlName").value="";setStatus("nlStatus","idle","");openSh("nsheet");setTimeout(()=>{try{$("nlName").focus();}catch(e){}},380);}
 $("btnNlCreate").onclick=()=>{
  const name=$("nlName").value.trim().slice(0,60);if(!name){setStatus("nlStatus","err","Escribe un nombre para la lista.");return;}
- const L={id:"l"+Date.now().toString(36),name,items:[]};
+ const L={id:"l"+Date.now().toString(36),name,items:[]};if((pendingAdd?secOf(pendingAdd):SEC)==="games")L.sec="games";
  if(pendingAdd){L.items.push(pendingAdd);remember(pendingAdd);logAct(pendingAdd,"list",name);}
  S.lists.push(L);save();closeSheets();toast(pendingAdd?`Añadida a «${name}»`:`Lista «${name}» creada`);
  if(pendingAdd&&openKey===pendingAdd){renderDList(pendingAdd);dirty=true;}
@@ -2426,7 +2533,7 @@ $("btnNlCreate").onclick=()=>{
 };
 $("nlName").addEventListener("keydown",e=>{if(e.key==="Enter")$("btnNlCreate").click();});
 function fillPick(k){
- const rows=S.lists.map(L=>{const on=L.items.includes(k);
+ const rows=S.lists.filter(L=>listSec(L)===secOf(k)).map(L=>{const on=L.items.includes(k);
   return `<div class="lib-row pick ${on?"on":""}" data-pick="${L.id}"><div class="lic">${on?I.check:I.list}</div><div class="lname">${esc(L.name)}</div><div class="lcount">${L.items.length}</div></div>`;}).join("");
  $("pbody").innerHTML=`<div class="lib-group"><div class="lib-row" data-newlist-add><div class="lic">${I.plus}</div><div class="lname">Nueva lista</div><div class="lchev">${I.chev}</div></div></div>${rows?`<div class="lib-group">${rows}</div>`:""}`;
 }
@@ -2448,6 +2555,7 @@ $("btnLsDel").onclick=()=>{
 /* ---- DETALLE ---- */
 let openKey=null,dirty=false,curSeason=1,curEp=1;
 function actionsHTML(k){
+ if(isG(k))return gActionsHTML(k);
  const wl=has(S.watchlist,k),wd=has(S.watched,k),fav=has(S.favorites,k),r=S.ratings[k]||0;
  const nl=S.lists.filter(L=>L.items.includes(k)).length;
  return `<div class="primacts">
@@ -2462,12 +2570,13 @@ function actionsHTML(k){
   </div>`;
 }
 function renderDList(k){const e=$("dAct");if(e)e.innerHTML=actionsHTML(k);}
-const subHTML=m=>{const r=imdbOf(m.key),wait=!r&&!IR[m.key]&&!omdbOff&&MODE==="live";   // solo la nota de IMDb
+const subHTML=m=>{if(isG(m.key))return gSubHTML(m);const r=imdbOf(m.key),wait=!r&&!IR[m.key]&&!omdbOff&&MODE==="live";   // solo la nota de IMDb
  return `${r?`<span class="imdbchip"><b>IMDb</b>${r}</span>`:wait?`<span class="imdbchip wait"><b>IMDb</b>…</span>`:""}<span>${esc(m.year)}</span><span>${cap(m.type)}</span>${m.runtime?`<span>${esc(m.runtime)}</span>`:""}`;};
 const starsHTML=k=>[1,2,3,4,5].map(n=>`<span data-star="${n}" style="--i:${n-1}" class="${n<=(S.ratings[k]||0)?"lit":""}">★</span>`).join("");
 function epProgHTML(m){const w=watchedCount(m.key),a=airedCount(m);
  return `<div class="ephead"><h4 style="margin:0">Episodios</h4><span>${w} de ${a} vistos</span></div><div class="prog"><i style="width:${a?Math.min(100,Math.round(w/a*100)):0}%"></i></div>${epvSummary(m)}`;}
 function bodyHTML(m){
+ if(isG(m.key))return gBodyHTML(m);
  const k=m.key;let h="";
  h+=`<div class="meta-row">${(m.genres||[]).map(g=>`<span class="mtag">${esc(g)}</span>`).join("")}${m.type==="película"&&m.date&&m.date>TODAY?`<span class="mtag">Estreno: ${esc(shortDate(m.date))}</span>`:""}</div>`;
  if(m.trailer)h+=`<a class="trailer" href="https://www.youtube.com/watch?v=${m.trailer}" data-trailer="${esc(m.trailer)}" data-title="${esc(m.title)}" target="_blank" rel="noopener">${trOn()&&TR.key===openKey?I.x+"Cerrar tráiler":I.play+"Ver tráiler"}</a>`;
@@ -2573,6 +2682,7 @@ function openDetail(k,from){
  if(typeof trDockPrep==="function"){trDockPrep();trTrailerBtn();}   // si su tráiler está sonando, vuelve al banner
  ov.scrollTop=0;ov.classList.add("open");ov.classList.remove("enter");void ov.offsetWidth;ov.classList.add("enter");
  animOpen(from,k,wasOpen);
+ if(isG(k)&&!m._full)gFull(m).then(()=>{if(openKey===k){if(m._full)gBackdrop(m);else fillDetail(m);}});   // juego: imagen grande y ficha completa
  (m._full?Promise.resolve():ensureFull(m)).then(()=>wantImdb(k,true));
  if(!m._full)ensureFull(m).then(()=>{if(openKey===k&&m._full){const n2=nextEp(m);curSeason=n2?n2.s:(m.seasons&&m.seasons.length?m.seasons[0].n:1);curEp=n2?n2.e:1;fillDetail(m);}});
 }
@@ -2692,7 +2802,7 @@ async function markSeriesWatched(m){
 function doRate(k,n){
  if(!k)return;
  if(S.ratings[k]===n)delete S.ratings[k];else S.ratings[k]=n;
- if(S.ratings[k]){if(!has(S.watched,k)){S.watched.push(k);S.watchedAt[k]=S.watchedAt[k]||nowStamp();const i=S.watchlist.indexOf(k);if(i>=0)S.watchlist.splice(i,1);}logAct(k,"rated");}
+ if(S.ratings[k]){if(!has(S.watched,k)&&!(isG(k)&&/^(playing|dropped)$/.test(gState(k)))){S.watched.push(k);S.watchedAt[k]=S.watchedAt[k]||nowStamp();const i=S.watchlist.indexOf(k);if(i>=0)S.watchlist.splice(i,1);}logAct(k,"rated");}
  remember(k);save();dirty=true;toast(S.ratings[k]?`Puntuación: ${n} de 5`:"Puntuación eliminada");
  $("rst").innerHTML=starsHTML(k);$("rst").querySelectorAll(".lit").forEach(s=>s.classList.add("pop"));
  $("btnRateDel").style.display=S.ratings[k]?"":"none";
@@ -2768,13 +2878,17 @@ async function markNext(k){
 }
 /* Añadir a pendientes la quita de vistas (y al revés): o la has visto o la vas a ver */
 function addPending(k){const a=toggle(S.watchlist,k);let moved=false;
- if(a){logAct(k,"added");const i=S.watched.indexOf(k);if(i>=0){S.watched.splice(i,1);delete S.watchedAt[k];moved=true;}}
+ if(a){logAct(k,"added");delete S.games[k];const i=S.watched.indexOf(k);if(i>=0){S.watched.splice(i,1);delete S.watchedAt[k];moved=true;}}
+ if(isG(k))return {a,msg:a?"Añadido a pendientes":"Quitado de pendientes"};
  return {a,msg:a?(moved?"Movida de vistas a pendientes":"Añadida a pendientes"):"Quitada de pendientes"};}
-function syncPosters(k){document.querySelectorAll(`.poster[data-key="${k}"]`).forEach(p=>p.classList.toggle("watched",has(S.watched,k)));}
+function syncPosters(k){document.querySelectorAll(`.poster[data-key="${k}"]`).forEach(p=>{p.classList.toggle("watched",has(S.watched,k));p.classList.toggle("gdone",isG(k)&&has(S.watched,k));});}
 function quickAdd(k){
+ if(isG(k)){const s=gState(k);if(s&&s!=="pending"){openDetail(k);return;}}   // ya está en tu biblioteca: a su ficha
  const {a,msg}=addPending(k);remember(k);save();toast(msg);syncPosters(k);
  document.querySelectorAll(`.poster[data-key="${k}"] .add`).forEach(b=>{b.classList.toggle("on",a);b.innerHTML=a?I.check:I.plus;b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");});
  if(openKey){dirty=true;if(openKey===k)$("dAct").innerHTML=actionsHTML(k);return;}
+ if(cur==="home"&&SEC==="games"&&$("gMine")){const sec=$("gMine");if(!sec.contains(document.querySelector(`.poster[data-key="${k}"] .add.pop`)))setBody(sec,gMineHTML(),true);}
+ if(cur==="games")setTimeout(refresh,350);
  if(cur==="home"&&$("homeWl")){const sec=$("homeWl");if(!sec.contains(document.querySelector(`.poster[data-key="${k}"] .add.pop`)))sec.innerHTML=wlRail();}
  if(cur==="library")setTimeout(refresh,350);
 }
@@ -2844,7 +2958,7 @@ $("btnFReset").onclick=()=>{F={...F0};renderFilters();fillHome();};
 const INAPP=/; wv\)/.test(navigator.userAgent);   // dentro del APK (WebView de Android)
 if(INAPP)document.documentElement.classList.add("inapp");
 const FRAMED=INAPP||(()=>{try{return window.self!==window.top;}catch(e){return true;}})();
-function exportText(){const d={};["watchlist","watched","watchedAt","favorites","lists","ratings","activity","items","eps","epv","prefs","home","diary"].forEach(f=>d[f]=S[f]);
+function exportText(){const d={};["watchlist","watched","watchedAt","favorites","lists","ratings","activity","items","eps","epv","prefs","home","diary","games"].forEach(f=>d[f]=S[f]);
  return JSON.stringify({app:"reelog",version:5,exported:new Date().toISOString(),data:d});}
 function openData(){$("impText").value="";setStatus("dstatus","idle","");setStatus("xstatus","idle","");$("btnDownload").style.display=FRAMED&&!canNativeSave()?"none":"";openSh("dsheet");}
 $("btnData").onclick=openData;
@@ -2870,17 +2984,323 @@ $("btnImport").onclick=()=>{
  S.collection=strs(d.collection)?d.collection:[];   // copias antiguas: normalize() la convierte en lista
  S.watchedAt=d.watchedAt&&typeof d.watchedAt==="object"?d.watchedAt:{};
  S.lists=Array.isArray(d.lists)?d.lists.filter(L=>L&&typeof L.id==="string"&&typeof L.name==="string"&&strs(L.items)).map(L=>({id:L.id,name:L.name.slice(0,60),items:L.items,
-  tiers:L.tiers&&typeof L.tiers==="object"?L.tiers:{},manual:!!L.manual,cover:typeof L.cover==="string"&&/^(data:image\/jpeg;base64,|[mt]\d+$)/.test(L.cover)?L.cover:undefined})):[];
+  tiers:L.tiers&&typeof L.tiers==="object"?L.tiers:{},manual:!!L.manual,sec:L.sec==="games"?"games":undefined,cover:typeof L.cover==="string"&&/^(data:image\/jpeg;base64,|[mt]\d+$)/.test(L.cover)?L.cover:undefined})):[];
+ S.games=d.games&&typeof d.games==="object"&&!Array.isArray(d.games)?d.games:{};
  S.epv=d.epv&&typeof d.epv==="object"?d.epv:{};S.diary=Array.isArray(d.diary)?d.diary.filter(x=>x&&typeof x.k==="string"&&typeof x.id==="string"):undefined;if(d.prefs&&typeof d.prefs==="object")S.prefs=d.prefs;if(Array.isArray(d.home))S.home=d.home;
  normalize();Object.values(S.items).forEach(m=>{if(m&&m.key&&!CACHE[m.key])CACHE[m.key]=m;});save();
  setStatus("dstatus","ok",`Importado: ${S.watchlist.length} pendientes, ${S.watched.length} vistas.`);toast("Datos importados");libList=null;refresh();
 };
 
 /* ---- Navegación ---- */
-const TABS=[["home","Inicio",I.home],["progress","Series",I.tv],["movies","Películas",I.clap],["activity","Actividad",I.people],["library","Biblioteca",I.lib]];
-const RENDER={home:()=>renderHome(),progress:renderProgress,movies:renderMovies,activity:renderActivity,library:renderLibrary};
+/* ---- VIDEOJUEGOS: IGDB a través de nuestra función de Supabase, que guarda cada ficha en nuestro propio catálogo ---- */
+function isG(k){return typeof k==="string"&&k.charAt(0)==="g";}
+function secOf(k){return isG(k)?"games":"cine";}
+/* Sección de una lista: se guarda al crearla; las antiguas son de cine salvo que solo tengan juegos */
+function listSec(L){return L.sec==="games"?"games":L.sec?"cine":(L.items.length&&L.items.every(isG)?"games":"cine");}
+/* Estado de un juego: pending (pendiente), playing, done (terminado = visto), dropped o "" */
+function gState(k){return has(S.watched,k)?"done":has(S.watchlist,k)?"pending":(S.games[k]&&S.games[k].st)||"";}
+function gPlat(k){return (S.games[k]&&S.games[k].p)||"";}
+function setGPlat(k,p){const o=Object.assign({},S.games[k]);if(p)o.p=p;else delete o.p;if(Object.keys(o).length)S.games[k]=o;else delete S.games[k];}
+/* ---- Mis plataformas de juego: consolas, tiendas y launchers de PC y móvil ---- */
+const GPLATS=[["Consolas",[["ps5","PS5","#0070d1"],["ps4","PS4","#0070d1"],["xsx","Xbox Series","#107c10"],["xone","Xbox One","#107c10"],["sw2","Switch 2","#e60012"],["sw","Switch","#e60012"],["quest","Meta Quest","#0467df"]]],
+ ["PC",[["steam","Steam","#1b2838"],["epic","Epic Games","#3a3a3c"],["gog","GOG","#86328a"],["xbox","Xbox app","#107c10"],["riot","Riot","#d13639"],["bnet","Battle.net","#148eff"],["ea","EA app","#ff4747"],["ubi","Ubisoft Connect","#0a5fd8"],["rockstar","Rockstar","#d99a0b"],["itch","itch.io","#fa5c5c"]]],
+ ["Móvil",[["ios","iPhone y iPad","#636366"],["android","Android","#2bb36b"]]]];
+const GPN={};GPLATS.forEach(([g,l])=>l.forEach(([id,n,c])=>{GPN[id]={n,c,g};}));
+const STORE={steam:["Steam","#1b2838"],epic:["Epic Games Store","#3a3a3c"],gog:["GOG","#86328a"],xbox:["Microsoft Store","#107c10"],riot:["Riot Games","#d13639"],bnet:["Battle.net","#148eff"],
+ ea:["EA app","#ff4747"],ubi:["Ubisoft Connect","#0a5fd8"],rockstar:["Rockstar Games","#d99a0b"],itch:["itch.io","#fa5c5c"],psn:["PlayStation Store","#0070d1"],eshop:["Nintendo eShop","#e60012"],
+ appstore:["App Store","#636366"],gplay:["Google Play","#2bb36b"],meta:["Meta Quest Store","#0467df"]};
+const PC_STORES=["steam","epic","gog","xbox","riot","bnet","ea","ubi","rockstar","itch"];
+/* Con qué se juega cada plataforma (las consolas nuevas también juegan a lo de la anterior) */
+const GP_OF={"PS5":["ps5"],"PS4":["ps4","ps5"],"Xbox Series":["xsx"],"Xbox One":["xone","xsx"],"Switch 2":["sw2"],"Switch":["sw","sw2"],"Meta Quest":["quest"],"iOS":["ios"],"Android":["android"]};
+const myGP=()=>(S.prefs&&Array.isArray(S.prefs.myGPlat)&&S.prefs.myGPlat)||[];
+/* ¿Puedes jugar en esta plataforma del juego con lo que tienes? */
+function gpMine(m,p){const mine=myGP();if(!mine.length)return false;
+ if(p==="PC")return (m.stores||[]).some(x=>PC_STORES.includes(x)&&mine.includes(x));
+ return (GP_OF[p]||[]).some(x=>mine.includes(x));}
+/* Lo que tienes y sirve para este juego (ids de Mis plataformas, en su orden) */
+function gOnMine(m){const mine=myGP();if(!mine.length||!m)return [];const pl=m.platforms||[],st=m.stores||[];
+ return mine.filter(id=>GPN[id]&&(GPN[id].g==="PC"?pl.includes("PC")&&st.includes(id):pl.some(p=>(GP_OF[p]||[]).includes(id))));}
+const gPlayable=m=>gOnMine(m).length>0;
+const andList=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" y "+a[a.length-1];
+/* Juegos sin final (Valorant, Fortnite…): no se terminan, se marcan como «Jugado». Lo que diga el usuario manda */
+function gEnd(m){if(!m)return false;const o=S.games[m.key];return o&&o.e!=null?!!o.e:!!m.endless;}
+const safeHttp=u=>typeof u==="string"&&/^https?:\/\//i.test(u)?u:"";
+function gamesIn(st){
+ const ks=st==="pending"?S.watchlist.filter(isG):st==="done"?S.watched.filter(isG):Object.keys(S.games).filter(k=>S.games[k]&&S.games[k].st===st);
+ return ks.map(item).filter(Boolean);
+}
+/* Cambia el estado (el mismo estado otra vez lo quita). Devuelve el aviso */
+function setGState(k,st,stamp){
+ const to=gState(k)===st?"":st,p=gPlat(k),e=S.games[k]&&S.games[k].e,m=item(k);
+ const i=S.watchlist.indexOf(k);if(i>=0)S.watchlist.splice(i,1);
+ if(to!=="done"&&has(S.watched,k)){S.watched.splice(S.watched.indexOf(k),1);delete S.watchedAt[k];S.diary=S.diary.filter(x=>x.k!==k);}
+ delete S.games[k];
+ if(to==="pending"){S.watchlist.push(k);logAct(k,"added");}
+ if(to==="playing"||to==="dropped"){S.games[k]={st:to};logAct(k,to);}
+ if(to==="done"){if(!has(S.watched,k))S.watched.push(k);S.watchedAt[k]=stamp||nowStamp();logAct(k,"watched");if(!diaryOf(k).length)diaryAdd(k,S.watchedAt[k],{r:S.ratings[k]||0});}
+ if(p&&to)setGPlat(k,p);
+ if(to==="playing"&&!p&&m){const own=(m.platforms||[]).filter(x=>gpMine(m,x));if(own.length===1)setGPlat(k,own[0]);}   // si solo puedes jugarlo en un sitio, queda elegido
+ if(e!=null)S.games[k]=Object.assign({},S.games[k],{e});
+ remember(k);
+ return {pending:"Añadido a pendientes",playing:"Jugando",done:gEnd(m)?"Marcado como jugado":"Marcado como terminado",dropped:"Marcado como abandonado"}[to]||"Quitado de tu biblioteca";
+}
+async function gameAct(k,st){
+ const m=item(k);if(!m||!st)return;let msg;
+ if(st==="done"&&gState(k)!=="done"&&!gEnd(m)){
+  const c=await askWhen({title:"¿Cuándo lo terminaste?",sub:m.title,game:true});if(!c)return;
+  msg=setGState(k,"done",stampOf(c,null));
+ }else msg=setGState(k,st);
+ save();toast(msg);dirty=true;
+ if(openKey===k&&$("dAct")){$("dAct").innerHTML=actionsHTML(k);const b=$("dAct").querySelector(`[data-gst="${st}"]`);if(b)b.classList.add("pop");if($("dBody"))fillDetail(m);}
+ else if(!openKey){dirty=false;refresh();}
+}
+
+/* ---- Cliente de la función «games» ---- */
+const GM={popular:[],upcoming:[],top:[],results:[],q:"",searching:false,loading:false,err:"",at:0,failAt:0,tok:0};
+let gTimer=0,gTab="a",GMF=(()=>{try{return localStorage.getItem("reelog_gmf")==="1";}catch(e){return false;}})();
+/* «Solo en mis plataformas» en el Inicio de Juegos */
+const gF=l=>GMF&&myGP().length?l.filter(gPlayable):l;
+function gTopHTML(){
+ if(!myGP().length)return S.prefs&&S.prefs.gpSkip?"":`<div class="gpban"><div class="gpbi">${I.pad}</div><div class="gpbt"><b>¿Dónde juegas?</b>Elige tus consolas y tiendas y verás qué puedes jugar.</div><button class="gpbo" data-gpopen>Elegir</button><button class="gpbx" data-gpskip aria-label="Ahora no">${I.x}</button></div>`;
+ return `<div class="gmfrow"><button class="gmf ${GMF?"on":""}" data-gmf><i>${I.check}</i>Solo en mis plataformas</button></div>`;
+}
+async function gget(p){
+ const u=new URL(SB_URL+"/functions/v1/games");Object.entries(p).forEach(([k,v])=>u.searchParams.set(k,v));
+ const r=await fetch(u,{headers:{apikey:SB_KEY}}),t=await r.text();
+ if(r.status===503&&t.includes("sin_claves")){const e=new Error("sin_claves");e.code="sin_claves";throw e;}
+ if(!r.ok)throw new Error("HTTP "+r.status);
+ return JSON.parse(t);
+}
+const gErr=e=>e&&e.code==="sin_claves"?"sin_claves":"red";
+/* Pasa una ficha del servidor al catálogo en memoria (sin pisar la ficha completa con una resumida) */
+function gAbsorb(o){
+ if(!o||typeof o.key!=="string"||!isG(o.key))return null;
+ const k=o.key,t=CACHE[k]||(CACHE[k]=S.items[k]?Object.assign({},S.items[k]):{key:k});
+ Object.assign(t,{key:k,mt:"game",type:"juego",title:o.title||t.title||"Sin título",year:o.year||t.year||"",date:o.date||t.date||"",
+  rating:o.rating!=null?(+o.rating||0):(t.rating||0),votes:o.votes||t.votes||0});
+ if(o.poster)t.poster=o.poster;
+ if(Array.isArray(o.platforms))t.platforms=o.platforms;
+ if(Array.isArray(o.stores))t.stores=o.stores.filter(x=>typeof x==="string");
+ if(o.endless!=null)t.endless=!!o.endless;
+ if(Array.isArray(o.genres)&&(o.genres.length||!t.genres||!t.genres.length))t.genres=o.genres;
+ if(o.full){
+  t.overview=o.overview||o.story||"";t.ovSrc=o.ovSrc||"";t.ovUrl=o.ovSrc==="wikipedia"?safeHttp(o.ovUrl):"";t.backdrop=o.backdrop||t.backdrop||null;t.shots=Array.isArray(o.shots)?o.shots:[];
+  const vs=(Array.isArray(o.videos)?o.videos:[]).filter(v=>v&&/^[\w-]+$/.test(v.id||""));
+  const tr=vs.find(v=>/trailer/i.test(v.name||""))||vs[0];t.trailer=tr?tr.id:null;
+  t.dev=(o.dev||[]).join(", ");t.pub=(o.pub||[]).join(", ");t.modes=o.modes||[];t.saga=o.saga||"";
+  const b=o.ttb;t.ttb=b&&(b.h||0)+(b.n||0)+(b.c||0)>0?{h:b.h||0,n:b.n||0,c:b.c||0}:null;
+  t.similar=(o.similar||[]).map(gAbsorb).filter(Boolean).map(x=>x.key);
+  t.links={};if(o.links&&typeof o.links==="object")Object.keys(o.links).forEach(x=>{const u=safeHttp(o.links[x]);if(u&&STORE[x])t.links[x]=u;});
+  t._full=true;
+ }
+ return t;
+}
+const gList=a=>(Array.isArray(a)?a:[]).map(gAbsorb).filter(Boolean);
+/* Inicio de Juegos: populares, próximos lanzamientos y lo mejor del año (se refresca cada 6 h) */
+async function loadGHome(force){
+ if(GM.loading||(!force&&GM.popular.length&&Date.now()-GM.at<6*36e5)||(!force&&GM.err&&Date.now()-GM.failAt<60000))return;   // si falla, como mucho un intento por minuto
+ GM.loading=true;
+ try{const [p,u,t]=await Promise.all(["popular","upcoming","top"].map(op=>gget({op})));
+  GM.popular=gList(p);GM.upcoming=gList(u);GM.top=gList(t);GM.err="";GM.at=Date.now();}
+ catch(e){GM.err=gErr(e);GM.failAt=Date.now();}
+ GM.loading=false;
+ if(openKey){dirty=true;return;}
+ if(cur==="home"&&SEC==="games")fillGHome(true);
+ if(cur==="games")fillGames(true);
+}
+async function gSearch(s){
+ s=s.trim();const tk=++GM.tok;
+ if(s.length<2){GM.results=[];GM.searching=false;fillGHome(true);return;}
+ GM.searching=true;
+ try{const l=gList(await gget({op:"search",q:s}));if(tk===GM.tok){GM.results=l;GM.err="";}}
+ catch(e){if(tk===GM.tok)GM.err=gErr(e);}
+ if(tk===GM.tok){GM.searching=false;if(cur==="home"&&SEC==="games")fillGHome(true);}
+}
+/* Ficha completa: capturas, tráiler, estudio, duración y similares */
+function gFull(m){
+ if(m._full)return Promise.resolve(m);if(m._p)return m._p;
+ if(!CACHE[m.key])CACHE[m.key]=m;
+ m._p=gget({op:"game",id:m.key.slice(1)}).then(o=>{gAbsorb(o);GM.err="";m._p=null;if(S.items[m.key]){S.items[m.key]=slim(m);save();}return m;})
+  .catch(e=>{m._p=null;GM.err=gErr(e);return m;});
+ return m._p;
+}
+/* La imagen grande llega con la ficha completa: se cambia sin cerrar la ficha */
+function gBackdrop(m){
+ const b=$("bgi");if(!b||!m.backdrop)return;
+ const im=new Image();im.alt="";im.onload=()=>{if(openKey!==m.key)return;b.querySelectorAll("img").forEach(x=>x.remove());im.className="ld now";b.appendChild(im);};
+ im.onerror=()=>{};im.src=m.backdrop;
+}
+
+/* ---- Fila de secciones (Inicio, Juegos, Actividad y Biblioteca) ---- */
+function secChips(){
+ return `<div class="secs">${[["cine","Cine y series",I.clap],["games","Videojuegos",I.pad]].map(([id,l,ic])=>`<button class="secc ${id} ${SEC===id?"on":""}" data-sec="${id}">${ic}<span>${l}</span></button>`).join("")}</div>`;
+}
+function pickSec(s){
+ if((s!=="cine"&&s!=="games")||s===SEC)return;
+ SEC=s;try{localStorage.setItem("reelog_sec",s);}catch(e){}
+ TABS=s==="games"?TABS_G:TABS_C;libList=null;
+ const v=TABS.some(t=>t[0]===cur)?cur:"home";
+ buildNav();paintNewsBadge();
+ const ind=$("ind");ind.style.transition="none";
+ show(v,true);
+ void ind.offsetWidth;ind.style.transition="";
+}
+
+/* ---- INICIO de Videojuegos ---- */
+function renderGHome(){
+ $("view-home").innerHTML=`${topbar(`<div class="sb">${I.search}<input id="si" type="search" placeholder="Buscar videojuegos…" value="${esc(GM.q)}" autocomplete="off"><button class="sbx ${GM.q.trim()?"on":""}" data-gclear aria-label="Borrar búsqueda">${I.x}</button></div>`,
+  `<div class="iconbtn" data-settings aria-label="Ajustes">${I.gear}</div>`)}
+ ${secChips()}<div id="gTop">${gTopHTML()}</div><div id="gMain"></div>`;
+ $("si").addEventListener("input",e=>{
+  GM.q=e.target.value;const x=document.querySelector("#view-home .sbx");if(x)x.classList.toggle("on",!!GM.q.trim());
+  clearTimeout(gTimer);
+  if(GM.q.trim()){GM.searching=true;fillGHome(true);gTimer=setTimeout(()=>gSearch(GM.q),380);}
+  else{GM.tok++;GM.results=[];GM.searching=false;fillGHome();}
+ });
+ fillGHome();loadGHome();
+}
+function gMineHTML(){
+ const play=gamesIn("playing"),pend=gamesIn("pending").reverse();
+ return (play.length?`<div class="section"><h2 data-goto="games">Jugando ahora ${I.chev}</h2><div class="rail">${cards(play)}</div></div>`:"")+
+  (pend.length?`<div class="section"><h2 data-pend>Pendientes de jugar ${I.chev}</h2><div class="rail">${cards(pend)}</div></div>`:"");
+}
+function gErrHTML(){
+ return GM.err==="sin_claves"?miniEmpty(I.info,"Los videojuegos estarán disponibles muy pronto."):
+  `<div class="empty"><div class="ico">${I.info}</div><p><b style="color:#fff;font-size:16px">Sin conexión</b><br><br>No se han podido cargar los videojuegos.</p>
+  <div style="display:flex;gap:9px;margin-top:20px;justify-content:center"><button class="btn" data-gretry>Reintentar</button></div></div>`;
+}
+function fillGHome(quiet){
+ const main=$("gMain");if(!main)return;
+ const s=GM.q.trim();let h="";
+ if(s){
+  if(GM.searching&&!GM.results.length)h=`<div class="spin"></div>`;
+  else if(GM.err&&!GM.results.length)h=gErrHTML();
+  else if(!GM.results.length)h=miniEmpty(I.search,`Sin resultados para «${esc(s)}».`);
+  else{const r=gF(GM.results);
+   h=r.length?`<div class="subhead"><span>${r.length} ${r.length===1?"juego":"juegos"}${r.length<GM.results.length?" en tus plataformas":""}</span></div><div class="grid">${cards(r)}</div>`
+    :miniEmpty(I.search,`Nada de «${esc(s)}» en tus plataformas.`);}
+  setBody(main,h,quiet);return;
+ }
+ h=`<div id="gMine">${gMineHTML()}</div>`;
+ if(!GM.popular.length){setBody(main,h+(GM.err&&!GM.loading?gErrHTML():`<div class="spin"></div>`),quiet);return;}
+ const pop=gF(GM.popular),up=gF(GM.upcoming.filter(m=>m.date&&m.date>=TODAY)),top=gF(GM.top);
+ if(pop.length)h+=`<div class="section"><h2>Populares ahora</h2><div class="rail">${cards(pop)}</div></div>`;
+ if(up.length)h+=`<div class="section"><h2 data-gcal>Próximos lanzamientos ${I.chev}</h2><div class="rail">${cards(up)}</div></div>`;
+ if(top.length)h+=`<div class="section"><h2>Lo mejor del año</h2><div class="rail">${cards(top)}</div></div>`;
+ h+=`<p class="gcredit">Datos de videojuegos: IGDB.com</p>`;
+ setBody(main,h,quiet);
+}
+
+/* ---- JUEGOS (pestaña): mis juegos + calendario de lanzamientos ---- */
+function renderGames(){
+ $("view-games").innerHTML=`${topbar()}<div class="pagetitle">Juegos</div>${secChips()}
+ <div class="segmented ${gTab==="b"?"b":""}"><div class="ind"></div>
+  <button class="${gTab==="a"?"active":""}" data-gtab="a">Mis juegos</button>
+  <button class="${gTab==="b"?"active":""}" data-gtab="b">Calendario</button></div>
+ <div id="gamBody"></div>`;
+ fillGames();
+ if(gTab==="b")loadGHome();
+}
+function fillGames(quiet){setBody($("gamBody"),gTab==="a"?myGamesHTML():gCalHTML(),quiet);}
+/* «PS5 · PC · Switch»: primero la tuya */
+function gSub(m){const p=gPlat(m.key);return [...new Set([p,...(m.platforms||[])].filter(Boolean))].slice(0,3).join(" · ");}
+function gRow(m,i){
+ const k=m.key,st=gState(k),fut=m.date&&m.date>TODAY;
+ const sub=fut?`Sale el ${shortDate(m.date)}`:[m.year,gSub(m)].filter(Boolean).join(" · ");
+ const btn=st==="playing"?`<div class="snext" data-gnext="${k}" data-st="done" aria-label="${gEnd(m)?"Marcar como jugado":"Marcar como terminado"}">${I.check}</div>`
+  :st==="pending"&&!fut?`<div class="snext gplay" data-gnext="${k}" data-st="playing" aria-label="Empezar a jugar">${I.play}</div>`:"";
+ return `<div class="srow" data-open="${k}" style="--i:${i}">${thumb(m)}
+  <div class="sinfo"><div class="st">${esc(m.title)}</div><div class="ss">${esc(sub)}</div><div class="sp">${fut?inDays(m.date):esc((m.genres||[]).slice(0,2).join(" · "))}</div></div>${btn}</div>`;
+}
+const gActRow=(m,i,sub,badge)=>`<div class="act" data-open="${m.key}" style="--i:${i}"><div class="aposter">${pph(m)}${img(m.poster)}</div>
+ <div class="atext"><b>${esc(m.title)}</b><div class="nwhen">${sub}</div></div>${badge?`<div class="abadge">${badge}</div>`:""}</div>`;
+function myGamesHTML(){
+ const play=gamesIn("playing"),pend=gamesIn("pending").reverse(),drop=gamesIn("dropped");
+ const all=gamesIn("done").sort((a,b)=>String(S.watchedAt[b.key]||"").localeCompare(String(S.watchedAt[a.key]||""))),done=all.filter(m=>!gEnd(m)),played=all.filter(gEnd);
+ if(!play.length&&!pend.length&&!all.length&&!drop.length)return emptyState({pool:GM.popular,ic:I.pad,t:"Aún no tienes juegos",
+  p:"Busca un juego y márcalo como pendiente, jugando o terminado. Aquí verás en qué estás y lo que te queda.",cta:esBtn("data-search","Explorar juegos")});
+ let h="",i=0;
+ if(play.length)h+=`<div class="subhead"><span>Jugando · ${play.length}</span><span>Toca ✓ al terminarlo</span></div><div class="srows">${play.map(m=>gRow(m,i++)).join("")}</div>`;
+ if(pend.length)h+=`<div class="ghead">Pendientes · ${pend.length}</div><div class="srows">${pend.map(m=>gRow(m,i++)).join("")}</div>`;
+ if(done.length)h+=`<div class="ghead">Terminados · ${done.length}</div><div class="lib-group">${done.slice(0,15).map(m=>gActRow(m,i++,
+  S.watchedAt[m.key]?`Terminado el ${esc(shortW(S.watchedAt[m.key]))}`:"Terminado",S.ratings[m.key]?`★ ${S.ratings[m.key]}`:"")).join("")}</div>`;
+ if(played.length)h+=`<div class="ghead">Jugados · ${played.length}</div><div class="lib-group">${played.slice(0,15).map(m=>gActRow(m,i++,
+  esc(gSub(m))||"Jugado",S.ratings[m.key]?`★ ${S.ratings[m.key]}`:"")).join("")}</div>`;
+ if(drop.length)h+=`<div class="ghead">Abandonados · ${drop.length}</div><div class="lib-group">${drop.map(m=>gActRow(m,i++,esc(gSub(m)),"")).join("")}</div>`;
+ return h;
+}
+function gCalHTML(){
+ const byDate=(a,b)=>a.date<b.date?-1:1;
+ const mine=[...gamesIn("pending"),...gamesIn("playing")].filter(m=>m.date&&m.date>=TODAY).sort(byDate).map(m=>({date:m.date,m,label:"Lanzamiento"}));
+ const seen=new Set(mine.map(e=>e.m.key));
+ const up=GM.upcoming.filter(m=>m.date&&m.date>=TODAY&&!seen.has(m.key)).sort(byDate).slice(0,25).map(m=>({date:m.date,m,label:gSub(m)||"Lanzamiento"}));
+ return calBlock("De tus juegos",mine,0,"Ninguno de tus juegos tiene lanzamiento próximo.")+
+  (!GM.upcoming.length&&!GM.err&&(GM.loading||!GM.at)?`<div class="ghead">Próximos lanzamientos</div><div class="spin"></div>`
+   :calBlock("Próximos lanzamientos",up,mine.length,GM.err==="sin_claves"?"Los videojuegos estarán disponibles muy pronto.":"Sin lanzamientos próximos."));
+}
+
+/* ---- FICHA del juego ---- */
+function gSubHTML(m){
+ return `${m.rating>0?`<span class="grate">${I.star}${(+m.rating).toFixed(1)}</span>`:""}${[m.year,"Videojuego",(m.dev||"").split(",")[0].trim()].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join("")}`;
+}
+function gActionsHTML(k){
+ const st=gState(k),fav=has(S.favorites,k),r=S.ratings[k]||0,nl=S.lists.filter(L=>L.items.includes(k)).length;
+ const b=(s,ic,l)=>`<button data-gst="${s}" class="gs ${st===s?"on":""}">${ic}<span>${esc(l)}</span></button>`;
+ const end=gEnd(item(k));
+ return `<div class="gacts">${b("pending",st==="pending"?I.check:I.bookmark,"Pendiente")}${b("playing",I.pad,"Jugando")}${end?b("done",I.checks,"Jugado"):b("done",I.trophy,st==="done"&&S.watchedAt[k]?shortW(S.watchedAt[k]):"Terminado")}</div>
+  <div class="quickacts">
+   <button data-act="fav" class="qa fav ${fav?"on":""}"><i>${I.heartF}</i><span>Favorito</span></button>
+   <button data-addlist class="qa ${nl?"on":""}"><i>${I.list}</i><span>${nl?(nl===1?"En 1 lista":`En ${nl} listas`):"Listas"}</span></button>
+   <button data-rate class="qa qrate ${r?"on":""}"><i>${I.star}</i><span>${r?`${r} de 5`:"Valorar"}</span></button>
+   <button data-gst="dropped" class="qa ${st==="dropped"?"on":""}"><i>${I.x}</i><span>${st==="dropped"?"Abandonado":"Abandonar"}</span></button>
+  </div>`;
+}
+function gBodyHTML(m){
+ const k=m.key,st=gState(k),mine=gPlat(k),end=gEnd(m);let h="";
+ h+=`<div class="meta-row">${end?`<span class="mtag">Sin final</span>`:""}${(m.genres||[]).map(g=>`<span class="mtag">${esc(g)}</span>`).join("")}${m.date&&m.date>TODAY?`<span class="mtag">Sale el ${esc(shortDate(m.date))}</span>`:""}</div>`;
+ if(m.trailer)h+=`<a class="trailer" href="https://www.youtube.com/watch?v=${m.trailer}" data-trailer="${esc(m.trailer)}" data-title="${esc(m.title)}" target="_blank" rel="noopener">${trOn()&&TR.key===openKey?I.x+"Cerrar tráiler":I.play+"Ver tráiler"}</a>`;
+ h+=`<div class="dblock"><h4>Sinopsis</h4>${!m._full&&!m.overview&&!GM.err?`<div class="spin"></div>`:`<p>${esc(m.overview)||"Sin sinopsis disponible."}</p>${m.ovUrl?`<a class="gsrc" href="${esc(m.ovUrl)}" target="_blank" rel="noopener">Fuente: Wikipedia</a>`:""}`}</div>`;
+ h+=gWhereHTML(m,st,mine);
+ if(end)h+=`<div class="dblock"><h4>Cuánto dura</h4><p class="gnote">No tiene final: es para jugar sin acabarlo. En vez de «Terminado», márcalo como «Jugado».</p></div>`;
+ else if(m.ttb){const {h:a,n,c}=m.ttb,t=[["Historia",a],["Con extras",n],["Al 100 %",c]].filter(x=>x[1]>0);
+  if(t.length)h+=`<div class="dblock"><h4>Cuánto dura</h4><div class="ttb">${t.map(([l,v])=>`<div><b>${v} h</b><span>${l}</span></div>`).join("")}</div></div>`;}
+ const fecha=m.date?new Date(m.date+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"long",year:"numeric"}):"";
+ const info=[["Desarrolla",m.dev],["Distribuye",m.pub],["Saga",m.saga],["Modos",(m.modes||[]).join(", ")],["Lanzamiento",fecha]].filter(x=>x[1]);
+ h+=`<div class="dblock"><h4>Ficha</h4><div class="gfi">${info.map(([l,v])=>`<div><span>${l}</span><b>${esc(v)}</b></div>`).join("")}<div><span>Final</span><b>${end?"Sin final":"Tiene final"}<button class="gfix" data-gend>${end?"¿Sí tiene final?":"¿No tiene final?"}</button></b></div></div></div>`;
+ if((m.shots||[]).length)h+=`<div class="dblock flush"><h4>Capturas</h4><div class="rail">${m.shots.map(u=>`<div class="shot">${img(u)}</div>`).join("")}</div></div>`;
+ const sim=(m.similar||[]).map(item).filter(Boolean);
+ if(sim.length)h+=`<div class="dblock flush"><h4>Juegos similares</h4><div class="rail">${cards(sim)}</div></div>`;
+ return h;
+}
+/* Dónde jugar: plataformas (toca la tuya si lo tienes) y tiendas, con lo tuyo marcado */
+function gWhereHTML(m,st,mine){
+ const pl=m.platforms||[],sto=(m.stores||[]).filter(x=>m.links&&m.links[x]&&STORE[x]),own=gOnMine(m);
+ if(!pl.length&&!sto.length)return "";
+ const line=!myGP().length?`<div class="gwhere">${I.pad}<span>¿Dónde juegas? <button data-gpopen>Elige tus plataformas</button></span></div>`
+  :own.length?`<div class="gwhere ok">${I.check}<span>Lo puedes jugar en ${esc(andList(own.map(x=>GPN[x].n)))}</span></div>`
+  :`<div class="gwhere">${I.x}<span>No está en tus plataformas</span></div>`;
+ return `<div class="dblock"><h4>${st?"Dónde jugar · toca dónde lo juegas":"Dónde jugar"}</h4>${line}
+  ${pl.length?`<div class="gplat">${pl.map(p=>`<button class="gpc ${p===mine?"on":""} ${gpMine(m,p)?"mine":""}" ${st?`data-gplat="${esc(p)}"`:"disabled"}>${esc(p)}</button>`).join("")}</div>`:""}
+  ${sto.length?`<div class="gstores">${sto.map(x=>`<a class="gsto ${myGP().includes(x)?"mine":""}" href="${esc(m.links[x])}" target="_blank" rel="noopener"><i style="background:${STORE[x][1]}"></i>${esc(STORE[x][0])}${I.chev}</a>`).join("")}</div>`:""}</div>`;
+}
+/* Selector de Mis plataformas de juego */
+function openGPlats(){
+ const sel=new Set(myGP());
+ $("mpbody").innerHTML=`<p>Marca tus consolas y dónde juegas en PC y en el móvil. En cada juego verás si lo puedes jugar con lo que tienes, y en Inicio podrás quedarte solo con eso.</p>
+  ${GPLATS.map(([g,l])=>`<div class="mpgh">${g}</div><div class="mpgrid">${l.map(([id,n,c])=>`<button class="mp ${sel.has(id)?"on":""}" data-mp data-gp="${id}"><i class="gpi" style="background:${c}">${g==="Consolas"?I.pad:g==="PC"?I.tv:I.phone}</i><span>${esc(n)}</span><b>${I.check}</b></button>`).join("")}</div>`).join("")}
+  <div class="row" style="margin-top:16px"><button class="btn" data-gpsave>Guardar</button></div>`;
+ openSh("mpsheet");
+}
+const VERB_G={watched:["watched","Terminado",I.trophy],playing:["playing","Empezaste a jugar",I.pad],dropped:["dropped","Abandonado",I.x],
+ rated:["rated","Valorado",I.star],fav:["fav","Favorito",I.heartF],added:["list","Añadido a pendientes",I.bookmark],list:["list","Añadido a una lista",I.list]};
+
+const TABS_C=[["home","Inicio",I.home],["progress","Series",I.tv],["movies","Películas",I.clap],["activity","Actividad",I.people],["library","Biblioteca",I.lib]];
+const TABS_G=[["home","Inicio",I.home],["games","Juegos",I.pad],["activity","Actividad",I.people],["library","Biblioteca",I.lib]];
+let TABS=SEC==="games"?TABS_G:TABS_C;
+const RENDER={home:()=>renderHome(),progress:renderProgress,movies:renderMovies,activity:renderActivity,library:renderLibrary,games:()=>renderGames()};
 let cur="home";
-$("nav").innerHTML=`<div class="ind" id="ind"></div><div class="nlogo" aria-hidden="true"><img src="logo-r.svg" alt="" onerror="this.parentNode.remove()"></div>`+TABS.map(([v,l,ic])=>`<button data-nav="${v}" aria-label="${l}" title="${l}">${ic}<span class="nl">${l}</span>${v==="activity"?`<span class="nb" id="navBadge"></span>`:""}</button>`).join("")+`<button class="nset" data-settings aria-label="Ajustes" title="Ajustes">${I.gear}<span class="nl">Ajustes</span></button>`;
+function buildNav(){$("nav").innerHTML=`<div class="ind" id="ind"></div><div class="nlogo" aria-hidden="true"><img src="logo-r.svg" alt="" onerror="this.parentNode.remove()"></div>`+TABS.map(([v,l,ic])=>`<button data-nav="${v}" aria-label="${l}" title="${l}">${ic}<span class="nl">${l}</span>${v==="activity"?`<span class="nb" id="navBadge"></span>`:""}</button>`).join("")+`<button class="nset" data-settings aria-label="Ajustes" title="Ajustes">${I.gear}<span class="nl">Ajustes</span></button>`;}
+buildNav();
 function syncNav(){
  const b=document.querySelector(`.nav button[data-nav="${cur}"]`),ind=$("ind"),nav=$("nav");
  if(b){
@@ -2905,13 +3325,29 @@ function show(v,force){
  syncNav();RENDER[v]();if(!r)animateIn(el);window.scrollTo(0,0);
 }
 function endLeave(x){clearTimeout(x._lv);x.classList.remove("leaving","to-l","to-r");x.style.top=x.style.left=x.style.width="";}
-function refresh(){if(cur==="home")return refreshHome();calm($("view-"+cur));RENDER[cur]();}
+function refresh(){if(cur==="home")return SEC==="games"?fillGHome(true):refreshHome();calm($("view-"+cur));RENDER[cur]();}
 
 document.addEventListener("click",e=>{
  const t=e.target;let n;
  if(n=t.closest("[data-add]")){quickAdd(n.dataset.add);return;}
  if(n=t.closest("[data-next]")){markNext(n.dataset.next);return;}
  if(n=t.closest("[data-mwatch]")){const k=n.dataset.mwatch;doAction(k,"wd").then(()=>{if(cur==="movies")fillMovies();});return;}
+ if(n=t.closest("[data-sec]")){pickSec(n.dataset.sec);return;}
+ if(n=t.closest("[data-gst]")){gameAct(openKey,n.dataset.gst);return;}
+ if(n=t.closest("[data-gnext]")){gameAct(n.dataset.gnext,n.dataset.st);return;}
+ if(n=t.closest("[data-gplat]")){if(!openKey)return;const p=n.dataset.gplat;setGPlat(openKey,gPlat(openKey)===p?"":p);remember(openKey);save();dirty=true;fillDetail(item(openKey));return;}
+ if(n=t.closest("[data-gtab]")){if(n.dataset.gtab===gTab)return;gTab=n.dataset.gtab;tabSwitch(n,"gamBody",fillGames);if(gTab==="b")loadGHome();return;}
+ if(n=t.closest("[data-gclear]")){GM.tok++;GM.q="";GM.results=[];GM.searching=false;const i=$("si");if(i)i.value="";n.classList.remove("on");fillGHome();return;}
+ if(n=t.closest("[data-gretry]")){GM.err="";fillGHome();loadGHome(true);if(GM.q.trim())gSearch(GM.q);return;}
+ if(n=t.closest("[data-gcal]")){gTab="b";show("games");return;}
+ if(n=t.closest("[data-gpopen]")){openGPlats();return;}
+ if(n=t.closest("[data-gpskip]")){S.prefs.gpSkip=1;save();const x=$("gTop");if(x)x.innerHTML=gTopHTML();return;}
+ if(n=t.closest("[data-gmf]")){GMF=!GMF;try{localStorage.setItem("reelog_gmf",GMF?"1":"0");}catch(e){}n.classList.toggle("on",GMF);fillGHome(true);return;}
+ if(n=t.closest("[data-gend]")){const m=item(openKey);if(!m)return;const o=Object.assign({},S.games[openKey]),now=gEnd(m);
+  if(now===!!m.endless)o.e=now?0:1;else delete o.e;
+  if(Object.keys(o).length)S.games[openKey]=o;else delete S.games[openKey];
+  remember(openKey);save();dirty=true;toast(gEnd(m)?"Marcado como juego sin final":"Marcado como juego con final");
+  if($("dAct"))$("dAct").innerHTML=actionsHTML(openKey);fillDetail(m);return;}
  if(n=t.closest("[data-close]")){closeDetail();return;}
  if(n=t.closest("[data-act]")){doAction(openKey,n.dataset.act);return;}
  if(n=t.closest("[data-star]")){doRate(openKey,+n.dataset.star);return;}
@@ -2995,7 +3431,7 @@ function renderHomeSheet(){
  makeSortable($("hbody"),".srt",ids=>{S.home=ids.map(id=>S.home.find(b=>b.id===id)).filter(Boolean);save();homeDirty=true;});
 }
 function applyHome(){if(homeDirty){homeDirty=false;if(cur==="home"&&homeMode==="rails")fillHome();}}
-$("btnMyProv").onclick=()=>openMyProv();
+$("btnMyProv").onclick=()=>SEC==="games"?openGPlats():openMyProv();
 $("btnHome").onclick=()=>{renderHomeSheet();openSh("hsheet");};
 $("btnHomeDone").onclick=()=>{closeSheets();};
 $("btnHomeReset").onclick=()=>{S.home=homeOrder([]);save();homeDirty=true;renderHomeSheet();};
@@ -3311,10 +3747,10 @@ $("coverFile").addEventListener("change",async e=>{
 
 /* ---- Estadísticas (todas gratis) ---- */
 function openStats(){
- const w=S.watched.map(item).filter(Boolean);
+ const w=S.watched.filter(k=>!isG(k)).map(item).filter(Boolean);
  const mv=w.filter(m=>m.type==="película"),sr=w.filter(m=>m.type==="serie").length;
  const epN=Object.keys(S.eps).reduce((a,k)=>a+watchedCount(k),0);
- const rs=Object.values(S.ratings),avg=rs.length?rs.reduce((a,b)=>a+b,0)/rs.length:NaN;
+ const rs=Object.entries(S.ratings).filter(e=>!isG(e[0])).map(e=>e[1]),avg=rs.length?rs.reduce((a,b)=>a+b,0)/rs.length:NaN;
  const mvMin=mv.reduce((a,m)=>a+(m.rtMin||parseRt(m.runtime)||100),0);
  const epMin=Object.keys(S.eps).reduce((a,k)=>{const m=item(k);return a+watchedCount(k)*((m&&m.epRun)||40);},0);
  const hours=(mvMin+epMin)/60;
@@ -3614,7 +4050,7 @@ const SITE="https://reelog.netlify.app/";
 const legal=p=>(INAPP?SITE:"")+p;
 const legalAccept=pre=>`${pre} la <a href="${legal("privacidad.html")}" target="_blank" rel="noopener">política de privacidad</a> y las <a href="${legal("condiciones.html")}" target="_blank" rel="noopener">condiciones de uso</a>.`;
 const legalLinks=()=>`<a href="${legal("privacidad.html")}" target="_blank" rel="noopener">Política de privacidad</a> · <a href="${legal("condiciones.html")}" target="_blank" rel="noopener">Condiciones de uso</a>`;
-const SBKEY="reelog_sync",SYNC_FIELDS=["watchlist","watched","watchedAt","favorites","lists","ratings","activity","items","eps","epv","prefs","home","photo","diary"];
+const SBKEY="reelog_sync",SYNC_FIELDS=["watchlist","watched","watchedAt","favorites","lists","ratings","activity","items","eps","epv","prefs","home","photo","diary","games"];
 var SY={};try{SY=JSON.parse(localStorage.getItem(SBKEY))||{};}catch(e){SY={};}
 var syncT=0,syncBusy=false,syncQuiet=false,syncErr="",syncAgain=false;
 const sbOn=()=>!!(SB_URL&&SB_KEY);
@@ -3744,6 +4180,7 @@ async function afterLogin(){
  const ok=await cloudSync();paintSyncRow();
  toast(ok?`¡Hola${u.name?", "+u.name.split(" ")[0]:""}! Tus datos están sincronizados`:"Sesión iniciada");
  if(typeof obAfterLogin==="function")obAfterLogin();
+ soCheckName();
  return ok;
 }
 
@@ -3868,6 +4305,7 @@ try{const u=new URL(location.href),a=u.searchParams.get("amigo");
  if(a){PEND_INV=a.toLowerCase().replace(/^@/,"").replace(/[^a-z0-9_.]/g,"");u.searchParams.delete("amigo");history.replaceState(null,"",u.pathname+u.search+u.hash);}}catch(e){}
 function myId(){return logged()?SY.ses.user.id:null;}
 function socOn(){return sbOn()&&logged();}
+setTimeout(()=>{try{if(socOn()&&!localStorage.getItem("reelog_soask")){localStorage.setItem("reelog_soask","1");soCheckName();}}catch(e){}},2500);
 function inviteURL(){return SOC.me?SITE+"?amigo="+encodeURIComponent(SOC.me.username):SITE;}
 function pname(p){return p?(p.name||"@"+p.username):"Alguien";}
 /* Solo miniaturas subidas desde la app o el avatar de Google: una URL ajena vería la IP de quien la carga */
@@ -3931,15 +4369,33 @@ async function photoThumb(){
   const s=Math.min(im.width,im.height);c.getContext("2d").drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,112,112);res(c.toDataURL("image/jpeg",.8));};
   im.onerror=()=>res(null);im.src=p;});
 }
-function setupHTML(edit){
+/* Nombre de usuario sugerido a partir del nombre de la cuenta (nunca del correo) */
+const soSuggest=n=>{const u=String(n||"").normalize("NFD").toLowerCase().replace(/[^a-z0-9_.]/g,"").slice(0,20);return u.length>=3?u:"";};
+/* mode: 1 = editar, 0 = elegir (Amigos u hoja), 2 = elegir dentro de la bienvenida */
+function setupHTML(edit,mode){
  const me=SOC.me||{},nm=edit?me.name:(SY.ses&&SY.ses.user.name)||"";
  return `<div class="ssico">${I.people}</div>
-  <h3>${edit?"Tu perfil":"Crea tu perfil"}</h3>
-  <p>${edit?"Así te ven tus amigos.":"Elige un nombre de usuario para que tus amigos te encuentren. Solo verán tu actividad las personas que aceptes."}</p>
-  <div class="ssin"><span>@</span><input id="soUser" maxlength="20" placeholder="usuario" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(edit?me.username:"")}"></div>
+  <h3>${edit?"Tu perfil":"Elige tu nombre de usuario"}</h3>
+  <p>${edit?"Así te ven tus amigos.":"Así te encontrarán tus amigos en Reelog. Solo verán tu actividad las personas que aceptes."}</p>
+  <div class="ssin"><span>@</span><input id="soUser" maxlength="20" placeholder="usuario" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(edit?me.username:soSuggest(nm))}"></div>
   <input class="sofield" id="soName" maxlength="60" placeholder="Nombre (opcional)" autocomplete="off" value="${esc(nm||"")}">
-  <button class="btn" data-sosave="${edit?1:0}">${edit?"Guardar":"Crear perfil"}</button>
+  <button class="btn" data-sosave="${edit?1:mode||0}">${mode===2?"Continuar":"Guardar"}</button>
   <div class="status idle" id="soSt"></div>`;
+}
+/* Al entrar o crear la cuenta (o si aún no lo tiene): se pide el nombre de usuario en ese momento */
+let SO_ASK=false;
+async function soCheckName(){
+ if(!socOn())return;
+ try{await socLoad(true);}catch(e){}
+ if(!SOC.t||SOC.err||SOC.me)return;
+ SO_ASK=true;
+ if($("onb")&&$("onb").classList.contains("open")){obPaint();return;}   // en la bienvenida se elige en el paso de la cuenta
+ soAskSheet();
+}
+function soAskSheet(){
+ if(!SO_ASK||SOC.me)return;
+ if(document.querySelector(".sheet.open")){setTimeout(soAskSheet,1500);return;}   // primero se cierra lo que haya abierto
+ SO_ASK=false;$("frbody").innerHTML=`<div class="socsetup in">${setupHTML(false,0)}</div>`;openSh("frsheet");
 }
 async function saveProfile(btn){
  const st=(t,c)=>{const e=$("soSt");if(e){e.className="status "+c;e.textContent=t;}};
@@ -3948,8 +4404,11 @@ async function saveProfile(btn){
  btn.disabled=true;st("Guardando…","idle");
  try{const photo=await photoThumb();
   await sb("/rest/v1/profiles?on_conflict=user_id",{method:"POST",headers:{Prefer:"return=minimal,resolution=merge-duplicates"},body:{user_id:myId(),username:u,name:n,photo}});
-  toast(btn.dataset.sosave==="1"?"Perfil guardado":"Perfil creado");
-  await socLoad(true);if(btn.dataset.sosave==="1")closeSheets();socRepaint();
+  toast("Perfil guardado");SO_ASK=false;
+  await socLoad(true);
+  if(btn.dataset.sosave==="2"){OB.step=Math.min(OB.step+1,OB_STEPS.length-1);obPaint();}
+  else if(btn.closest(".sheet"))closeSheets();
+  socRepaint();
   if(PEND_INV)openFriendSheet(PEND_INV);
  }catch(e){btn.disabled=false;st(e&&(e.status===409||/duplicate|unique/i.test(e.message))?"Ese nombre de usuario ya está cogido. Prueba otro.":syncExplain(e),"err");}
 }
@@ -4261,7 +4720,9 @@ function obPaint(){
    <button class="btn obmain" data-obnext>Empezar</button>
    <p class="oblegal">${legalLinks()}</p>`;
  }else if(st==="cuenta"){
-  if(logged()){const u=SY.ses.user;
+  if(logged()&&SO_ASK&&!SOC.me){
+   body=`<div class="socsetup in obso">${setupHTML(false,2)}</div><button class="linkbtn" data-obskipso>Ahora no</button>`;
+  }else if(logged()){const u=SY.ses.user;
    body=`<div class="obhead"><div class="obicon k-watched">${I.check}</div><h2>¡Hola${u.name?", "+esc(u.name.split(" ")[0]):""}!</h2>
     <p>Has entrado como <b>${esc(u.email||"")}</b>. Tu biblioteca se guardará en la nube y estará igual en todos tus dispositivos.</p></div>
     <button class="btn obmain" data-obnext>Continuar</button>`;
@@ -4330,6 +4791,7 @@ function obSavePicks(){
 }
 document.addEventListener("click",e=>{
  const t=e.target;if(!t.closest("#onb"))return;let n;
+ if(n=t.closest("[data-obskipso]")){SO_ASK=false;OB.step=Math.min(OB.step+1,OB_STEPS.length-1);OB.email=false;obPaint();return;}
  if(n=t.closest("[data-obnext]")){if(OB_STEPS[OB.step]==="cuenta"&&!logged()){toast("Inicia sesión o crea una cuenta para continuar.");return;}if(OB_STEPS[OB.step]==="visto")obSavePicks();OB.step=Math.min(OB.step+1,OB_STEPS.length-1);OB.email=false;obPaint();return;}
  if(n=t.closest("[data-obback]")){if(OB.email){OB.email=false;obPaint();return;}OB.step=Math.max(0,OB.step-1);obPaint();return;}
  if(n=t.closest("[data-obemail]")){OB.email=n.dataset.obemail;obPaint();setTimeout(()=>{const i=$("oEmail");if(i)i.focus();},350);return;}
@@ -4390,7 +4852,8 @@ async function openMyProv(){
   <div class="mpgrid">${l.map(p=>`<button class="mp ${sel.has(p.id)?"on":""}" data-mp="${p.id}">${p.logo?`<img src="${esc(p.logo)}" alt="">`:`<i>${esc(p.name.charAt(0))}</i>`}<span>${esc(p.name)}</span><b>${I.check}</b></button>`).join("")}</div>
   <div class="row" style="margin-top:14px"><button class="btn" data-mpsave>Guardar</button></div>`;
 }
-function paintMyProvRow(){const r=$("btnMyProv");if(!r)return;const n=myProv().length;$("myProvSub").textContent=n?`${n} plataforma${n>1?"s":""}`:"Elige las que pagas";}
+function paintMyProvRow(){const r=$("btnMyProv");if(!r)return;const g=SEC==="games",n=g?myGP().length:myProv().length;
+ $("myProvSub").textContent=n?`${n} plataforma${n>1?"s":""}`:g?"Consolas, Steam, Epic…":"Elige las que pagas";}
 
 /* ---------------- 3. Diario y re-visionados ---------------- */
 const dyId=()=>"v"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -4428,7 +4891,7 @@ function openDyEdit(id,st){
  openSh("dysheet");
 }
 function renderDiary(){
- const l=S.diary.filter(x=>item(x.k)).sort((a,b)=>String(b.d||"").localeCompare(String(a.d||"")));
+ const l=S.diary.filter(x=>item(x.k)&&isG(x.k)===(SEC==="games")).sort((a,b)=>String(b.d||"").localeCompare(String(a.d||"")));
  const seen={},re=new Set();[...l].reverse().forEach(x=>{if(seen[x.k])re.add(x.id);seen[x.k]=1;});
  const groups=[];l.forEach(x=>{const d=stampDay(x.d),key=d?d.slice(0,7):"",g=groups.find(z=>z.key===key);g?g.l.push(x):groups.push({key,l:[x]});});
  const mon=k=>{if(!k)return "Sin fecha";const d=new Date(k+"-15T12:00:00");return cap(d.toLocaleDateString("es-ES",{month:"long",year:"numeric"}));};
@@ -4534,6 +4997,8 @@ document.addEventListener("click",e=>{   // al abrir una ficha desde la de una p
 document.addEventListener("click",e=>{
  const t=e.target;let n;
  if(n=t.closest("[data-mp]")){n.classList.toggle("on");return;}
+ if(n=t.closest("[data-gpsave]")){S.prefs.myGPlat=[...document.querySelectorAll("#mpbody .mp.on[data-gp]")].map(b=>b.dataset.gp).filter(x=>GPN[x]);save();closeSheets();paintMyProvRow();
+  toast(S.prefs.myGPlat.length?"Plataformas guardadas":"Sin plataformas");if(openKey&&$("dBody")){const m=item(openKey);if(m)fillDetail(m);}else{dirty=false;refresh();const x=$("gTop");if(x)x.innerHTML=gTopHTML();}return;}
  if(n=t.closest("[data-mpsave]")){S.prefs.myProv=[...document.querySelectorAll("#mpbody .mp.on")].map(b=>+b.dataset.mp);save();closeSheets();paintMyProvRow();toast(S.prefs.myProv.length?"Plataformas guardadas":"Sin plataformas");
   syncNative();paintPvBadges();pvRefresh(true);if(openKey&&$("dBody")){const m=item(openKey);if(m)fillDetail(m);}return;}
  if(n=t.closest("[data-wlf]")){wlFilter=n.dataset.wlf;renderList("watchlist");return;}

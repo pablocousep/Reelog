@@ -114,10 +114,10 @@ private fun Hist(v: List<Int>, labels: List<String>) {
 fun StatsSheet() {
     Bus.rev.intValue
     H3("Estadísticas")
-    val w = Store.watched.mapNotNull { Store.item(it) }
+    val w = Store.watched.filter { !it.startsWith("g") }.mapNotNull { Store.item(it) }   // los juegos tendrán sus propias estadísticas
     val mv = w.filter { !it.isSerie }; val sr = w.count { it.isSerie }
     val epN = Store.eps.keys.sumOf { Store.watchedCount(it) }
-    val rs = Store.ratings.values.filter { it > 0 }
+    val rs = Store.ratings.filter { !it.key.startsWith("g") }.values.filter { it > 0 }
     val avg = if (rs.isEmpty()) Double.NaN else rs.average()
     val hours = (mv.sumOf { movieMin(it) } + Store.eps.keys.sumOf { Store.watchedCount(it) * epMin(it) }) / 60.0
     val g = HashMap<String, Int>(); w.forEach { m -> m.genres.forEach { g[it] = (g[it] ?: 0) + 1 } }
@@ -197,7 +197,7 @@ class YearData(val y: String, val movies: Int, val eps: Int, val series: Int, va
 
 fun yearData(y: String): YearData {
     fun inY(s: String?) = Dates.stampDay(s)?.take(4) == y
-    val movies = Store.diary.filter { inY(it.d) && Store.item(it.k)?.isSerie == false }
+    val movies = Store.diary.filter { inY(it.d) && Store.item(it.k)?.type == "película" }
     val epBy = LinkedHashMap<String, Int>()
     Store.eps.forEach { (k, o) -> o.values.forEach { v -> if (inY(v)) epBy[k] = (epBy[k] ?: 0) + 1 } }
     val min = movies.sumOf { movieMin(Store.item(it.k)!!) } + epBy.entries.sumOf { (k, n) -> n * epMin(k) }
@@ -218,7 +218,7 @@ fun yearData(y: String): YearData {
 
 fun yearsWithData(): List<String> {
     val ys = sortedSetOf<String>()
-    Store.diary.forEach { Dates.stampDay(it.d)?.let { d -> ys.add(d.take(4)) } }
+    Store.diary.filter { !it.k.startsWith("g") }.forEach { Dates.stampDay(it.d)?.let { d -> ys.add(d.take(4)) } }
     Store.eps.values.forEach { o -> o.values.forEach { v -> Dates.stampDay(v)?.let { d -> ys.add(d.take(4)) } } }
     ys.add(Calendar.getInstance().get(Calendar.YEAR).toString())
     return ys.toList().reversed()

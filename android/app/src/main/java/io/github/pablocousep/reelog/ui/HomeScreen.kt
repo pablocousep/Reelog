@@ -37,7 +37,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun TopBar(mid: @Composable RowScope.() -> Unit = { SearchPill() }, right: @Composable RowScope.() -> Unit = {
-    IconBtn(Ic.chart, { Ui.sheet = Sheet.Stats })
+    if (Ui.sec != io.github.pablocousep.reelog.data.Sec.GAMES) IconBtn(Ic.chart, { Ui.sheet = Sheet.Stats })
     IconBtn(Ic.gear, { Ui.sheet = Sheet.Settings })
 }) {
     io.github.pablocousep.reelog.data.Bus.rev.intValue
@@ -103,6 +103,7 @@ fun HomeScreen() {
                 IconBtn(Ic.gear, { Ui.sheet = Sheet.Settings })
             })
     }) {
+        item(key = "secs") { SecChips() }
         if (!exploring) homeBlocks(live)
         if (!live) item { Offline { scope.launch { reconnect() } } }
         else exploreItems()
@@ -138,7 +139,7 @@ private fun LazyListScope.homeBlocks(live: Boolean) {
                 }
             }
             "wl" -> {
-                val wl = Store.watchlist.mapNotNull { Store.item(it) }.reversed()
+                val wl = Store.watchlist.filter { !it.startsWith("g") }.mapNotNull { Store.item(it) }.reversed()
                 if (wl.isNotEmpty()) item(key = "wl") { Column { SectionTitle("Pendiente de ver") { Ui.tab = "library"; Ui.libList = "watchlist" }; Rail(wl, Ui::open, Act::quickAdd) } }
             }
             "rec" -> if (live) {

@@ -47,26 +47,38 @@ import io.github.pablocousep.reelog.data.News
 import io.github.pablocousep.reelog.data.Store
 import kotlinx.coroutines.delay
 
-private val TABS = listOf(Triple("home", "Inicio", Ic.home), Triple("progress", "Series", Ic.tv), Triple("movies", "Películas", Ic.clap), Triple("activity", "Actividad", Ic.people), Triple("library", "Biblioteca", Ic.lib))
+private val TABS_CINE = listOf(Triple("home", "Inicio", Ic.home), Triple("progress", "Series", Ic.tv), Triple("movies", "Películas", Ic.clap), Triple("activity", "Actividad", Ic.people), Triple("library", "Biblioteca", Ic.lib))
+private val TABS_GAMES = listOf(Triple("home", "Inicio", Ic.home), Triple("games", "Juegos", Ic.pad), Triple("activity", "Actividad", Ic.people), Triple("library", "Biblioteca", Ic.lib))
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppRoot(onExit: () -> Unit) {
     Bus.rev.intValue
     remember { Onb.boot(); 0 }   // la bienvenida, si toca, ya está abierta en el primer fotograma
+    // Nombre de usuario: al entrar se pide en ese momento (y una vez a las cuentas que ya existían sin él)
+    LaunchedEffect(Unit) {
+        if (io.github.pablocousep.reelog.data.Cloud.logged() && io.github.pablocousep.reelog.data.Kv.read("reelog_soask") == null) {
+            io.github.pablocousep.reelog.data.Kv.write("reelog_soask", "1"); try { io.github.pablocousep.reelog.data.Social.checkName() } catch (e: Exception) { }
+        }
+    }
+    val askName = io.github.pablocousep.reelog.data.Social.askName
+    LaunchedEffect(askName, Onb.step, Ui.sheet) {
+        if (askName && Onb.step == null && Ui.sheet == null) { io.github.pablocousep.reelog.data.Social.askName = false; if (io.github.pablocousep.reelog.data.Social.me == null) Ui.sheet = Sheet.SoSetup(false) }
+    }
     BackHandler { if (!Ui.back()) onExit() }
     // Un estado de cristal por pestaña: al cambiar, la fuente vieja se suelta y la nueva se registra limpia
     // (compartido, el cristal se quedaba con la posición sin medir de la pestaña entrante y dejaba de desenfocar)
-    val haze = remember(Ui.tab) { HazeState() }
+    val haze = remember(Ui.tab, Ui.sec) { HazeState() }
     CompositionLocalProvider(LocalGlass provides haze) {
     Box(Modifier.fillMaxSize().background(C.bg)) {
         // Cambio de pestaña con fundido de entrada (sin AnimatedContent: durante su transición el cristal perdía la fuente)
-        key(Ui.tab) {
+        key(Ui.tab, Ui.sec) {
             val fade = remember { Animatable(0f) }
             LaunchedEffect(Unit) { fade.animateTo(1f, tween(220)) }
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }) {
             when (Ui.tab) {
-                "home" -> HomeScreen()
+                "home" -> if (Ui.sec == io.github.pablocousep.reelog.data.Sec.GAMES) GamesHome() else HomeScreen()
+                "games" -> GamesScreen()
                 "progress" -> SeriesScreen()
                 "movies" -> MoviesScreen()
                 "activity" -> ActivityScreen()
@@ -78,6 +90,7 @@ fun AppRoot(onExit: () -> Unit) {
         Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             NowBar()
             // Barra de cristal con burbuja que se desliza a la pestaña activa (.nav y .nav .ind de la web)
+            val TABS = if (Ui.sec == io.github.pablocousep.reelog.data.Sec.GAMES) TABS_GAMES else TABS_CINE
             val idx = TABS.indexOfFirst { it.first == Ui.tab }.coerceAtLeast(0)
             BoxWithConstraints(Modifier.padding(horizontal = 14.dp).widthIn(max = 452.dp).fillMaxWidth()
                 .shadow(30.dp, NAV, ambientColor = Color.Black, spotColor = Color.Black)

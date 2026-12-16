@@ -66,6 +66,7 @@ fun SheetBody(s: Sheet) {
             Sheet.Account -> AccountSheet()
             Sheet.NewPassword -> NewPasswordSheet()
             Sheet.MyProv -> MyProvSheet()
+            Sheet.GPlats -> GPlatsSheet()
             Sheet.HomeEdit -> HomeEditSheet()
             Sheet.EpiPicker -> EpiPickerSheet()
             is Sheet.When -> WhenSheet(s)
@@ -134,7 +135,8 @@ private fun SettingsSheet() {
         Row0(Ic.data, "Exportar / importar datos", tile = Color(0xFF30A46C)) { Ui.sheet = Sheet.Data }
     }
     Group(Modifier.padding(bottom = 14.dp), inSheet = true) {
-        Row0(Ic.play, "Mis plataformas", tile = Color(0xFFE50914), sub = Store.myProv.size.let { if (it > 0) "$it plataforma${if (it > 1) "s" else ""}" else "Elige las que pagas" }) { Ui.sheet = Sheet.MyProv }
+        if (Ui.sec == Sec.GAMES) Row0(Ic.pad, "Mis plataformas", tile = Color(0xFF30D158), sub = Store.myGPlat.size.let { if (it > 0) "$it plataforma${if (it > 1) "s" else ""}" else "Consolas, Steam, Epic…" }) { Ui.sheet = Sheet.GPlats }
+        else Row0(Ic.play, "Mis plataformas", tile = Color(0xFFE50914), sub = Store.myProv.size.let { if (it > 0) "$it plataforma${if (it > 1) "s" else ""}" else "Elige las que pagas" }) { Ui.sheet = Sheet.MyProv }
         Row0(Ic.layout, "Personalizar Inicio", tile = Color(0xFF5E5CE6)) { Ui.sheet = Sheet.HomeEdit }
         Row0(Ic.shield, "Escudo anti-spoilers", tile = Color(0xFF32ADE6), trail = { Toggle(Store.spoil) }) { Store.spoil = !Store.spoil; Store.save() }
         Row0(Ic.spark, "Valorar cada episodio al verlo", tile = Color(0xFFFF9F0A), trail = { Toggle(Store.epPoll) }) { Store.epPoll = !Store.epPoll; Store.save() }
@@ -351,6 +353,38 @@ private fun MyProvSheet() {
     }
 }
 
+/** Mis plataformas de juego: consolas, tiendas y launchers de PC y móvil */
+@Composable
+private fun GPlatsSheet() {
+    val sel = remember { mutableStateListOf<String>().apply { addAll(Store.myGPlat) } }
+    H3("Mis plataformas")
+    P("Marca tus consolas y dónde juegas en PC y en el móvil. En cada juego verás si lo puedes jugar con lo que tienes, y en Inicio podrás quedarte solo con eso.")
+    Column(Modifier.heightIn(max = 470.dp).verticalScroll(rememberScrollState())) {
+        GPlat.ALL.groupBy { it.group }.forEach { (g, l) ->
+            Text(g.uppercase(), color = C.faint, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = .7.sp, modifier = Modifier.padding(top = 10.dp, bottom = 9.dp))
+            l.chunked(3).forEach { row ->
+                Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { p ->
+                        val on = p.id in sel
+                        Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (on) Color(0x2230D158) else C.sheetRow).border(1.5.dp, if (on) C.green else Color.Transparent, RoundedCornerShape(14.dp))
+                            .clickable { if (on) sel.remove(p.id) else sel.add(p.id) }.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(Color(p.color)), contentAlignment = Alignment.Center) {
+                                Icon(if (g == "Consolas") Ic.pad else if (g == "PC") Ic.tv else Ic.phone, null, tint = Color.White, modifier = Modifier.size(23.dp))
+                            }
+                            Text(p.name, color = Color.White, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                        }
+                    }
+                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+    Btn("Guardar", Modifier.fillMaxWidth().padding(top = 14.dp)) {
+        Store.myGPlat = GPlat.ALL.map { it.id }.filter { it in sel }.toMutableList(); Store.save(); Ui.sheet = null
+        Ui.show(if (Store.myGPlat.isNotEmpty()) "Plataformas guardadas" else "Sin plataformas")
+    }
+}
+
 /* ---------------- Personalizar Inicio ---------------- */
 
 @Composable
@@ -389,8 +423,8 @@ private fun WhenSheet(s: Sheet.When) {
     if (!pick) {
         val okAir = s.airMany || (!s.airDate.isNullOrEmpty() && s.airDate <= today)
         Group(Modifier, inSheet = true) {
-            Row0(Ic.clock, "Visto hoy", count = Dates.hhmm(), chev = false) { Ui.answerWhen(WhenChoice("now")) }
-            Row0(Ic.cal, "Visto en fecha de estreno", count = if (s.airMany) "cada episodio" else if (s.airDate.isNullOrEmpty()) "sin fecha" else if (s.airDate > today) "aún no" else Dates.short(s.airDate),
+            Row0(Ic.clock, if (s.game) "Terminado hoy" else "Visto hoy", count = Dates.hhmm(), chev = false) { Ui.answerWhen(WhenChoice("now")) }
+            if (!s.game) Row0(Ic.cal, "Visto en fecha de estreno", count = if (s.airMany) "cada episodio" else if (s.airDate.isNullOrEmpty()) "sin fecha" else if (s.airDate > today) "aún no" else Dates.short(s.airDate),
                 chev = false, disabled = !okAir) { Ui.answerWhen(WhenChoice("air")) }
             Row0(Ic.calEdit, "Seleccionar fecha") { pick = true }
         }
@@ -518,8 +552,9 @@ private fun PickSheet(k: String) {
     Bus.rev.intValue
     H3("Añadir a una lista")
     Group(Modifier.padding(bottom = 14.dp), inSheet = true) { Row0(Ic.plus, "Nueva lista") { Ui.sheet = Sheet.NewList(k) } }
-    if (Store.lists.isNotEmpty()) Group(Modifier, inSheet = true) {
-        Store.lists.forEach { L ->
+    val mine = Store.lists.filter { Store.listSec(it) == Sec.of(k) }
+    if (mine.isNotEmpty()) Group(Modifier, inSheet = true) {
+        mine.forEach { L ->
             val on = k in L.items
             Row0(if (on) Ic.check else Ic.list, L.name, count = "${L.items.size}", chev = false) {
                 val a = Store.togglePick(L, k); Store.save(); Ui.show(if (a) "Añadida a «${L.name}»" else "Quitada de «${L.name}»")
@@ -536,7 +571,7 @@ private fun NewListSheet(add: String?) {
     Field(name, { name = it.take(60) }, "Nombre, p. ej. «Para ver con amigos»")
     Btn("Crear lista", Modifier.fillMaxWidth()) {
         val n = name.trim(); if (n.isEmpty()) { st = "Escribe un nombre para la lista."; return@Btn }
-        Store.newList(n, add); Store.save(); Ui.sheet = null; Ui.show(if (add != null) "Añadida a «$n»" else "Lista «$n» creada")
+        Store.newList(n, add, if (add != null) Sec.of(add) else Ui.sec); Store.save(); Ui.sheet = null; Ui.show(if (add != null) "Añadida a «$n»" else "Lista «$n» creada")
     }
     Status(st, true)
 }

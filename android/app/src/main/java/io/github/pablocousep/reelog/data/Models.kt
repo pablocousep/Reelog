@@ -39,6 +39,11 @@ class Title(val key: String) {
     var epTotal = 0
     var lastAired: SE? = null
     var nextAir: NextAir? = null
+    // Videojuegos (g123): plataformas y estudio
+    var platforms: List<String> = emptyList()
+    var dev = ""
+    var stores: List<String> = emptyList()     // tiendas y launchers (steam, epic, riot…)
+    var endless = false                        // sin final (Valorant, Fortnite…)
 
     // Solo en memoria (no se guarda)
     @Volatile var full = false
@@ -48,8 +53,14 @@ class Title(val key: String) {
     var trailer: String? = null
     var similar: List<String> = emptyList()
     var premiere = ""
+    var shots: List<String> = emptyList()       // capturas (juegos)
+    var pub = ""; var modes: List<String> = emptyList(); var saga = ""; var votes = 0
+    var ttb: Triple<Int, Int, Int>? = null      // horas: rápido, normal, completo
+    var links: Map<String, String> = emptyMap() // tienda → enlace (juegos)
+    var ovUrl = ""                              // de dónde sale la sinopsis, si hay que citarlo (Wikipedia)
 
     val isSerie get() = type == "serie"
+    val isGame get() = key.startsWith("g")
 
     /** Lo que se guarda en S.items (KEEP de la web) */
     fun slim(): JSONObject = JSONObject().apply {
@@ -68,12 +79,16 @@ class Title(val key: String) {
         if (epTotal > 0) put("epTotal", epTotal)
         if (seasons != null) put("lastAired", lastAired?.let { JSONObject().put("s", it.s).put("e", it.e) } ?: JSONObject.NULL)
         if (seasons != null) put("nextAir", nextAir?.let { JSONObject().put("s", it.s).put("e", it.e).put("date", it.date).put("name", it.name) } ?: JSONObject.NULL)
+        if (platforms.isNotEmpty()) put("platforms", jarr(platforms))
+        if (dev.isNotEmpty()) put("dev", dev)
+        if (stores.isNotEmpty()) put("stores", jarr(stores))
+        if (endless) put("endless", true)
     }
 
     /** Copia los datos guardados (S.items o la nube) en esta ficha */
     fun absorb(o: JSONObject) {
         tmdb = o.optInt("tmdb", tmdb)
-        mt = o.str("mt", mt).ifEmpty { if (key.startsWith("m")) "movie" else if (key.startsWith("t")) "tv" else "" }
+        mt = o.str("mt", mt).ifEmpty { if (key.startsWith("m")) "movie" else if (key.startsWith("t")) "tv" else if (key.startsWith("g")) "game" else "" }
         imdb = o.strOrNull("imdb") ?: imdb
         title = o.str("title", title); year = o.str("year", year)
         date = o.str("date", date); type = o.str("type", type)
@@ -87,6 +102,10 @@ class Title(val key: String) {
         epTotal = o.optInt("epTotal", epTotal)
         if (o.has("lastAired")) lastAired = o.optJSONObject("lastAired")?.let { SE(it.optInt("s"), it.optInt("e")) }
         if (o.has("nextAir")) nextAir = o.optJSONObject("nextAir")?.let { NextAir(it.optInt("s"), it.optInt("e"), it.str("date"), it.str("name")) }
+        o.optJSONArray("platforms")?.let { platforms = it.strings() }
+        dev = o.str("dev", dev)
+        o.optJSONArray("stores")?.let { stores = it.strings() }
+        if (o.has("endless")) endless = o.optBoolean("endless")
     }
 }
 

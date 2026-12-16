@@ -217,7 +217,9 @@ object Cloud {
         sy.remove("rev"); sy.remove("base"); saveSY()
         val u = user
         if (Store.photo == null && u != null && u.avatar.isNotEmpty()) { Store.photo = u.avatar; Store.save() }
-        return sync()
+        val ok = sync()
+        try { Social.checkName() } catch (e: Exception) { }
+        return ok
     }
 
     /** Google desde la app: el ID token de Credential Manager se cambia por una sesión de Supabase */

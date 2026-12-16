@@ -108,7 +108,7 @@ fun Img(url: String?, modifier: Modifier = Modifier, scale: ContentScale = Conte
 fun Placeholder(m: Title?, size: Dp = 26.dp) {
     io.github.pablocousep.reelog.data.Bus.rev.intValue
     BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF1A1A1D)), contentAlignment = Alignment.Center) {
-        Icon(if (m?.isSerie == true) Ic.tv else Ic.clap, null, tint = Color(0x21FFFFFF), modifier = Modifier.size(minOf(maxWidth * .36f, 46.dp)))
+        Icon(if (m?.isGame == true) Ic.pad else if (m?.isSerie == true) Ic.tv else Ic.clap, null, tint = Color(0x21FFFFFF), modifier = Modifier.size(minOf(maxWidth * .36f, 46.dp)))
     }
 }
 
@@ -129,11 +129,15 @@ fun PosterCard(m: Title, modifier: Modifier = Modifier.width(112.dp), onOpen: (S
         Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).press({ onOpen(m.key) }).clip(RoundedCornerShape(12.dp))) {
             Placeholder(m); Img(m.poster, Modifier.fillMaxSize())
             val addBg by animateColorAsState(if (wl) C.blue else Color(0x99000000), label = "add")
+            if (!(m.isGame && Store.gameState(m.key).let { it.isNotEmpty() && it != "pending" }))
             Box(Modifier.align(Alignment.BottomEnd).padding(7.dp).size(28.dp).press({ onAdd(m.key) }, .8f).clip(CircleShape).background(addBg)
                 .border(1.dp, if (wl) C.blue else Color(0x40FFFFFF), CircleShape), contentAlignment = Alignment.Center) {
                 Icon(if (wl) Ic.check else Ic.plus, null, tint = Color.White, modifier = Modifier.size(14.dp))
             }
-            if (wd) Icon(Ic.check, null, tint = C.accent, modifier = Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 9.dp).size(16.dp))
+            if (wd) Icon(if (m.isGame && !Store.gameEnd(m)) Ic.trophy else Ic.check, null, tint = if (m.isGame) C.green else C.accent, modifier = Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 9.dp).size(16.dp))
+            else if (m.isGame && Store.gameState(m.key) == "playing") Box(Modifier.align(Alignment.BottomStart).padding(7.dp).size(28.dp).clip(CircleShape).background(C.green), contentAlignment = Alignment.Center) {
+                Icon(Ic.pad, null, tint = Color.Black, modifier = Modifier.size(16.dp))
+            }
             Platforms.onMine(m.key)?.let { (_, logo) ->
                 Box(Modifier.align(Alignment.TopStart).padding(7.dp).size(26.dp).border(1.5.dp, Color(0xD9FFFFFF), RoundedCornerShape(8.dp)).padding(1.5.dp).clip(RoundedCornerShape(7.dp)).background(Color.Black)) {
                     if (logo != null) Img(logo, Modifier.fillMaxSize()) else Icon(Ic.play, null, tint = Color.White, modifier = Modifier.padding(5.dp))
@@ -141,7 +145,7 @@ fun PosterCard(m: Title, modifier: Modifier = Modifier.width(112.dp), onOpen: (S
             }
         }
         Text(m.title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 1.dp, top = 8.dp))
-        Text("${m.year} · ${cap(m.type)}", color = C.faint, fontSize = 11.5.sp, maxLines = 1, modifier = Modifier.padding(start = 1.dp, top = 1.dp))
+        Text(if (m.isGame) listOf(m.year, m.platforms.sortedByDescending { io.github.pablocousep.reelog.data.GPlat.mine(m, it) }.take(2).joinToString(" · ")).filter { it.isNotEmpty() }.joinToString(" · ") else "${m.year} · ${cap(m.type)}", color = C.faint, fontSize = 11.5.sp, maxLines = 1, modifier = Modifier.padding(start = 1.dp, top = 1.dp))
     }
 }
 

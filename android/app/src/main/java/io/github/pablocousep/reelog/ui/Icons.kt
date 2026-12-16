@@ -9,7 +9,7 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
 /** Los iconos propios de la web (SVG de 24×24), convertidos a vectores de Compose */
-private class SP(val d: String, val stroke: Float = 0f, val fillToo: Boolean = false)
+private class SP(val d: String, val stroke: Float = 0f, val fillToo: Boolean = false, val eo: Boolean = false)
 
 private fun circle(cx: Float, cy: Float, r: Float) = "M${cx - r},${cy}a$r,$r 0 1,0 ${2 * r},0a$r,$r 0 1,0 ${-2 * r},0z"
 private fun rect(x: Float, y: Float, w: Float, h: Float, rx: Float) =
@@ -20,7 +20,7 @@ private fun icon(name: String, vararg ps: SP, size: Float = 24f): ImageVector {
     ps.forEach { p ->
         if (p.stroke > 0f && p.fillToo) b.addPath(addPathNodes(p.d), fill = SolidColor(Color.White), stroke = SolidColor(Color.White), strokeLineWidth = p.stroke, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
         else if (p.stroke > 0f) b.addPath(addPathNodes(p.d), stroke = SolidColor(Color.White), strokeLineWidth = p.stroke, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
-        else b.addPath(addPathNodes(p.d), fill = SolidColor(Color.White))
+        else b.addPath(addPathNodes(p.d), fill = SolidColor(Color.White), pathFillType = if (p.eo) androidx.compose.ui.graphics.PathFillType.EvenOdd else androidx.compose.ui.graphics.PathFillType.NonZero)
     }
     return b.build()
 }
@@ -66,5 +66,8 @@ object Ic {
     val book = icon("book", SP("M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z", 2f), SP("M5 19.5A1.5 1.5 0 0 0 6.5 21H19", 2f), SP("M9 7.5h6M9 11h4", 2f))
     val rewatch = icon("rewatch", SP("M4 12a8 8 0 0 1 13.7-5.6L20 8.7", 2.2f), SP("M20 4v4.7h-4.7", 2.2f), SP("M20 12a8 8 0 0 1-13.7 5.6L4 15.3", 2.2f), SP("M4 20v-4.7h4.7", 2.2f))
     val folder = icon("folder", SP("M2 6.6A2.6 2.6 0 0 1 4.6 4h4.1c.7 0 1.4.3 1.9.8L12.3 6.6h7.1A2.6 2.6 0 0 1 22 9.2v8.2a2.6 2.6 0 0 1-2.6 2.6H4.6A2.6 2.6 0 0 1 2 17.4z"))
+    val pad = icon("pad", SP("M7.2 6.5h9.6a5 5 0 0 1 4.9 5.9l-.9 4.9a2.7 2.7 0 0 1-4.7 1.3l-1.6-2.1H9.5l-1.6 2.1a2.7 2.7 0 0 1-4.7-1.3l-.9-4.9a5 5 0 0 1 4.9-5.9z" +
+        "M6.6 9.6h1.6v1.6h1.6v1.6H8.2v1.6H6.6v-1.6H5v-1.6h1.6z" + circle(15.8f, 10.6f, 1.1f) + circle(17.8f, 12.8f, 1.1f), eo = true))
+    val trophy = icon("trophy", SP("M7 3.5h10v6a5 5 0 0 1-10 0z", 2f), SP("M7 5.5H4.5v1.5A3 3 0 0 0 7.4 10M17 5.5h2.5v1.5a3 3 0 0 1-2.9 3M12 14.5v3.5M8.5 20.5h7", 2f))
     val phone = icon("phone", SP("M8.5 2h7A2.5 2.5 0 0 1 18 4.5v15a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 6 19.5v-15A2.5 2.5 0 0 1 8.5 2zm1.5 16.6a.8.8 0 0 0 0 1.6h4a.8.8 0 0 0 0-1.6z"))
 }

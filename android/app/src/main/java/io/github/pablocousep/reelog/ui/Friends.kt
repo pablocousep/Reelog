@@ -280,29 +280,29 @@ private fun AtField(v: String, onV: (String) -> Unit, ph: String, autoFocus: Boo
 }
 
 @Composable
-private fun SetupForm(edit: Boolean) {
+fun SetupForm(edit: Boolean, onDone: (() -> Unit)? = null) {
     val me = Social.me
-    var u by remember { mutableStateOf(if (edit) me?.str("username").orEmpty() else "") }
+    var u by remember { mutableStateOf(if (edit) me?.str("username").orEmpty() else Social.suggest(Cloud.user?.name)) }
     var n by remember { mutableStateOf(if (edit) me?.str("name").orEmpty() else Cloud.user?.name.orEmpty()) }
     var st by remember { mutableStateOf<String?>(null) }; var busy by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.padding(bottom = 10.dp).size(58.dp).clip(CircleShape).background(Color(0x14FFFFFF)).border(1.dp, Color(0x1FFFFFFF), CircleShape), contentAlignment = Alignment.Center) {
             Icon(Ic.people, null, tint = Color.White, modifier = Modifier.size(28.dp))
         }
-        Text(if (edit) "Tu perfil" else "Crea tu perfil", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
-        Text(if (edit) "Así te ven tus amigos." else "Elige un nombre de usuario para que tus amigos te encuentren. Solo verán tu actividad las personas que aceptes.",
+        Text(if (edit) "Tu perfil" else "Elige tu nombre de usuario", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+        Text(if (edit) "Así te ven tus amigos." else "Así te encontrarán tus amigos en Reelog. Solo verán tu actividad las personas que aceptes.",
             color = C.dim, fontSize = 14.sp, lineHeight = 21.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 16.dp))
     }
     AtField(u, { u = it.lowercase().replace(Regex("[^a-z0-9_.]"), "").take(20) }, "usuario")
     Field(n, { n = it.take(60) }, "Nombre (opcional)")
-    Btn(if (busy) "Guardando…" else if (edit) "Guardar" else "Crear perfil", Modifier.fillMaxWidth().padding(top = 2.dp), enabled = !busy) {
+    Btn(if (busy) "Guardando…" else if (onDone != null) "Continuar" else "Guardar", Modifier.fillMaxWidth().padding(top = 2.dp), enabled = !busy) {
         val uu = u.trim().removePrefix("@")
         if (!Regex("^[a-z0-9_.]{3,20}$").matches(uu)) { st = "De 3 a 20 caracteres: minúsculas, números, punto o guion bajo."; return@Btn }
         busy = true; st = null
         Cloud0.launch {
             val e = Social.saveProfile(uu, n.trim().take(60))
             busy = false
-            if (e != null) st = e else { Ui.show(if (edit) "Perfil guardado" else "Perfil creado"); if (edit) Ui.sheet = null }
+            if (e != null) st = e else { Ui.show("Perfil guardado"); Social.askName = false; if (onDone != null) onDone() else if (Ui.sheet is Sheet.SoSetup) Ui.sheet = null }
         }
     }
     Status(st, true)

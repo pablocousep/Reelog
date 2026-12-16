@@ -137,9 +137,13 @@ fun ActivityScreen() {
     LaunchedEffect(Ui.actTab, u) { if (Ui.actTab == "news" && u > 0) News.markRead() }
     TabPage {
         item { PageTitle("Actividad") }
+        item { SecChips(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) }
         val su = io.github.pablocousep.reelog.data.Social.unread()
-        item { Segmented(listOf("news" to ("Novedades" + if (u > 0) " · $u" else ""), "friends" to ("Amigos" + if (su > 0) " · $su" else ""), "mine" to "Tu actividad"), Ui.actTab, { Ui.actTab = it }) }
-        when (Ui.actTab) { "news" -> item { NewsBody() }; "friends" -> item { Column { FriendsBody() } }; else -> item { MineBody() } }
+        val g = Ui.sec == Sec.GAMES
+        val tab = if (g && Ui.actTab == "news") "mine" else Ui.actTab   // las novedades son de cine y series
+        item { Segmented(if (g) listOf("mine" to "Tu actividad", "friends" to ("Amigos" + if (su > 0) " · $su" else ""))
+            else listOf("news" to ("Novedades" + if (u > 0) " · $u" else ""), "friends" to ("Amigos" + if (su > 0) " · $su" else ""), "mine" to "Tu actividad"), tab, { Ui.actTab = it }) }
+        when (tab) { "news" -> item { NewsBody() }; "friends" -> item { Column { FriendsBody() } }; else -> item { MineBody() } }
     }
 }
 
@@ -225,17 +229,25 @@ private fun hl(text: String, title: String?) = buildAnnotatedString {
 private val VERB = mapOf("ep" to Triple("Viste", Ic.tv, Color(0xFF30D158)), "watched" to Triple("Vista", Ic.checks, Color(0xFF0A84FF)), "rated" to Triple("Puntuada", Ic.star, C.star),
     "fav" to Triple("Favorita", Ic.heartF, C.accent), "added" to Triple("Añadida a pendientes", Ic.bookmark, Color(0xFFBF5AF2)), "list" to Triple("Añadida a una lista", Ic.list, Color(0xFF64D2FF)))
 
+private val VERB_G = mapOf("watched" to Triple("Terminado", Ic.trophy, Color(0xFF30D158)), "playing" to Triple("Empezaste a jugar", Ic.pad, Color(0xFF0A84FF)),
+    "dropped" to Triple("Abandonado", Ic.x, Color(0xFF8E8E93)), "rated" to Triple("Valorado", Ic.star, C.star), "fav" to Triple("Favorito", Ic.heartF, C.accent),
+    "added" to Triple("Añadido a pendientes", Ic.bookmark, Color(0xFFBF5AF2)))
+
 @Composable
 private fun MineBody() {
     io.github.pablocousep.reelog.data.Bus.rev.intValue
-    val acts = Store.activity.filter { Store.item(it.k) != null }
-    if (acts.isEmpty()) { EmptyState(Tmdb.trending, Ic.checks, "Tu historial empieza aquí", "Cada película que veas, cada episodio y cada nota quedará guardado aquí, día a día.", "Descubrir títulos") { Ui.tab = "home" }; return }
+    val g = Ui.sec == Sec.GAMES
+    val acts = Store.activity.filter { Store.item(it.k) != null && Sec.of(it.k) == Ui.sec }
+    if (acts.isEmpty()) { if (g) EmptyState(Games.popular, Ic.pad, "Tu historial empieza aquí", "Cada juego que empieces, termines o valores quedará guardado aquí, día a día.", "Descubrir juegos") { Ui.tab = "home" }
+        else EmptyState(Tmdb.trending, Ic.checks, "Tu historial empieza aquí", "Cada película que veas, cada episodio y cada nota quedará guardado aquí, día a día.", "Descubrir títulos") { Ui.tab = "home" }; return }
     val wk = acts.filter { System.currentTimeMillis() - it.t < 7 * 864e5 }; val c = { v: String -> wk.count { it.verb == v } }
     GHead("Últimos 7 días")
     Row(Modifier.padding(horizontal = 16.dp).padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(Triple(c("ep"), if (c("ep") == 1) "episodio" else "episodios", "ep"), Triple(c("watched"), if (c("watched") == 1) "vista" else "vistas", "watched"),
-            Triple(c("rated"), if (c("rated") == 1) "valorada" else "valoradas", "rated"), Triple(c("added") + c("fav") + c("list"), "guardadas", "added")).forEach { (n, l, v) ->
-            val (_, ic, col) = VERB[v]!!
+        (if (g) listOf(Triple(c("playing"), "empezados", "playing"), Triple(c("watched"), if (c("watched") == 1) "terminado" else "terminados", "watched"),
+            Triple(c("rated"), if (c("rated") == 1) "valorado" else "valorados", "rated"), Triple(c("added") + c("fav") + c("list"), "guardados", "added"))
+        else listOf(Triple(c("ep"), if (c("ep") == 1) "episodio" else "episodios", "ep"), Triple(c("watched"), if (c("watched") == 1) "vista" else "vistas", "watched"),
+            Triple(c("rated"), if (c("rated") == 1) "valorada" else "valoradas", "rated"), Triple(c("added") + c("fav") + c("list"), "guardadas", "added"))).forEach { (n, l, v) ->
+            val (_, ic, col) = (if (g) VERB_G[v] else null) ?: VERB[v]!!
             Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(Color(0x0EFFFFFF)).padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(ic, null, tint = col, modifier = Modifier.size(16.dp))
                 Text("$n", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -246,8 +258,9 @@ private fun MineBody() {
     acts.groupBy { Dates.dayLabel(it.t) }.forEach { (day, l) ->
         GHead(day)
         Group(inset = 72.dp) { l.forEach { a ->
-            val m = Store.item(a.k)!!; val (vl, ic, col) = VERB[a.verb] ?: Triple("Actualizada", Ic.list, Color.White)
-            val what = when { a.verb == "ep" -> "Viste ${a.x}"; a.verb == "list" -> "Añadida a «${a.x}»"; a.verb == "rated" && Store.ratings[a.k] != null -> "Puntuada " + "★".repeat(Store.ratings[a.k]!!); else -> vl }
+            val m = Store.item(a.k)!!; val (vl, ic, col) = (if (m.isGame && a.verb == "watched" && Store.gameEnd(m)) Triple("Jugado", Ic.checks, Color(0xFF30D158)) else null)
+                ?: (if (m.isGame) VERB_G[a.verb] else null) ?: VERB[a.verb] ?: Triple("Actualizada", Ic.list, Color.White)
+            val what = when { a.verb == "ep" -> "Viste ${a.x}"; a.verb == "list" -> (if (m.isGame) "Añadido a «${a.x}»" else "Añadida a «${a.x}»"); a.verb == "rated" && Store.ratings[a.k] != null -> (if (m.isGame) "Valorado " else "Puntuada ") + "★".repeat(Store.ratings[a.k]!!); else -> vl }
             ActRow(m, ic, m.title, what, if (System.currentTimeMillis() - a.t < 864e5) Dates.ago(a.t) else Dates.hhmm(a.t), col)
         } }
     }
@@ -260,26 +273,35 @@ fun LibraryScreen() {
     Bus.rev.intValue
     val ll = Ui.libList
     if (ll != null) { if (ll == "diary") DiaryScreen() else ListScreen(ll); return }
+    val sec = Ui.sec; val g = sec == Sec.GAMES
+    val ins = { l: Collection<String> -> l.count { Sec.of(it) == sec } }
+    val lists = Store.lists.filter { Store.listSec(it) == sec }
     TabPage {
         item { PageTitle("Biblioteca") }
+        item { SecChips(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) }
         item {
-            Group {
-                Row0(Ic.checks, "Visto", count = "${Store.watched.size}") { Ui.libList = "watched" }
-                Row0(Ic.bookmark, "Pendiente de ver", count = "${Store.watchlist.size}") { Ui.libList = "watchlist" }
+            if (g) Group {
+                Row0(Ic.pad, "Jugando", count = "${Store.gamesIn("playing").size}") { Ui.libList = "playing" }
+                Row0(Ic.trophy, "Terminados", count = "${ins(Store.watched)}") { Ui.libList = "watched" }
+                Row0(Ic.bookmark, "Pendientes de jugar", count = "${ins(Store.watchlist)}") { Ui.libList = "watchlist" }
+                Row0(Ic.x, "Abandonados", count = "${Store.gamesIn("dropped").size}") { Ui.libList = "dropped" }
+            } else Group {
+                Row0(Ic.checks, "Visto", count = "${ins(Store.watched)}") { Ui.libList = "watched" }
+                Row0(Ic.bookmark, "Pendiente de ver", count = "${ins(Store.watchlist)}") { Ui.libList = "watchlist" }
             }
             Group {
-                Row0(Ic.heartF, "Favoritos", count = "${Store.favorites.size}") { Ui.libList = "favorites" }
-                Row0(Ic.star, "Valoraciones", count = "${Store.ratings.size}") { Ui.libList = "ratings" }
+                Row0(Ic.heartF, "Favoritos", count = "${ins(Store.favorites)}") { Ui.libList = "favorites" }
+                Row0(Ic.star, "Valoraciones", count = "${ins(Store.ratings.keys)}") { Ui.libList = "ratings" }
             }
-            Group { Row0(Ic.book, "Diario", count = "${Store.diary.size}") { Ui.libList = "diary" } }
+            if (!g) Group { Row0(Ic.book, "Diario", count = "${Store.diary.count { Sec.of(it.k) == sec }}") { Ui.libList = "diary" } }
             Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Mis listas", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.3).sp, modifier = Modifier.weight(1f))
                 IconBtn(Ic.plus, { Ui.sheet = Sheet.NewList(null) }, size = 38.dp)
             }
-            if (Store.lists.isEmpty()) Column(Modifier.fillMaxWidth().padding(start = 30.dp, end = 30.dp, top = 26.dp, bottom = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Crea una lista para agrupar tus películas y series.", color = C.dim, fontSize = 15.sp, lineHeight = 22.5.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            if (lists.isEmpty()) Column(Modifier.fillMaxWidth().padding(start = 30.dp, end = 30.dp, top = 26.dp, bottom = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(if (g) "Crea una lista para agrupar tus juegos." else "Crea una lista para agrupar tus películas y series.", color = C.dim, fontSize = 15.sp, lineHeight = 22.5.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 Box(Modifier.padding(top = 16.dp)) { PillBtn("Nueva lista", big = true) { Ui.sheet = Sheet.NewList(null) } }
-            } else Group { Store.lists.forEach { L ->
+            } else Group { lists.forEach { L ->
                 val cov = (L.cover?.let { Store.item(it) } ?: L.items.mapNotNull { Store.item(it) }.lastOrNull { it.poster != null })
                 Row0(null, L.name, count = "${L.items.size}", lead = {
                     Box(Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(Color(0x14FFFFFF)), contentAlignment = Alignment.Center) {
@@ -296,18 +318,23 @@ private fun ListScreen(which: String) {
     io.github.pablocousep.reelog.data.Bus.rev.intValue
     val U = if (which.startsWith("u:")) Store.lists.find { it.id == which.drop(2) } else null
     if (which.startsWith("u:") && U == null) { LaunchedEffect(Unit) { Ui.libList = null }; return }
-    val (title, keys, msg) = when (which) {
-        "watched" -> Triple("Visto", Store.watched, "Aún no has marcado nada como visto.")
-        "watchlist" -> Triple("Pendiente de ver", Store.watchlist, "No tienes nada pendiente. Pulsa «+» en cualquier título para guardarlo aquí.")
+    val g = Ui.sec == Sec.GAMES
+    val (title, all, msg) = when (which) {
+        "watched" -> Triple(if (g) "Terminados" else "Visto", Store.watched, if (g) "Aún no has terminado ningún juego." else "Aún no has marcado nada como visto.")
+        "watchlist" -> Triple(if (g) "Pendientes de jugar" else "Pendiente de ver", Store.watchlist, "No tienes nada pendiente. Pulsa «+» en cualquier título para guardarlo aquí.")
+        "playing" -> Triple("Jugando", Store.gamesIn("playing").map { it.key }, "No estás jugando a nada ahora mismo.")
+        "dropped" -> Triple("Abandonados", Store.gamesIn("dropped").map { it.key }, "No has abandonado ningún juego.")
         "favorites" -> Triple("Favoritos", Store.favorites, "Aún no tienes favoritos.")
         "ratings" -> Triple("Valoraciones", Store.ratings.keys.toList(), "Aún no has puntuado nada.")
         else -> Triple(U!!.name, U.items, "Esta lista está vacía. Añade títulos desde su ficha con «Listas».")
     }
+    val keys = if (U != null) all else all.filter { Sec.of(it) == Ui.sec }
     var items = keys.mapNotNull { Store.item(it) }.let { if (U?.manual == true) it else it.reversed() }
     var emptyMsg = msg
-    val showWl = which == "watchlist" && Store.myProv.isNotEmpty() && items.isNotEmpty()
-    LaunchedEffect(showWl) { if (showWl) Platforms.refresh() }
-    if (showWl && Ui.wlFilter == "mine") { items = items.filter { Platforms.onMine(it.key) != null }; emptyMsg = "Nada de tus pendientes está ahora en tus plataformas." }
+    val showWl = which == "watchlist" && (if (g) Store.myGPlat.isNotEmpty() else Store.myProv.isNotEmpty()) && items.isNotEmpty()
+    val onMineW: (Title) -> Boolean = { if (g) GPlat.playable(it) else Platforms.onMine(it.key) != null }
+    LaunchedEffect(showWl) { if (showWl && !g) Platforms.refresh() }
+    if (showWl && Ui.wlFilter == "mine") { items = items.filter(onMineW); emptyMsg = if (g) "Ninguno de tus pendientes se puede jugar en tus plataformas." else "Nada de tus pendientes está ahora en tus plataformas." }
     TabPage(top = {
         TopRow {
             IconBtn(Ic.back, { Ui.libList = null })
@@ -315,11 +342,11 @@ private fun ListScreen(which: String) {
             if (U != null) IconBtn(Ic.dots, { Ui.sheet = Sheet.EditList(U.id) })
         }
     }) {
-        if (showWl) item { Segmented(listOf("all" to "Todo", "mine" to "En mis plataformas · ${keys.mapNotNull { Store.item(it) }.count { Platforms.onMine(it.key) != null }}"), Ui.wlFilter, { Ui.wlFilter = it }) }
+        if (showWl) item { Segmented(listOf("all" to "Todo", "mine" to "En mis plataformas · ${keys.mapNotNull { Store.item(it) }.count(onMineW)}"), Ui.wlFilter, { Ui.wlFilter = it }) }
         val mode = if (U != null && items.isNotEmpty()) Ui.lmode else "grid"
         if (U != null && items.isNotEmpty()) item { Segmented(listOf("grid" to "Cuadrícula", "sort" to "Ordenar", "tier" to "Tier list"), Ui.lmode, { Ui.lmode = it; Ui.tierSel = null }) }
         item {
-            val n = "${items.size} ${if (items.size == 1) "título" else "títulos"}"
+            val n = "${items.size} ${if (g) (if (items.size == 1) "juego" else "juegos") else if (items.size == 1) "título" else "títulos"}"
             when {
                 mode == "sort" && items.size > 1 -> SubHead(n, "Arrastra ⠿ para ordenar")
                 mode == "tier" -> { val scope = rememberCoroutineScope(); val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -327,7 +354,7 @@ private fun ListScreen(which: String) {
                 else -> SubHead(n)
             }
         }
-        if (items.isEmpty()) item { EmptyState(Tmdb.trending, Ic.bookmark, "Nada por aquí todavía", emptyMsg) }
+        if (items.isEmpty()) item { EmptyState(if (g) Games.popular else Tmdb.trending, if (g) Ic.pad else Ic.bookmark, "Nada por aquí todavía", emptyMsg) }
         else when (mode) {
             "sort" -> item { SortList(U!!, items) }
             "tier" -> item { TierBoard(U!!, items) }
@@ -339,7 +366,7 @@ private fun ListScreen(which: String) {
 @Composable
 private fun DiaryScreen() {
     io.github.pablocousep.reelog.data.Bus.rev.intValue
-    val l = Store.diary.filter { Store.item(it.k) != null }.sortedByDescending { it.d }
+    val l = Store.diary.filter { Store.item(it.k) != null && Sec.of(it.k) == Ui.sec }.sortedByDescending { it.d }
     val seen = mutableSetOf<String>(); val re = mutableSetOf<String>()
     l.reversed().forEach { if (it.k in seen) re.add(it.id); seen.add(it.k) }
     TabPage(top = {

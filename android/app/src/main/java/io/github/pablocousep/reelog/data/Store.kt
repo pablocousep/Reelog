@@ -28,7 +28,7 @@ object Kv {
 object Store {
     const val FILE = "reelog_v3.json"
     const val DEFAULT_KEY = "0661f2726abec723e64f2433c5da3c22"
-    val SYNC_FIELDS = listOf("watchlist", "watched", "watchedAt", "favorites", "lists", "ratings", "activity", "items", "eps", "epv", "prefs", "home", "photo", "diary")
+    val SYNC_FIELDS = listOf("watchlist", "watched", "watchedAt", "favorites", "lists", "ratings", "activity", "items", "eps", "epv", "prefs", "home", "photo", "diary", "games")
 
     /** Catálogo en memoria: todas las fichas conocidas (CACHE de la web) */
     val cache = ConcurrentHashMap<String, Title>()
@@ -44,12 +44,16 @@ object Store {
     val epv = mutableMapOf<String, MutableMap<String, EpVote>>()
     val lists = mutableListOf<UList>()
     val diary = mutableListOf<Diary>()
+    /** Estado de los videojuegos que no cabe en pendientes/vistos: {g123: {st: playing|dropped, p: "PS5"}} */
+    val games = mutableMapOf<String, JSONObject>()
     var home = mutableListOf<HomeBlock>()
     var photo: String? = null
     var apiKey = DEFAULT_KEY
     var spoil = true
     var epPoll = true
     var myProv = mutableListOf<Int>()
+    var myGPlat = mutableListOf<String>()      // Mis plataformas de juego (ids de GPlat)
+    var gpSkip = false                         // «Ahora no» al aviso de elegir plataformas
     var prefsExtra = JSONObject()
     var onboarded = false
     var notifAsked = false
@@ -101,6 +105,7 @@ object Store {
             }
         }
         lists.clear(); o.optJSONArray("lists").objects().forEach { lists.add(UList.from(it)) }
+        games.clear(); o.optJSONObject("games")?.let { g -> g.keys().forEach { k -> g.optJSONObject(k)?.let { games[k] = it } } }
         diary.clear(); o.optJSONArray("diary")?.objects()?.forEach { if (it.str("k").isNotEmpty() && it.str("id").isNotEmpty()) diary.add(Diary.from(it)) }
         home = homeOrder(o.optJSONArray("home"))
         photo = o.strOrNull("photo")
@@ -108,7 +113,9 @@ object Store {
         val p = o.optJSONObject("prefs") ?: JSONObject()
         spoil = p.optBoolean("spoil", true); epPoll = p.optBoolean("epPoll", true)
         myProv = (0 until (p.optJSONArray("myProv")?.length() ?: 0)).map { p.optJSONArray("myProv")!!.optInt(it) }.filter { it > 0 }.toMutableList()
-        prefsExtra = JSONObject(p.toString()).apply { remove("spoil"); remove("epPoll"); remove("myProv") }
+        myGPlat = p.optJSONArray("myGPlat").strings().filter { GPlat.BY.containsKey(it) }.toMutableList()
+        gpSkip = p.optInt("gpSkip") == 1 || p.optBoolean("gpSkip")
+        prefsExtra = JSONObject(p.toString()).apply { remove("spoil"); remove("epPoll"); remove("myProv"); remove("myGPlat"); remove("gpSkip") }
         onboarded = o.optBoolean("onboarded", false); notifAsked = o.optBoolean("notifAsked", false)
         extraTop = JSONObject(o.toString()).apply {
             (SYNC_FIELDS + listOf("apiKey", "onboarded", "notifAsked", "collection", "demo", "whenPref")).forEach { remove(it) }
@@ -147,10 +154,13 @@ object Store {
         o.put("epv", JSONObject().apply { epv.forEach { (k, m) -> put(k, JSONObject().apply { m.forEach { (x, v) -> put(x, JSONObject().put("r", v.r).put("mvp", v.mvp)) } }) } })
         o.put("lists", jarr(lists.map { it.json() }))
         o.put("diary", jarr(diary.map { it.json() }))
+        o.put("games", JSONObject().apply { games.forEach { (k, v) -> put(k, v) } })
         o.put("home", jarr(home.map { JSONObject().put("id", it.id).put("on", it.on) }))
         photo?.let { o.put("photo", it) }
         o.put("apiKey", apiKey)
-        o.put("prefs", JSONObject(prefsExtra.toString()).put("spoil", spoil).put("epPoll", epPoll).put("myProv", jarr(myProv)))
+        o.put("prefs", JSONObject(prefsExtra.toString()).put("spoil", spoil).put("epPoll", epPoll).put("myProv", jarr(myProv)).apply {
+            if (myGPlat.isNotEmpty()) put("myGPlat", jarr(myGPlat)); if (gpSkip) put("gpSkip", 1)
+        })
         if (onboarded) o.put("onboarded", true)
         if (notifAsked) o.put("notifAsked", true)
         return o
@@ -236,8 +246,9 @@ object Store {
 
     fun addPending(k: String): Pair<Boolean, String> {
         val a = toggle(watchlist, k); var moved = false
-        if (a) { logAct(k, "added"); if (watched.remove(k)) { watchedAt.remove(k); moved = true } }
+        if (a) { logAct(k, "added"); games.remove(k); if (watched.remove(k)) { watchedAt.remove(k); moved = true } }
         remember(k)
+        if (k.startsWith("g")) return a to (if (a) "Añadido a pendientes" else "Quitado de pendientes")
         return a to (if (a) (if (moved) "Movida de vistas a pendientes" else "Añadida a pendientes") else "Quitada de pendientes")
     }
 
@@ -259,7 +270,7 @@ object Store {
     fun rate(k: String, n: Int): String {
         if (ratings[k] == n) ratings.remove(k) else ratings[k] = n
         if (ratings[k] != null) {
-            if (k !in watched) { watched.add(k); watchedAt.putIfAbsent(k, Dates.nowStamp()); watchlist.remove(k); if (diaryOf(k).isEmpty()) diaryAdd(k, watchedAt[k]!!, n) }
+            if (k !in watched && gameState(k) != "playing" && gameState(k) != "dropped") { watched.add(k); watchedAt.putIfAbsent(k, Dates.nowStamp()); watchlist.remove(k); if (diaryOf(k).isEmpty()) diaryAdd(k, watchedAt[k]!!, n) }
             logAct(k, "rated")
         }
         remember(k)
@@ -269,12 +280,58 @@ object Store {
     private fun dyId() = "v" + java.lang.Long.toString(System.currentTimeMillis(), 36) + java.lang.Long.toString((Math.random() * 1.7e6).toLong(), 36)
     fun diaryAdd(k: String, d: String, r: Int = 0) { diary.add(Diary(if (diaryOf(k).isNotEmpty()) dyId() else "v-$k", k, d, r, "", JSONObject())) }
 
-    fun newList(name: String, add: String?): UList {
-        val l = UList("l" + java.lang.Long.toString(System.currentTimeMillis(), 36), name.take(60), mutableListOf(), JSONObject(), false, null, JSONObject())
+    /** Sección de una lista: la guarda al crearla; las antiguas son de cine salvo que solo tengan juegos */
+    fun listSec(l: UList): String = l.extra.optString("sec").ifEmpty { if (l.items.isNotEmpty() && l.items.all { it.startsWith("g") }) Sec.GAMES else Sec.CINE }
+    fun newList(name: String, add: String?, sec: String = Sec.of(add)): UList {
+        val l = UList("l" + java.lang.Long.toString(System.currentTimeMillis(), 36), name.take(60), mutableListOf(), JSONObject(), false, null, JSONObject().apply { if (sec == Sec.GAMES) put("sec", sec) })
         if (add != null) { l.items.add(add); remember(add); logAct(add, "list", l.name) }
         lists.add(l); return l
     }
     fun togglePick(l: UList, k: String): Boolean { val on = toggle(l.items, k); if (on) { remember(k); logAct(k, "list", l.name) }; return on }
+
+    /* ---------------- Videojuegos ---------------- */
+
+    /** pending | playing | done | dropped | "" */
+    fun gameState(k: String): String = when {
+        k in watched -> "done"
+        k in watchlist -> "pending"
+        else -> games[k]?.optString("st").orEmpty()
+    }
+    fun gamePlat(k: String): String = games[k]?.optString("p").orEmpty()
+    /** Juegos sin final (Valorant, Fortnite…): no se terminan, se marcan como «Jugado». Lo que diga el usuario manda */
+    fun gameEnd(m: Title?): Boolean { if (m == null) return false; val o = games[m.key]; return if (o != null && o.has("e")) o.optInt("e") == 1 else m.endless }
+    fun toggleGameEnd(m: Title) {
+        val now = gameEnd(m); val o = JSONObject((games[m.key] ?: JSONObject()).toString())
+        if (now == m.endless) o.put("e", if (now) 0 else 1) else o.remove("e")
+        if (o.length() > 0) games[m.key] = o else games.remove(m.key)
+        remember(m.key)
+    }
+    fun setGamePlat(k: String, p: String) { games.getOrPut(k) { JSONObject() }.let { if (p.isEmpty()) it.remove("p") else it.put("p", p) }; if (games[k]?.length() == 0) games.remove(k) }
+
+    /** Cambia el estado de un juego (el mismo estado otra vez lo quita). Devuelve el aviso */
+    fun setGameState(k: String, st: String, stamp: String = Dates.nowStamp()): String {
+        val cur = gameState(k); val to = if (cur == st) "" else st
+        val p = gamePlat(k); val e = games[k]?.takeIf { it.has("e") }?.optInt("e"); val m = item(k)
+        watchlist.remove(k)
+        if (to != "done" && k in watched) { watched.remove(k); watchedAt.remove(k); diary.removeAll { it.k == k } }
+        games.remove(k)
+        when (to) {
+            "pending" -> { watchlist.add(k); logAct(k, "added") }
+            "playing" -> { games[k] = JSONObject().put("st", "playing"); logAct(k, "playing") }
+            "dropped" -> { games[k] = JSONObject().put("st", "dropped"); logAct(k, "dropped") }
+            "done" -> { if (k !in watched) watched.add(k); watchedAt[k] = stamp; logAct(k, "watched"); if (diaryOf(k).isEmpty()) diaryAdd(k, stamp, ratings[k] ?: 0) }
+        }
+        if (p.isNotEmpty() && to.isNotEmpty()) setGamePlat(k, p)
+        if (to == "playing" && p.isEmpty() && m != null) m.platforms.filter { GPlat.mine(m, it) }.singleOrNull()?.let { setGamePlat(k, it) }   // si solo puedes jugarlo en un sitio, queda elegido
+        if (e != null) games.getOrPut(k) { JSONObject() }.put("e", e)
+        remember(k)
+        return when (to) { "pending" -> "Añadido a pendientes"; "playing" -> "Jugando"; "done" -> if (gameEnd(m)) "Marcado como jugado" else "Marcado como terminado"; "dropped" -> "Marcado como abandonado"; else -> "Quitado de tu biblioteca" }
+    }
+    fun gamesIn(st: String): List<Title> = when (st) {
+        "pending" -> watchlist.filter { it.startsWith("g") }
+        "done" -> watched.filter { it.startsWith("g") }
+        else -> games.filter { it.value.optString("st") == st }.keys.toList()
+    }.mapNotNull { item(it) }
 
     fun saveVote(k: String, s: Int, e: Int, r: Int, mvp: String) {
         if (r == 0 && mvp.isEmpty()) return
@@ -285,7 +342,7 @@ object Store {
 
     fun exportText(): String {
         val all = toJson(); val d = JSONObject()
-        listOf("watchlist", "watched", "watchedAt", "favorites", "lists", "ratings", "activity", "items", "eps", "epv", "prefs", "home", "diary").forEach { d.put(it, all.opt(it)) }
+        listOf("watchlist", "watched", "watchedAt", "favorites", "lists", "ratings", "activity", "items", "eps", "epv", "prefs", "home", "diary", "games").forEach { d.put(it, all.opt(it)) }
         return JSONObject().put("app", "reelog").put("version", 5).put("exported", isoUtc()).put("data", d).toString()
     }
 
@@ -299,8 +356,8 @@ object Store {
         if (!listOf("watchlist", "watched", "favorites").all(strs) || d.optJSONObject("ratings") == null || d.optJSONObject("items") == null)
             return "El archivo no es una copia de Reelog."
         val all = toJson()
-        listOf("watchlist", "watched", "favorites", "ratings", "items", "activity", "eps", "watchedAt", "lists", "epv", "diary", "prefs", "home", "collection").forEach { f ->
-            if (d.has(f)) all.put(f, d.get(f)) else if (f in listOf("activity", "eps", "watchedAt", "lists", "epv", "diary")) all.remove(f)
+        listOf("watchlist", "watched", "favorites", "ratings", "items", "activity", "eps", "watchedAt", "lists", "epv", "diary", "prefs", "home", "collection", "games").forEach { f ->
+            if (d.has(f)) all.put(f, d.get(f)) else if (f in listOf("activity", "eps", "watchedAt", "lists", "epv", "diary", "games")) all.remove(f)
         }
         load(all); save()
         return null
@@ -326,7 +383,7 @@ object Store {
             if (a.date >= today) soon += org.json.JSONObject().put("k", m.key).put("t", m.title).put("d", a.date)
                 .put("sub", "T${a.s} · E${a.e}" + if (a.name.isNotEmpty() && !a.name.startsWith("Episodio")) " · ${a.name}" else "").put("img", m.poster ?: "")
         }
-        (watchlist + lists.flatMap { it.items }).distinct().mapNotNull { item(it) }.filter { !it.isSerie && it.key !in watched }.forEach { m ->
+        (watchlist + lists.flatMap { it.items }).distinct().mapNotNull { item(it) }.filter { it.type == "película" && it.key !in watched }.forEach { m ->
             val d = News.releaseOf(m.key).ifEmpty { m.date }
             if (d >= today) soon += org.json.JSONObject().put("k", m.key).put("t", m.title).put("d", d).put("sub", "Estreno de la película").put("img", m.poster ?: "")
         }
