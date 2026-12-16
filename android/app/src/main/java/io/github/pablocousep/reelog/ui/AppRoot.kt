@@ -11,6 +11,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import dev.chrisbanes.haze.HazeState
@@ -69,13 +71,41 @@ fun AppRoot(onExit: () -> Unit) {
     // Un estado de cristal por pestaña: al cambiar, la fuente vieja se suelta y la nueva se registra limpia
     // (compartido, el cristal se quedaba con la posición sin medir de la pestaña entrante y dejaba de desenfocar)
     val haze = remember(Ui.tab, Ui.sec) { HazeState() }
+    val view = androidx.compose.ui.platform.LocalView.current
+    SideEffect { Haptic.view = view }
+    // La pestaña a la vista se graba en una capa para poder sacarle una foto: al pulsar otra pestaña de la barra se guarda
+    // su último fotograma, que sale deslizándose mientras entra la nueva (como la .view.leaving de la web)
+    val shot = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    val snap = remember { arrayOfNulls<Any>(2) }   // [0] cuándo, [1] la foto
+    // Hacia dónde se desliza: del lado de la pestaña elegida según su orden en la barra (como show() en la web).
+    // Al cambiar de sección (Cine y series / Videojuegos) no se desliza: solo aparece
+    val lastTab = remember { arrayOf(Ui.tab, "${Ui.sec}") }
+    val sw = remember(Ui.tab, Ui.sec) {
+        val tabs = if (Ui.sec == io.github.pablocousep.reelog.data.Sec.GAMES) TABS_GAMES else TABS_CINE
+        val a = tabs.indexOfFirst { it.first == lastTab[0] }; val b = tabs.indexOfFirst { it.first == Ui.tab }
+        val d = if (lastTab[1] == "${Ui.sec}" && a >= 0 && b >= 0) Integer.signum(b - a) else 0
+        lastTab[0] = Ui.tab; lastTab[1] = "${Ui.sec}"
+        val fresh = (snap[0] as? Long)?.let { android.os.SystemClock.uptimeMillis() - it < 1500 } == true
+        val out = if (d != 0 && fresh) snap[1] as? androidx.compose.ui.graphics.ImageBitmap else null
+        snap[0] = null; snap[1] = null
+        d to out
+    }
+    val dir = sw.first
+    val prog = remember(sw) { Animatable(0f) }
+    var outgoing by remember(sw) { mutableStateOf(sw.second) }
+    LaunchedEffect(sw) { prog.animateTo(1f, if (dir != 0) tween(420, easing = CubicBezierEasing(.22f, 1f, .36f, 1f)) else tween(220)); outgoing = null }
     CompositionLocalProvider(LocalGlass provides haze) {
     Box(Modifier.fillMaxSize().background(C.bg)) {
-        // Cambio de pestaña con fundido de entrada (sin AnimatedContent: durante su transición el cristal perdía la fuente)
+        // Cambio de pestaña como en la web: la anterior sale hacia un lado (35 %) desvaneciéndose y la nueva entra desde el otro,
+        // en 0,42 s y con la curva --smooth; al cambiar de sección, solo fundido. Sin AnimatedContent: durante su transición el
+        // cristal perdía la fuente, así que la que sale es su foto
+        outgoing?.let { b ->
+            androidx.compose.foundation.Image(b, null, Modifier.fillMaxSize().graphicsLayer { alpha = 1f - prog.value; translationX = -dir * size.width * .35f * prog.value },
+                contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
+        }
         key(Ui.tab, Ui.sec) {
-            val fade = remember { Animatable(0f) }
-            LaunchedEffect(Unit) { fade.animateTo(1f, tween(220)) }
-            Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }) {
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = prog.value; translationX = dir * size.width * .35f * (1f - prog.value) }
+                .drawWithContent { shot.record { this@drawWithContent.drawContent() }; drawLayer(shot) }) {
             when (Ui.tab) {
                 "home" -> if (Ui.sec == io.github.pablocousep.reelog.data.Sec.GAMES) GamesHome() else HomeScreen()
                 "games" -> GamesScreen()
@@ -106,8 +136,10 @@ fun AppRoot(onExit: () -> Unit) {
                         val tint by animateColorAsState(if (on) Color.White else Color(0x9EEBEBF5), tween(300), label = "navc")
                         val src = remember { MutableInteractionSource() }
                         val down by src.collectIsPressedAsState()
+                        // Al pulsar otra pestaña, foto de la que está a la vista para que salga deslizándose
+                        LaunchedEffect(down) { if (down && Ui.tab != id) try { val b = shot.toImageBitmap(); snap[0] = android.os.SystemClock.uptimeMillis(); snap[1] = b } catch (e: Exception) { } }
                         val sc by animateFloatAsState(if (down) .84f else 1f, spring(dampingRatio = .55f, stiffness = 500f), label = "navs")
-                        Box(Modifier.width(bw).height(56.dp).clickable(src, null) { if (Ui.tab == id && id == "library") Ui.libList = null; Ui.tab = id; Ui.detail.clear() }, contentAlignment = Alignment.Center) {
+                        Box(Modifier.width(bw).height(56.dp).clickable(src, null) { if (Ui.tab != id) Haptic.tick(); if (Ui.tab == id && id == "library") Ui.libList = null; Ui.tab = id; Ui.detail.clear() }, contentAlignment = Alignment.Center) {
                             Icon(ic, label, tint = tint, modifier = Modifier.size(28.dp).scale(sc))
                             if (id == "activity" && (News.unread() > 0 || io.github.pablocousep.reelog.data.Social.unread() > 0)) Box(Modifier.align(Alignment.Center).offset(x = 13.dp, y = (-12).dp).size(8.dp).clip(CircleShape).background(C.accent))
                         }

@@ -22,7 +22,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -213,7 +215,7 @@ fun Segmented(opts: List<Pair<String, String>>, sel: String, onSel: (String) -> 
         Row {
             opts.forEach { (id, label) ->
                 val c by animateColorAsState(if (id == sel) Color.White else C.dim, label = "segc")
-                Box(Modifier.width(w).height(h).clip(ind).clickable { onSel(id) }, contentAlignment = Alignment.Center) {
+                Box(Modifier.width(w).height(h).clip(ind).clickable { if (id != sel) Haptic.tick(); onSel(id) }, contentAlignment = Alignment.Center) {
                     Text(label, color = c, fontSize = if (three) 14.sp else 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 4.dp))
                 }
             }
@@ -225,7 +227,7 @@ fun Segmented(opts: List<Pair<String, String>>, sel: String, onSel: (String) -> 
 fun Chip(label: String, on: Boolean, logo: String? = null, onClick: () -> Unit) {
     io.github.pablocousep.reelog.data.Bus.rev.intValue
     Row(Modifier.clip(RoundedCornerShape(18.dp)).background(if (on) Color.White else Color(0x12FFFFFF)).border(1.dp, if (on) Color.White else Color(0x1AFFFFFF), RoundedCornerShape(18.dp))
-        .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        .clickable { Haptic.tick(); onClick() }.padding(horizontal = 14.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
         if (logo != null) Img(logo, Modifier.padding(end = 6.dp).size(18.dp).clip(RoundedCornerShape(5.dp)))
         Text(label, color = if (on) Color.Black else C.dim, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     }
@@ -307,6 +309,8 @@ fun Toggle(on: Boolean) {
     val bg by animateColorAsState(if (on) Color.White else Color(0x1FFFFFFF), label = "tglb")
     val kb by animateColorAsState(if (on) Color.Black else Color(0xFF8E8E93), label = "tglk")
     val sh = RoundedCornerShape(15.dp)
+    val first = remember { mutableStateOf(true) }
+    LaunchedEffect(on) { if (first.value) first.value = false else Haptic.tick() }   // al cambiar, no al aparecer
     Box(Modifier.width(50.dp).height(30.dp).clip(sh).background(bg).border(1.dp, if (on) Color.White else Color(0x1AFFFFFF), sh).padding(2.dp)) {
         Box(Modifier.offset(x = x).size(24.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(kb))
     }
@@ -316,7 +320,7 @@ fun Toggle(on: Boolean) {
 fun Btn(label: String, modifier: Modifier = Modifier, ghost: Boolean = false, danger: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
     io.github.pablocousep.reelog.data.Bus.rev.intValue
     Box(modifier.heightIn(min = 46.dp).clip(RoundedCornerShape(14.dp)).background(if (ghost) Color(0x14FFFFFF) else Color.White)
-        .then(if (enabled) Modifier.press(onClick, .96f) else Modifier).padding(horizontal = 14.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
+        .then(if (enabled) Modifier.press({ Haptic.tap(); onClick() }, .96f) else Modifier).padding(horizontal = 14.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
         Text(label, color = if (danger) C.accent else if (ghost) Color.White else Color.Black, fontSize = 15.sp, fontWeight = FontWeight.Bold)
     }
 }
@@ -326,7 +330,7 @@ fun PillBtn(label: String, icon: ImageVector? = null, big: Boolean = false, onCl
     io.github.pablocousep.reelog.data.Bus.rev.intValue
     // .pillbtn (15px, 11/22) y .pillbtn.sm (13px, 7/13, icono 14)
     val sh = RoundedCornerShape(22.dp)
-    Row(Modifier.press(onClick, .94f).clip(sh).background(Color(0x12FFFFFF)).border(1.dp, Color(0x1FFFFFFF), sh).topLight(.12f, sh)
+    Row(Modifier.press({ Haptic.tap(); onClick() }, .94f).clip(sh).background(Color(0x12FFFFFF)).border(1.dp, Color(0x1FFFFFFF), sh).topLight(.12f, sh)
         .padding(horizontal = if (big) 22.dp else 13.dp, vertical = if (big) 11.dp else 7.dp), verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) Icon(icon, null, tint = Color.White, modifier = Modifier.padding(end = 6.dp).size(14.dp))
         Text(label, color = Color.White, fontSize = if (big) 15.sp else 13.sp, fontWeight = FontWeight.SemiBold)
@@ -336,7 +340,7 @@ fun PillBtn(label: String, icon: ImageVector? = null, big: Boolean = false, onCl
 @Composable
 fun IconBtn(icon: ImageVector, onClick: () -> Unit, badge: Int = 0, size: Dp = 42.dp) {
     io.github.pablocousep.reelog.data.Bus.rev.intValue
-    Box(Modifier.size(size).press(onClick, .88f)) {
+    Box(Modifier.size(size).press({ Haptic.tap(); onClick() }, .88f)) {
         Box(Modifier.fillMaxSize().glass(CircleShape, tint = Color(0x612C2C30), fallback = C.elev, border = Color(0x21FFFFFF), blur = 14.dp, sat = 1f, bright = .58f, hi = .16f), contentAlignment = Alignment.Center) {
             Icon(icon, null, tint = Color.White, modifier = Modifier.size(21.dp))
         }

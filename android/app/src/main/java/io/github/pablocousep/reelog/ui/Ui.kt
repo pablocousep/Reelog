@@ -178,18 +178,18 @@ object Act {
 
     fun quickAdd(k: String) {
         if (k.startsWith("g") && Store.gameState(k).let { it.isNotEmpty() && it != "pending" }) { Ui.open(k); return }   // ya está en tu biblioteca: a su ficha
-        val (_, msg) = Store.addPending(k); Store.save(); Ui.show(msg)
+        val (_, msg) = Store.addPending(k); Store.save(); Haptic.ok(); Ui.show(msg)
     }
 
     fun pending(k: String) = quickAdd(k)
-    fun fav(k: String) { val msg = Store.toggleFav(k); Store.save(); Ui.show(msg) }
+    fun fav(k: String) { val msg = Store.toggleFav(k); Store.save(); Haptic.ok(); Ui.show(msg) }
 
     fun watched(k: String) = scope.launch {
         val m = Store.item(k) ?: return@launch
-        if (k in Store.watched) { Ui.show(Store.unwatch(k)); Store.save(); return@launch }
+        if (k in Store.watched) { Ui.show(Store.unwatch(k)); Store.save(); Haptic.tick(); return@launch }
         if (m.isSerie) { markSeriesWatched(m); return@launch }
         val c = Ui.askWhen("¿Cuándo la viste?", m.title, m.date) ?: return@launch
-        Ui.show(Store.setWatched(k, stampOf(c, m.date))); Store.save()
+        Ui.show(Store.setWatched(k, stampOf(c, m.date))); Store.save(); Haptic.ok()
     }
 
     /** Serie completa: marca todos los episodios emitidos con la fecha elegida */
@@ -207,10 +207,10 @@ object Act {
             else for (i in 1..se.count) { if (la != null && (se.n > la.s || (se.n == la.s && i > la.e))) break; if (!w.containsKey("${se.n}x$i")) Store.setEp(k, se.n, i, stampOf(c, null)) }
         }
         val msg = Store.setWatched(k, if (c.mode == "air") Store.latestEp(k) ?: Dates.nowStamp() else stampOf(c, null))
-        Store.save(); Ui.show(msg)
+        Store.save(); Ui.show(msg); Haptic.ok()
     }
 
-    fun rate(k: String, n: Int) { Ui.show(Store.rate(k, n)); Store.save() }
+    fun rate(k: String, n: Int) { Ui.show(Store.rate(k, n)); Store.save(); Haptic.ok() }
 
     /** Videojuegos: pendiente, jugando, terminado (pregunta cuándo) o abandonado; repetir el mismo lo quita */
     fun gameState(k: String, st: String) = scope.launch {
@@ -218,9 +218,9 @@ object Act {
         if (st == "done" && Store.gameEnd(m)) return@launch   // un juego sin final no se termina
         if (st == "done" && Store.gameState(k) != "done") {
             val c = Ui.askWhen("¿Cuándo lo terminaste?", m.title, null, false, game = true) ?: return@launch
-            Ui.show(Store.setGameState(k, "done", stampOf(c, null))); Store.save(); return@launch
+            Ui.show(Store.setGameState(k, "done", stampOf(c, null))); Store.save(); Haptic.ok(); return@launch
         }
-        Ui.show(Store.setGameState(k, st)); Store.save()
+        Ui.show(Store.setGameState(k, st)); Store.save(); Haptic.ok()
     }
 
     /** ✓ del siguiente episodio (Continuar viendo, Mis series) */
@@ -231,7 +231,7 @@ object Act {
         val c = Ui.askWhen("¿Cuándo lo viste?", "${m.title} · T${n.s} · E${n.e}", date) ?: return@launch
         Store.setEp(k, n.s, n.e, stampOf(c, date)); Store.logAct(k, "ep", "T${n.s}·E${n.e}")
         val done = Store.checkComplete(m); Store.save()
-        Ui.show(if (done) "¡Serie completada!" else "T${n.s} · E${n.e} vista")
+        Ui.show(if (done) "¡Serie completada!" else "T${n.s} · E${n.e} vista"); Haptic.ok()
         Checkin.cur?.let { if (it.k == k && it.s == n.s && it.e == n.e) Checkin.end() }
         maybePoll(m, n.s, n.e)
     }
@@ -241,10 +241,10 @@ object Act {
         val k = m.key
         val ep = Tmdb.seasonCached(m, s)?.find { it.n == e }
         if (ep != null && ep.date.isNotEmpty() && ep.date > Dates.today()) return@launch
-        if (Store.epsOf(k).containsKey("${s}x$e")) { Store.setEp(k, s, e, null); afterEps(m); Ui.hideSnack(); return@launch }
+        if (Store.epsOf(k).containsKey("${s}x$e")) { Store.setEp(k, s, e, null); afterEps(m); Ui.hideSnack(); Haptic.tick(); return@launch }
         val c = Ui.askWhen("¿Cuándo lo viste?", "${m.title} · T$s · E$e", ep?.date) ?: return@launch
         if (Ui.openKey != k) return@launch
-        Store.setEp(k, s, e, stampOf(c, ep?.date)); Store.logAct(k, "ep", "T$s·E$e"); afterEps(m)
+        Store.setEp(k, s, e, stampOf(c, ep?.date)); Store.logAct(k, "ep", "T$s·E$e"); afterEps(m); Haptic.ok()
         Checkin.cur?.let { if (it.k == k && it.s == s && it.e == e) Checkin.end() }
         maybePoll(m, s, e)
         val prev = prevUnwatched(m, s, e)
@@ -253,7 +253,7 @@ object Act {
                 Ui.hideSnack()
                 if (c.mode == "air") prev.map { it.first }.distinct().forEach { try { Tmdb.loadSeason(m, it) } catch (x: Exception) { } }
                 prev.forEach { (a, b) -> Store.setEp(k, a, b, stampOf(c, Tmdb.seasonCached(m, a)?.find { it.n == b }?.date)) }
-                Store.logAct(k, "ep", "hasta T$s·E$e"); afterEps(m); Ui.show("Visto hasta T$s · E$e")
+                Store.logAct(k, "ep", "hasta T$s·E$e"); afterEps(m); Ui.show("Visto hasta T$s · E$e"); Haptic.ok()
             }
         }) else Ui.hideSnack()
     }
@@ -271,12 +271,12 @@ object Act {
         val eps = (try { Tmdb.loadSeason(m, s) } catch (e: Exception) { emptyList() }).filter { !(it.date.isNotEmpty() && it.date > today) }
         if (eps.isEmpty()) return@launch
         val w = Store.epsOf(k)
-        if (eps.all { w.containsKey("${s}x${it.n}") }) { eps.forEach { Store.setEp(k, s, it.n, null) }; Ui.show("Temporada $s desmarcada") }
+        if (eps.all { w.containsKey("${s}x${it.n}") }) { eps.forEach { Store.setEp(k, s, it.n, null) }; Ui.show("Temporada $s desmarcada"); Haptic.tick() }
         else {
             val c = Ui.askWhen("¿Cuándo viste la temporada $s?", m.title, null, true) ?: return@launch
             if (Ui.openKey != k) return@launch
             eps.filter { !Store.epsOf(k).containsKey("${s}x${it.n}") }.forEach { Store.setEp(k, s, it.n, stampOf(c, it.date)) }
-            Store.logAct(k, "ep", "la temporada $s"); Ui.show("Temporada $s vista")
+            Store.logAct(k, "ep", "la temporada $s"); Ui.show("Temporada $s vista"); Haptic.ok()
         }
         afterEps(m)
     }

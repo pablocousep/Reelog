@@ -48,7 +48,7 @@ fun SecChips(modifier: Modifier = Modifier.padding(start = 16.dp, end = 16.dp, t
             val bg by animateColorAsState(if (on) col.copy(alpha = .2f) else Color(0x12FFFFFF), tween(250), label = "secb")
             val fg by animateColorAsState(if (on) col else C.dim, tween(250), label = "secf")
             Row(Modifier.clip(RoundedCornerShape(18.dp)).background(bg).border(1.dp, if (on) col.copy(alpha = .45f) else Color(0x1AFFFFFF), RoundedCornerShape(18.dp))
-                .clickable { Ui.pickSec(id) }.padding(horizontal = 13.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                .clickable { if (!on) Haptic.tick(); Ui.pickSec(id) }.padding(horizontal = 13.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(ic, null, tint = fg, modifier = Modifier.size(16.dp))
                 Text(label, color = if (on) Color.White else C.dim, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp))
             }
