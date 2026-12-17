@@ -110,14 +110,14 @@ val TOP_H = 66.dp
  * Página de pestaña: lista que pasa por debajo de una barra superior fija de cristal (position: sticky en la web)
  */
 @Composable
-fun TabPage(state: LazyListState = rememberLazyListState(), top: @Composable () -> Unit = { TopBar() }, content: LazyListScope.() -> Unit) {
+fun TabPage(state: LazyListState = rememberLazyListState(), top: @Composable () -> Unit = { TopBar() }, z: Float = 0f, content: LazyListScope.() -> Unit) {
     io.github.pablocousep.reelog.data.Bus.rev.intValue
     val glass = LocalGlass.current
     Box(Modifier.fillMaxSize()) {
         NoGlass {
             // La fuente lleva su propio fondo opaco: sin él la captura es transparente y, a través del cristal,
             // se veía nítido el contenido de debajo en vez del desenfocado
-            LazyColumn(state = state, modifier = Modifier.fillMaxSize().then(if (glass != null) Modifier.hazeSource(glass, 0f) else Modifier).background(C.bg),
+            LazyColumn(state = state, modifier = Modifier.fillMaxSize().then(if (glass != null) Modifier.hazeSource(glass, z) else Modifier).background(C.bg),
                 contentPadding = PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + TOP_H, bottom = 130.dp)) {
                 // Leer Bus.rev aquí hace que la lista se rearme (y recalcule sus valores) con cada cambio
                 io.github.pablocousep.reelog.data.Bus.rev.intValue; RevScope(this).content()

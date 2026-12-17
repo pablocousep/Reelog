@@ -42,7 +42,7 @@ fun TopBar(mid: @Composable RowScope.() -> Unit = { SearchPill() }, right: @Comp
 }) {
     io.github.pablocousep.reelog.data.Bus.rev.intValue
     TopRow {
-        Avatar { Ui.sheet = Sheet.Settings }
+        Avatar { openMyProfile() }
         mid(); right()
     }
 }
@@ -92,7 +92,7 @@ fun HomeScreen() {
                     verticalAlignment = Alignment.CenterVertically) {
                     Icon(Ic.search, null, tint = Color(0xFFD1D1D6), modifier = Modifier.size(20.dp))
                     Box(Modifier.weight(1f).padding(start = 10.dp)) {
-                        if (Explore.q.isEmpty()) Text("Buscar películas y series…", color = Color(0xFF8E8E93), fontSize = 16.sp, maxLines = 1)
+                        if (Explore.q.isEmpty()) Text("Buscar…", color = Color(0xFF8E8E93), fontSize = 16.sp, maxLines = 1)
                         BasicTextField(Explore.q, { Explore.q = it }, singleLine = true, textStyle = TextStyle(color = Color.White, fontSize = 16.sp), cursorBrush = SolidColor(Color.White),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), modifier = Modifier.fillMaxWidth().focusRequester(focus))
                     }
@@ -100,10 +100,11 @@ fun HomeScreen() {
                 }
             }, right = {
                 IconBtn(Ic.sliders, { Ui.sheet = Sheet.Filters }, badge = Explore.f.count)
+                // Las novedades de lo que sigues: campana con punto si hay sin leer
+                IconBtn(Ic.bell, { Ui.sheet = Sheet.News }, dot = io.github.pablocousep.reelog.data.News.unread() > 0)
                 IconBtn(Ic.gear, { Ui.sheet = Sheet.Settings })
             })
     }) {
-        item(key = "secs") { SecChips() }
         if (!exploring) homeBlocks(live)
         if (!live) item { Offline { scope.launch { reconnect() } } }
         else exploreItems()

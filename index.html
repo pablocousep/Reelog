@@ -1004,6 +1004,10 @@
   .shx:active{transform:scale(.88)}
   .sheet h3{font-size:20px;font-weight:700;letter-spacing:-.3px;line-height:1.2;margin:8px 44px 16px 2px}
   .sheet p{font-size:14px;line-height:1.5;color:#a1a1a6;margin:0 2px 12px}
+  /* Un estado vacío dentro de una hoja (Novedades) se centra como en la página: sin el hueco de la X */
+  .sheet .es{padding:18px 10px 26px}
+  .sheet .es h3{font-size:22px;font-weight:800;margin:0 0 8px}
+  .sheet .es p{font-size:14.5px;max-width:310px;margin:0 auto}
   .sheet h5{font-size:11.5px;letter-spacing:.8px;color:#8e8e93;margin:20px 6px 8px}
   .sheet hr{border-top:1px solid rgba(255,255,255,.08);margin:20px 0 4px}
   .sheet .nnote{font-size:12.5px;color:#8e8e93;margin:-4px 8px 16px}
@@ -1260,11 +1264,11 @@
   .fpt b{display:block;font-size:21px;font-weight:800;font-variant-numeric:tabular-nums}
   .fpt span{font-size:11.5px;color:var(--text-dim)}
   .fpcommon{text-align:center;font-size:13px;color:#30d158;font-weight:600;margin:8px 0 2px}
-  #fpbody .dblock{padding-left:0;padding-right:0}
-  #fpbody .dblock.flush{margin:0 -18px}
-  #fpbody .dblock.flush h4{padding:0 18px}
-  #fpbody .dblock.flush .rail{padding:2px 18px 4px}
-  #fpbody .rail .card{width:104px}
+  .pfpage .dblock{padding-left:0;padding-right:0}
+  .pfpage .dblock.flush{margin:0 -18px}
+  .pfpage .dblock.flush h4{padding:0 18px}
+  .pfpage .dblock.flush .rail{padding:2px 18px 4px}
+  .pfpage .rail .card{width:104px}
   .fpact{margin:18px 0 6px}
   .fpact .btn{width:100%}
   .fplinks{display:flex;justify-content:center;gap:26px;margin-top:6px}
@@ -1286,15 +1290,123 @@
     html.web body.hasnow .toast{bottom:180px}
   }
   /* ---- Secciones (cine y series / videojuegos) y videojuegos ---- */
-  .secs{display:flex;gap:8px;padding:4px 16px 12px;overflow-x:auto;scrollbar-width:none}
-  .secs::-webkit-scrollbar{display:none}
-  .secc{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:7px 13px;border-radius:18px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);
-    color:var(--text-dim);font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;transition:background .25s,border-color .25s,color .25s,transform .2s var(--spring)}
-  .secc svg{width:16px;height:16px;flex:0 0 auto}
-  .secc:active{transform:scale(.95)}
-  .secc.on{color:#fff}
-  .secc.cine.on{background:rgba(255,69,58,.2);border-color:rgba(255,69,58,.45)}.secc.cine.on svg{color:#ff453a}
-  .secc.games.on{background:rgba(48,209,88,.2);border-color:rgba(48,209,88,.45)}.secc.games.on svg{color:#30d158}
+  /* Burbuja junto a la barra para cambiar de sección: muestra la otra (Videojuegos o Cine y series) en su color */
+  .navwrap{display:flex;align-items:stretch;gap:8px;max-width:530px}
+  .navwrap .nav{flex:1;min-width:0}
+  .secbub{pointer-events:auto;flex:0 0 auto;width:70px;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+    border-radius:36px;padding:0;font-family:inherit;cursor:pointer;color:var(--sc);
+    background:rgba(30,30,34,.42);-webkit-backdrop-filter:blur(20px) saturate(1.4) brightness(.82);backdrop-filter:blur(20px) saturate(1.4) brightness(.82);
+    border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 34px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.04);
+    animation:navin .7s var(--spring) both .22s;transition:transform .35s var(--spring)}
+  .secbub::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.03) 34%,transparent 62%)}
+  .secbub.cine{--sc:#ff453a}.secbub.games{--sc:#30d158}
+  .secbub svg{width:28px;height:28px;flex:0 0 auto}
+  .secbub:active{transform:scale(.88)}
+  .secbub:focus-visible{outline-offset:-3px}
+  .secbub .nl{display:none;font-size:11.5px;font-weight:600;letter-spacing:.1px;white-space:nowrap;color:rgba(235,235,245,.62)}
+  .secbub.flip svg{animation:secflip .5s var(--spring) both}
+  .secbub.flip .nl{animation:fadein .3s ease both}
+  @keyframes secflip{from{opacity:0;transform:rotate(-120deg) scale(.3)}to{opacity:1;transform:none}}
+  @media (min-width:1000px) and (hover:hover){.secbub:hover .nl{color:#fff}}
+  @media (min-width:1000px){
+    .navwrap{flex-direction:column;max-width:none}
+    .secbub{width:auto;height:92px;border-radius:30px;animation-name:navside}
+    .secbub svg{width:30px;height:30px}
+    .secbub .nl{display:block}
+    html.web .navwrap{flex-direction:row}
+    html.web .secbub{width:108px;height:auto;border-radius:40px;animation-name:navin}
+    html.web .secbub svg{width:26px;height:26px}
+  }
+  /* Perfil (el tuyo y el de tus amigos), como en Instagram: foto y cifras, nombre, biografía y botones */
+  .pftop{position:relative;display:flex;align-items:center;justify-content:center;min-height:42px;margin:0 0 10px}
+  .pftop b{font-size:16px;font-weight:700}
+  .pftop .iconbtn{position:absolute;left:0;top:0}   /* a la izquierda: a la derecha está la X de la hoja */
+  /* Página del perfil: el mismo ancho que la hoja de antes, centrada en pantallas grandes */
+  .pfpage{max-width:600px;margin:0 auto;padding:2px 18px 130px;overflow-x:clip}
+  .pfpage p{font-size:14px;line-height:1.5;color:#a1a1a6}
+  .pftb .ltitle{font-size:20px;font-weight:800}
+  #view-profile .topbar{max-width:636px;margin:0 auto}
+  .pfrow{display:flex;align-items:center;gap:18px;margin:4px 0 12px}
+  .pfrow .sface.xl{margin:0 0 0 2px;width:88px;height:88px;font-size:33px}
+  .pfid{flex:1;min-width:0}
+  .pfname{font-size:20px;font-weight:800;letter-spacing:-.3px;line-height:1.2;overflow-wrap:anywhere}
+  .pfuser{font-size:14px;color:var(--text-dim);margin-top:1px}
+  .pffr{background:none;border:0;padding:0;margin-top:6px;color:#fff;font:inherit;font-size:14px;cursor:pointer}
+  .pffr b{font-weight:700}.pffr span{color:var(--text-dim)}
+  .pffr[tabindex]{cursor:default}
+  /* Cifras en tarjetas grandes de 2 × 2, cada una con su icono de color */
+  .pfcards{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:16px 0 4px}
+  .pfc{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:14px 14px 12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08);min-width:0}
+  .pfc svg{width:20px;height:20px;display:block}
+  .pfc.mv svg{color:#ff453a}.pfc.sr svg{color:#0a84ff}.pfc.gm svg{color:#30d158}.pfc.hr svg{color:#ffd60a}
+  .pfc b{display:block;font-size:27px;font-weight:800;letter-spacing:-.5px;line-height:1.15;margin-top:8px}
+  .pfc span{display:block;font-size:13px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* Pestañas con iconos y la cuadrícula de carátulas a todo el ancho de la hoja */
+  .pftabs{display:flex;margin:18px -18px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+  .pftabs button{flex:1;display:flex;justify-content:center;padding:11px 0 10px;background:none;border:0;border-bottom:1.5px solid transparent;margin-bottom:-1px;color:#6e6e73;cursor:pointer;transition:color .2s}
+  .pftabs button.on{color:#fff;border-bottom-color:#fff}
+  .pftabs svg{width:22px;height:22px}
+  .pfgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:2px -18px 0}
+  .pfg{position:relative;aspect-ratio:2/3;overflow:hidden;cursor:pointer;background:#1c1c1e;animation:rise .5s var(--smooth) both;animation-delay:calc(var(--i,0)*25ms)}
+  .pfg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .pfgr{position:absolute;left:6px;bottom:6px;font-size:11.5px;font-weight:700;color:var(--star);background:rgba(0,0,0,.6);padding:1px 6px;border-radius:8px}
+  .calm .pfg{animation:none!important}
+  #pfBody>.sohelp{padding:22px 6px}
+  .pfbio{font-size:14.5px;line-height:1.45;margin-top:4px;white-space:pre-line;overflow-wrap:anywhere}
+  .pfbtns{display:flex;gap:8px;margin:14px 0 0}
+  .pfbtns .btn{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 12px;font-size:14.5px}
+  .pfbtns .btn svg{width:17px;height:17px}
+  .pfhint{font-size:14px;line-height:1.5;color:var(--text-dim);margin:10px 0 12px}
+  .pfwide{width:100%;margin-bottom:16px}
+  .pfpage .ghead{padding-left:0;padding-right:0}
+  .pfpriv{text-align:center;padding:26px 10px 8px;color:var(--text-dim);font-size:14px}
+  .pfpriv svg{width:28px;height:28px;margin-bottom:6px}
+  .pfpriv .sbtn{margin:12px auto 0}
+  .sobio{min-height:74px;margin-top:10px}
+  /* Feed de amigos como publicaciones de Instagram: quién y cuándo, la imagen grande, botones y su nota */
+  .posts{display:flex;flex-direction:column;gap:14px;padding:4px 16px 8px;max-width:600px;margin:0 auto}
+  .post{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.1);border-radius:26px;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.09);animation:rise .55s var(--smooth) both;animation-delay:calc(var(--i,0)*55ms)}
+  .ph{display:flex;align-items:center;gap:11px;padding:12px 14px}
+  .ph .sface{width:38px;height:38px;font-size:15px}
+  .phf{cursor:pointer;flex:0 0 auto}
+  .phb{min-width:0;flex:1}
+  .phb p{margin:0;display:flex;align-items:baseline;gap:7px;min-width:0}
+  .phb b{font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .phb i{font-style:normal;font-size:13px;color:var(--text-faint);white-space:nowrap;flex:0 0 auto}
+  .phb i::before{content:"· "}
+  .phb span{display:block;font-size:13px;line-height:1.35;color:var(--text-dim);margin-top:1px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .pm{position:relative;aspect-ratio:16/9;background:#1c1c1e;cursor:pointer;overflow:hidden}
+  .pm>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .pmblur{position:absolute;inset:-24px}
+  .pmblur img{width:100%;height:100%;object-fit:cover;filter:blur(30px) brightness(.5) saturate(1.3)}
+  /* Sin imagen ancha (muchos juegos): la carátula grande y nítida a la izquierda, sobre su propio desenfoque */
+  .pm.nobd .pmo{top:0;padding:14px;gap:16px;background:linear-gradient(90deg,rgba(0,0,0,.15),rgba(0,0,0,.5))}
+  .pm.nobd .pmp{width:auto;height:100%;border-radius:12px}
+  .pm.nobd .pmt b{font-size:20px}
+  .pmo{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:flex-end;gap:12px;padding:46px 14px 13px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.84))}
+  .pmo .pmp{width:54px;border-radius:9px;box-shadow:0 4px 14px rgba(0,0,0,.55)}
+  .pmt{min-width:0;padding-bottom:2px}
+  .pmt b{font-size:18px;font-weight:700;line-height:1.22;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .pmt span{display:block;font-size:13px;color:#d1d1d6;margin-top:3px}
+  .pacts{display:flex;align-items:center;gap:2px;padding:6px 8px 4px}
+  .pbtn{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:none;border:0;cursor:pointer;transition:transform .2s var(--smooth)}
+  .pbtn:active{transform:scale(.84)}
+  .pbtn svg{width:25px;height:25px}
+  .pbtn.seen{color:#30d158}
+  .pbtn.pop{animation:pbpop .4s var(--spring)}
+  @keyframes pbpop{40%{transform:scale(1.28)}}
+  .pstars{margin-left:auto;padding-right:10px;color:var(--star);font-style:normal;font-size:16px;letter-spacing:1px}
+  .pcap{margin:0;padding:2px 16px 15px;font-size:14.5px;line-height:1.45;color:#e5e5ea;overflow-wrap:anywhere}
+  .pcap b{color:#fff;cursor:pointer;margin-right:5px}
+  .post:not(:has(.pcap)) .pacts{padding-bottom:8px}
+  .calm .post{animation:none!important}
+  .sadd{background:rgba(255,255,255,.08)!important;color:#fff}
+  .sadd svg{width:28px;height:28px}
+  .sopen{flex:1;min-width:0;display:flex;align-items:center;gap:12px;cursor:pointer}
+  .sofl{margin:14px 0 6px}
+  .iconbtn{position:relative}
+  .nbdot{position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px rgba(20,20,22,.9);transform:scale(0);transition:transform .35s var(--spring)}
+  .nbdot.on{transform:scale(1)}
   .poster.gdone .mark{color:#30d158}
   .gpb{position:absolute;left:7px;bottom:7px;z-index:3;width:28px;height:28px;border-radius:50%;background:#30d158;color:#000;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.5)}
   .gpb svg{width:16px;height:16px}
@@ -1376,9 +1488,10 @@
   <div class="view" id="view-activity"></div>
   <div class="view" id="view-library"></div>
   <div class="view" id="view-games"></div>
+  <div class="view" id="view-profile"></div>
 
   <div class="overlay" id="overlay"></div>
-  <div class="navwrap"><nav class="nav" id="nav"></nav></div>
+  <div class="navwrap"><nav class="nav" id="nav"></nav><button class="secbub" id="secbub"></button></div>
 
   <div class="shade" id="shade"></div>
 
@@ -1545,7 +1658,7 @@
   <!-- Imagen exportada (tier list) -->
   <div class="sheet" id="xsheet"><div class="grab"></div><h3>Tu tier list</h3><div id="xbody"></div></div>
   <div class="sheet" id="frsheet"><div class="grab"></div><div id="frbody"></div></div>
-  <div class="sheet" id="fpsheet"><div class="grab"></div><div id="fpbody"></div></div>
+  <div class="sheet" id="nwsheet"><div class="grab"></div><div id="nwbody"></div></div>
   <div class="sheet" id="rcsheet"><div class="grab"></div><div id="rcbody"></div></div>
 
   <!-- Viendo ahora -->
@@ -1613,6 +1726,12 @@ I.person='<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="15.4" 
 I.dots='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
 I.data='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>';
 I.phone='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 2h7A2.5 2.5 0 0 1 18 4.5v15a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 6 19.5v-15A2.5 2.5 0 0 1 8.5 2zm1.5 16.6a.8.8 0 0 0 0 1.6h4a.8.8 0 0 0 0-1.6z"/></svg>';
+I.share='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+I.userPlus='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M19 8v6M16 11h6"/></svg>';
+I.bookmarkO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>';
+I.send='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2.5 10.6 13.4"/><path d="M21.5 2.5 14.6 21.5l-4-8.1-8.1-4z"/></svg>';
+I.grid='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17"/></svg>';
+I.lock='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 I.clock='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>';
 I.calEdit='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M9.5 16.8l.4-1.8 4-4 1.4 1.4-4 4z"/></svg>';
 I.x='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
@@ -2104,12 +2223,12 @@ async function checkSaga(cid,k,name){
  NW.col[cid]={c:Date.now(),ids:parts.map(p=>p.id)};
  return n;
 }
-function paintNewsBadge(){const b=$("navBadge");if(b)b.classList.toggle("on",unreadNews()>0||socUnread()>0);}
+function paintNewsBadge(){const b=$("navBadge");if(b)b.classList.toggle("on",socUnread()>0);const d=$("newsDot");if(d)d.classList.toggle("on",unreadNews()>0);}
 function ago(t){const x=(Date.now()-t)/1000;if(x<90)return"ahora";if(x<3600)return`hace ${Math.round(x/60)} min`;if(x<86400)return`hace ${Math.round(x/3600)} h`;if(x<172800)return"ayer";
  return new Date(t).toLocaleDateString("es-ES",{day:"numeric",month:"short"}).replace(".","");}
 
 /* ---- Barra superior (todas las pestañas) ---- */
-const avatarHTML=()=>`<div class="avatar" data-settings aria-label="Perfil y ajustes">${S.photo?`<img src="${S.photo}" alt="">`:I.person}</div>`;
+const avatarHTML=()=>`<div class="avatar" data-myprofile role="button" aria-label="Tu perfil">${S.photo?`<img src="${S.photo}" alt="">`:I.person}</div>`;
 function paintAvatar(el){if(el)el.innerHTML=S.photo?`<img src="${S.photo}" alt="">`:I.person;}
 function topbar(mid,right){
  return `<div class="topbar">${avatarHTML()}${mid||`<div class="searchpill" data-search>${I.search}<span>Buscar</span></div>`}${right||(SEC==="games"?`<div class="iconbtn" data-settings aria-label="Ajustes">${I.gear}</div>`:`<div class="iconbtn" data-stats aria-label="Estadísticas">${I.chart}</div><div class="iconbtn" data-settings aria-label="Ajustes">${I.gear}</div>`)}</div>`;
@@ -2139,9 +2258,9 @@ let homeMode="rails";
 function paintClear(){const x=document.querySelector("#view-home .sbx");if(x)x.classList.toggle("on",exploring());}
 function renderHome(loading){
  if(SEC==="games")return renderGHome();
- $("view-home").innerHTML=`${topbar(`<div class="sb">${I.search}<input id="si" type="search" placeholder="Buscar películas y series…" value="${esc(q)}" autocomplete="off"><button class="sbx" data-clearsearch aria-label="Borrar búsqueda">${I.x}</button></div>`,
-  `<div class="iconbtn fbtn" data-filters aria-label="Filtros">${I.sliders}<span id="fbadge"></span></div><div class="iconbtn" data-settings aria-label="Ajustes">${I.gear}</div>`)}
- ${secChips()}<div id="homeMain"></div>`;
+ $("view-home").innerHTML=`${topbar(`<div class="sb">${I.search}<input id="si" type="search" placeholder="Buscar…" value="${esc(q)}" autocomplete="off"><button class="sbx" data-clearsearch aria-label="Borrar búsqueda">${I.x}</button></div>`,
+  `<div class="iconbtn fbtn" data-filters aria-label="Filtros">${I.sliders}<span id="fbadge"></span></div><div class="iconbtn" data-news aria-label="Novedades">${I.bell}<span class="nbdot ${unreadNews()?"on":""}" id="newsDot"></span></div><div class="iconbtn" data-settings aria-label="Ajustes">${I.gear}</div>`)}
+ <div id="homeMain"></div>`;
  $("si").addEventListener("input",e=>{q=e.target.value;paintClear();clearTimeout(exTimer);
   exTimer=setTimeout(()=>{if((exploring()?"explore":"rails")!==homeMode)fillHome();else loadExplore(true);},MODE==="live"?380:120);});
  fillHome(loading);
@@ -2378,7 +2497,6 @@ function setFilter(f,v){
 }
 
 /* ---- ACTIVIDAD ---- */
-let actTab="news";
 /* Tipo de cada novedad (sale del id con que se guardó): etiqueta, color e icono */
 const FRESH=new Set();   // novedades que estaban sin leer al abrir la pestaña: siguen resaltadas en esta sesión
 const isNew=x=>!x.read||FRESH.has(x.id);
@@ -2425,45 +2543,37 @@ function newsHTML(){
  return h;
 }
 const VERB={ep:["ep","Viste",I.tv],watched:["watched","Vista",I.checks],rated:["rated","Puntuada",I.star],fav:["fav","Favorita",I.heartF],added:["added","Añadida a pendientes",I.bookmark],list:["list","Añadida a una lista",I.list],col:["list","Añadida a tu colección",I.folder]};
-function mineHTML(){
- const g=SEC==="games",acts=S.activity.filter(a=>item(a.k)&&isG(a.k)===g);
- if(!acts.length&&g)return emptyState({pool:GM.popular,ic:I.pad,t:"Tu historial empieza aquí",p:"Cada juego que empieces, termines o valores quedará guardado aquí, día a día.",cta:esBtn('data-search',"Descubrir juegos")});
- if(!acts.length)return emptyState({pool:DATA.trending,ic:I.checks,t:"Tu historial empieza aquí",p:"Cada película que veas, cada episodio y cada nota quedará guardado aquí, día a día.",cta:esBtn('data-explore="all"',"Descubrir títulos")});
- /* Resumen de los últimos 7 días */
- const wk=acts.filter(a=>Date.now()-a.t<7*864e5),c=v=>wk.filter(a=>a.verb===v).length;
- const tile=(n,l,ic,cl)=>`<div class="wk k-${cl}"><i>${ic}</i><b>${n}</b><span>${l}</span></div>`;
- const T=g?[[c("playing"),"empezados",I.pad,"playing"],[c("watched"),c("watched")===1?"terminado":"terminados",I.trophy,"watched"],[c("rated"),c("rated")===1?"valorado":"valorados",I.star,"rated"],[c("added")+c("fav")+c("list"),"guardados",I.bookmark,"added"]]
-  :[[c("ep"),c("ep")===1?"episodio":"episodios",I.tv,"ep"],[c("watched"),c("watched")===1?"vista":"vistas",I.checks,"watched"],[c("rated"),c("rated")===1?"valorada":"valoradas",I.star,"rated"],[c("added")+c("fav")+c("list"),"guardadas",I.bookmark,"added"]];
- let h=`<div class="ghead">Últimos 7 días</div><div class="wkrow">${T.map(x=>tile(...x)).join("")}</div>`;
+/* Historial día a día de un perfil (el tuyo o el de un amigo): las mismas filas para los dos */
+function actsHTML(acts,its,ratings){
  const days=[];acts.forEach(a=>{const l=dayLabel(a.t),g=days.find(d=>d.l===l);g?g.a.push(a):days.push({l,a:[a]});});
- let i=0;
- days.forEach(d=>{h+=`<div class="ghead">${esc(d.l)}</div><div class="lib-group">${d.a.map(a=>{const m=item(a.k);let [vc,vl,vi]=(g&&VERB_G[a.verb])||VERB[a.verb]||["list","Actualizada",I.list];
-  const what=a.verb==="ep"?`Viste ${esc(a.x)}`:a.verb==="list"?`${g?"Añadido":"Añadida"} a «${esc(a.x)}»`:a.verb==="rated"&&S.ratings[a.k]?`${g?"Valorado":"Puntuada"} <em class="a2s">${"★".repeat(S.ratings[a.k])}</em>`:vl;
+ let h="",i=0;
+ days.forEach(d=>{h+=`<div class="ghead">${esc(d.l)}</div><div class="lib-group">${d.a.map(a=>{const m=its(a.k),g=isG(a.k);let [vc,vl,vi]=(g&&VERB_G[a.verb])||VERB[a.verb]||["list","Actualizada",I.list];
+  if(a.verb==="playing")vl="Empezado";   // la misma fila sirve para tu perfil y el de un amigo
+  const what=a.verb==="ep"?`Episodio ${esc(a.x)}`:a.verb==="list"?`${g?"Añadido":"Añadida"} a «${esc(a.x)}»`:a.verb==="rated"&&ratings[a.k]?`${g?"Valorado":"Puntuada"} <em class="a2s">${"★".repeat(ratings[a.k])}</em>`:vl;
   const hr=new Date(a.t).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
   return `<div class="act a2" data-open="${m.key}" style="--i:${i++}"><div class="aposter">${pph(m)}${img(m.poster)}<i class="a2i k-${vc}">${vi}</i></div>
    <div class="a2b"><b>${esc(m.title)}</b><span>${what}</span></div><div class="a2t">${Date.now()-a.t<864e5?ago(a.t):hr}</div></div>`;}).join("")}</div>`;});
  return h;
 }
+/* ---- ACTIVIDAD: solo lo social, como un feed. Arriba, el buscador de amigos ---- */
 function renderActivity(){
- const g=SEC==="games";if(g&&actTab==="news")actTab="mine";   // las novedades son de cine y series
- $("view-activity").innerHTML=`${topbar()}<div class="pagetitle">Actividad</div>${secChips()}
- ${g?`<div class="segmented ${actTab==="friends"?"b":""}"><div class="ind"></div>
-  <button class="${actTab==="mine"?"active":""}" data-atab="mine">Tu actividad</button>
-  <button class="${actTab==="friends"?"active":""}" data-atab="friends"></button></div>`:`<div class="segmented three ${actTab==="friends"?"b":actTab==="mine"?"c":""}"><div class="ind"></div>
-  <button class="${actTab==="news"?"active":""}" data-atab="news"></button>
-  <button class="${actTab==="friends"?"active":""}" data-atab="friends"></button>
-  <button class="${actTab==="mine"?"active":""}" data-atab="mine">Tu actividad</button></div>`}
- <div id="actBody"></div>`;
+ $("view-activity").innerHTML=`${topbar(`<div class="sb">${I.search}<input id="soQ" type="search" maxlength="21" placeholder="Buscar amigos" value="${esc(SOC.q)}" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="sbx ${SOC.q.trim()?"on":""}" data-soqclear aria-label="Borrar búsqueda">${I.x}</button></div>`,
+  `<div class="iconbtn" data-soinvite aria-label="Invitar amigos">${I.userPlus}</div>`)}
+ <div class="pagetitle">Actividad</div><div id="actBody"></div>`;
  fillActivity();
 }
+const actSearching=()=>socOn()&&!!SOC.me&&!!SOC.q.replace(/^@/,"").trim();
 function fillActivity(quiet){
  const b=$("actBody");if(!b)return;
- const u=unreadNews(),su=socUnread(),nb=document.querySelector('[data-atab="news"]'),fb=document.querySelector('[data-atab="friends"]');
- if(nb)nb.textContent="Novedades"+(u?` · ${u}`:"");if(fb)fb.textContent="Amigos"+(su?` · ${su}`:"");
- setBody(b,actTab==="news"?newsHTML():actTab==="friends"?friendsHTML():mineHTML(),quiet);
+ setBody(b,actSearching()?`<div id="soRes">${resHTML()}</div>`:friendsHTML(),quiet);
  /* Refresca si los datos tienen más de un minuto, como mucho un intento cada 30 s (si falla, no entra en bucle) */
- if(actTab==="friends"&&SOC.t){markRecosSeen();if(Date.now()-SOC.t>60000&&Date.now()-(SOC.tried||0)>30000){SOC.tried=Date.now();socLoad(true).then(socRepaint);}}
- if(actTab==="news"&&u){NW.items.forEach(x=>{if(!x.read)FRESH.add(x.id);x.read=true;});saveNW();setTimeout(paintNewsBadge,500);}
+ if(!actSearching()&&SOC.t){markRecosSeen();if(Date.now()-SOC.t>60000&&Date.now()-(SOC.tried||0)>30000){SOC.tried=Date.now();socLoad(true).then(socRepaint);}}
+}
+/* Novedades de lo que sigues: hoja que se abre con la campana de Inicio */
+function paintNews(){const b=$("nwbody");if(b)b.innerHTML=`<h3>Novedades</h3>${newsHTML()}`;}
+function openNews(){
+ paintNews();openSh("nwsheet");$("nwsheet").scrollTop=0;
+ if(unreadNews()){NW.items.forEach(x=>{if(!x.read)FRESH.add(x.id);x.read=true;});saveNW();setTimeout(paintNewsBadge,500);}
 }
 /* Cambia de pestaña sin volver a pintar la página: el indicador se desliza y el contenido entra desde el lado de la pestaña */
 function tabSwitch(btn,body,fill){
@@ -2494,7 +2604,7 @@ function renderLibrary(){
  const row=(attr,ic,name,n,i)=>`<div class="lib-row" ${attr} style="--i:${i}"><div class="lic">${ic}</div><div class="lname">${esc(name)}</div><div class="lcount">${n}</div><div class="lchev">${I.chev}</div></div>`;
  const lists=mine.map((L,i)=>row(`data-ulist="${L.id}"`,listCover(L),L.name,L.items.length,5+i).replace('class="lic"','class="lic lcov"')).join("");
  $("view-library").innerHTML=`${topbar()}
- <div class="pagetitle">Biblioteca</div>${secChips()}
+ <div class="pagetitle">Biblioteca</div>
  ${g?`<div class="lib-group">${row('data-list="playing"',I.pad,"Jugando",gamesIn("playing").length,0)}${row('data-list="watched"',I.trophy,"Terminados",ins(S.watched),1)}${row('data-list="watchlist"',I.bookmark,"Pendientes de jugar",ins(S.watchlist),2)}${row('data-list="dropped"',I.x,"Abandonados",gamesIn("dropped").length,3)}</div>`
   :`<div class="lib-group">${row('data-list="watched"',I.checks,"Visto",ins(S.watched),0)}${row('data-list="watchlist"',I.bookmark,"Pendiente de ver",ins(S.watchlist),1)}</div>`}
  <div class="lib-group">${row('data-list="favorites"',I.heartF,"Favoritos",ins(S.favorites),3)}${row('data-list="ratings"',I.star,"Valoraciones",ins(Object.keys(S.ratings)),4)}</div>
@@ -3198,16 +3308,20 @@ function gBackdrop(m){
  im.onerror=()=>{};im.src=m.backdrop;
 }
 
-/* ---- Fila de secciones (Inicio, Juegos, Actividad y Biblioteca) ---- */
-function secChips(){
- return `<div class="secs">${[["cine","Cine y series",I.clap],["games","Videojuegos",I.pad]].map(([id,l,ic])=>`<button class="secc ${id} ${SEC===id?"on":""}" data-sec="${id}">${ic}<span>${l}</span></button>`).join("")}</div>`;
+/* ---- Burbuja junto a la barra: lleva a la otra sección (Videojuegos o Cine y series) ---- */
+function paintSecBub(flip){
+ const b=$("secbub");if(!b)return;
+ const o=SEC==="games"?"cine":"games",[l,ic]=o==="games"?["Videojuegos",I.pad]:["Cine y series",I.clap];
+ b.className="secbub "+o+(flip?" flip":"");b.dataset.sec=o;b.setAttribute("aria-label","Cambiar a "+l);b.title="Cambiar a "+l;
+ b.innerHTML=`${ic}<span class="nl">${l}</span>`;
 }
 function pickSec(s){
  if((s!=="cine"&&s!=="games")||s===SEC)return;
  SEC=s;try{localStorage.setItem("reelog_sec",s);}catch(e){}
+ try{navigator.vibrate&&navigator.vibrate(10);}catch(e){}
  TABS=s==="games"?TABS_G:TABS_C;libList=null;
  const v=TABS.some(t=>t[0]===cur)?cur:"home";
- buildNav();paintNewsBadge();
+ buildNav();paintNewsBadge();paintSecBub(true);
  const ind=$("ind");ind.style.transition="none";
  show(v,true);
  void ind.offsetWidth;ind.style.transition="";
@@ -3217,7 +3331,7 @@ function pickSec(s){
 function renderGHome(){
  $("view-home").innerHTML=`${topbar(`<div class="sb">${I.search}<input id="si" type="search" placeholder="Buscar videojuegos…" value="${esc(GM.q)}" autocomplete="off"><button class="sbx ${GM.q.trim()?"on":""}" data-gclear aria-label="Borrar búsqueda">${I.x}</button></div>`,
   `<div class="iconbtn fbtn" data-gfilters aria-label="Filtros">${I.sliders}${gfcount()?`<span class="fbadge" id="gfbadge">${gfcount()}</span>`:`<span id="gfbadge"></span>`}</div><div class="iconbtn" data-settings aria-label="Ajustes">${I.gear}</div>`)}
- ${secChips()}<div id="gTop">${gTopHTML()}</div><div id="gMain"></div>`;
+ <div id="gTop">${gTopHTML()}</div><div id="gMain"></div>`;
  $("si").addEventListener("input",e=>{
   GM.q=e.target.value;const x=document.querySelector("#view-home .sbx");if(x)x.classList.toggle("on",!!GM.q.trim());
   clearTimeout(gTimer);
@@ -3267,7 +3381,7 @@ function fillGHome(quiet){
 
 /* ---- JUEGOS (pestaña): mis juegos + calendario de lanzamientos ---- */
 function renderGames(){
- $("view-games").innerHTML=`${topbar()}<div class="pagetitle">Juegos</div>${secChips()}
+ $("view-games").innerHTML=`${topbar()}<div class="pagetitle">Juegos</div>
  <div class="segmented ${gTab==="b"?"b":""}"><div class="ind"></div>
   <button class="${gTab==="a"?"active":""}" data-gtab="a">Mis juegos</button>
   <button class="${gTab==="b"?"active":""}" data-gtab="b">Calendario</button></div>
@@ -3372,24 +3486,26 @@ const VERB_G={watched:["watched","Terminado",I.trophy],playing:["playing","Empez
 const TABS_C=[["home","Inicio",I.home],["progress","Series",I.tv],["movies","Películas",I.clap],["activity","Actividad",I.people],["library","Biblioteca",I.lib]];
 const TABS_G=[["home","Inicio",I.home],["games","Juegos",I.pad],["activity","Actividad",I.people],["library","Biblioteca",I.lib]];
 let TABS=SEC==="games"?TABS_G:TABS_C;
-const RENDER={home:()=>renderHome(),progress:renderProgress,movies:renderMovies,activity:renderActivity,library:renderLibrary,games:()=>renderGames()};
+const RENDER={home:()=>renderHome(),progress:renderProgress,movies:renderMovies,activity:renderActivity,library:renderLibrary,games:()=>renderGames(),profile:()=>renderProfile()};
 let cur="home";
+/* Perfil como una página más (como en Instagram): se abre sobre la sección en la que estabas, que sigue marcada en la barra; «atrás» vuelve al perfil anterior o a esa sección, donde la dejaste */
+var PF={from:"activity",y:0,stack:[]};
 function buildNav(){$("nav").innerHTML=`<div class="ind" id="ind"></div><div class="nlogo" aria-hidden="true"><img src="logo-r.svg" alt="" onerror="this.parentNode.remove()"></div>`+TABS.map(([v,l,ic])=>`<button data-nav="${v}" aria-label="${l}" title="${l}">${ic}<span class="nl">${l}</span>${v==="activity"?`<span class="nb" id="navBadge"></span>`:""}</button>`).join("")+`<button class="nset" data-settings aria-label="Ajustes" title="Ajustes">${I.gear}<span class="nl">Ajustes</span></button>`;}
-buildNav();
+buildNav();paintSecBub();
 function syncNav(){
- const b=document.querySelector(`.nav button[data-nav="${cur}"]`),ind=$("ind"),nav=$("nav");
+ const nv=cur==="profile"?PF.from:cur,b=document.querySelector(`.nav button[data-nav="${nv}"]`),ind=$("ind"),nav=$("nav");
  if(b){
   if(nav.offsetHeight>nav.offsetWidth){ind.style.width="";ind.style.height=b.offsetHeight+"px";ind.style.transform=`translateY(${b.offsetTop}px)`;}   // barra lateral (pantallas grandes)
   else{ind.style.height="";ind.style.width=b.offsetWidth+"px";ind.style.transform=`translateX(${b.offsetLeft}px)`;}
  }
- document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.nav===cur));
+ document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.nav===nv));
 }
 window.addEventListener("resize",()=>{const ind=$("ind");ind.style.transition="none";syncNav();void ind.offsetWidth;ind.style.transition="";});
 function show(v,force){
  if(v===cur&&!force&&!(v==="library"&&libList)){window.scrollTo({top:0,behavior:"smooth"});return;}
  if(v==="library"&&!force)libList=null;
  /* Entre secciones, la página se desliza hacia el lado de la sección elegida (según su orden en la barra) */
- const ti=x=>TABS.findIndex(t=>t[0]===x),a=ti(cur),b=ti(v),old=$("view-"+cur),el=$("view-"+v);
+ const ti=x=>x==="profile"?99:TABS.findIndex(t=>t[0]===x),a=ti(cur),b=ti(v),old=$("view-"+cur),el=$("view-"+v);
  document.querySelectorAll(".view.leaving").forEach(endLeave);
  const dir=v!==cur&&a>=0&&b>=0?Math.sign(b-a):0,r=dir&&old&&old.classList.contains("active")?old.getBoundingClientRect():null;
  cur=v;document.querySelectorAll(".view").forEach(x=>{x.classList.remove("active","swap","sl-in-r","sl-in-l");clearTimeout(x._sl);});
@@ -3447,9 +3563,11 @@ document.addEventListener("click",e=>{
  if(n=t.closest("[data-nav]")){show(n.dataset.nav);return;}
  if(n=t.closest("[data-pend]")){libList="watchlist";show("library",true);return;}
  if(n=t.closest("[data-goto]")){show(n.dataset.goto);return;}
- if(n=t.closest("[data-atab]")){if(n.dataset.atab===actTab)return;actTab=n.dataset.atab;tabSwitch(n,"actBody",fillActivity);return;}
+ if(n=t.closest("[data-pft]")){if(n.dataset.pft===SOC.pt)return;const ks=PFT.map(x=>x[0]),d=ks.indexOf(n.dataset.pft)>ks.indexOf(SOC.pt)?1:-1;SOC.pt=n.dataset.pft;
+  n.parentNode.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===n));if(navigator.vibrate)navigator.vibrate(8);
+  slideSwap("pfBody",d,()=>{const e=$("pfBody");if(e)e.innerHTML=pfTab(SOC.open);});return;}
  if(n=t.closest("[data-newscheck]")){if(MODE!=="live"){toast("Sin conexión con el catálogo");return;}n.textContent="Buscando…";
-  checkNews(true).then(c=>{toast(c?`${c} novedad${c>1?"es":""}`:"No hay novedades");if(cur==="activity")fillActivity(true);});return;}
+  checkNews(true).then(c=>{toast(c?`${c} novedad${c>1?"es":""}`:"No hay novedades");if($("nwsheet").classList.contains("open"))paintNews();});return;}
  if(n=t.closest("[data-ptab]")){if(n.dataset.ptab===progTab)return;progTab=n.dataset.ptab;tabSwitch(n,"progBody",fillProgress);return;}
  if(n=t.closest("[data-genre]")){genre=n.dataset.genre===""?null:{id:n.dataset.genre,name:n.dataset.gname};fillHome();return;}
  if(n=t.closest("[data-clearsearch]")){q="";genre=null;F={...F0};const i=$("si");if(i)i.value="";fillHome();return;}
@@ -4392,8 +4510,8 @@ const friendOf=id=>SOC.friends.find(f=>f.user_id===id);
 
 /* Fichas que vienen de la biblioteca de un amigo: solo claves de TMDB e imágenes de TMDB */
 function friendItem(k,m){
- if(!m||typeof m!=="object"||!/^[mt]\d+$/.test(k)||m.key!==k)return null;
- const tm=u=>typeof u==="string"&&u.startsWith("https://image.tmdb.org/")?u:null;
+ if(!m||typeof m!=="object"||!/^[mtg]\d+$/.test(k)||m.key!==k)return null;
+ const tm=u=>typeof u==="string"&&(u.startsWith("https://image.tmdb.org/")||u.startsWith("https://images.igdb.com/"))?u:null;
  return {...m,title:String(m.title||"").slice(0,200),poster:tm(m.poster),backdrop:tm(m.backdrop)};
 }
 async function socLoad(force){
@@ -4411,7 +4529,7 @@ async function socLoad(force){
   SOC.friends=(libs||[]).map(f=>({...f,data:f.data||{}}));
   SOC.people={};SOC.friends.forEach(f=>SOC.people[f.user_id]=f);
   const others=[...new Set(SOC.rows.map(r=>r.requester===uid?r.addressee:r.requester))].filter(id=>!SOC.people[id]);
-  if(others.length){const ps=await sb(`/rest/v1/profiles?user_id=in.(${others.join(",")})&select=user_id,username,name,photo`);(ps||[]).forEach(p=>SOC.people[p.user_id]=p);}
+  if(others.length){const ps=await sb(`/rest/v1/profiles?user_id=in.(${others.join(",")})&select=user_id,username,name,photo,bio`);(ps||[]).forEach(p=>SOC.people[p.user_id]=p);}
   /* Los títulos de tus amigos y de las recomendaciones se pueden abrir aunque no estén en tu biblioteca */
   SOC.friends.forEach(f=>Object.entries(f.data.items||{}).forEach(([k,m])=>{const c=friendItem(k,m);if(c&&!CACHE[k])CACHE[k]=c;}));
   SOC.recos.forEach(r=>{const m=r.item;if(m&&m.key&&!CACHE[m.key])CACHE[m.key]=m;});
@@ -4422,9 +4540,9 @@ async function socLoad(force){
  return SOC.busy;
 }
 function socRepaint(){
- if(cur==="activity"&&actTab==="friends"&&!document.querySelector(".sheet.open")){const y=window.scrollY;fillActivity(true);window.scrollTo(0,y);}
+ if(cur==="activity"&&!document.querySelector(".sheet.open")){const y=window.scrollY;fillActivity(true);window.scrollTo(0,y);}
  if($("frsheet").classList.contains("open"))paintFriendSheet();
- if(SOC.open&&$("fpsheet").classList.contains("open"))paintFriendProfile(SOC.open);
+ if(cur==="profile"&&SOC.open){const y=window.scrollY;renderProfile();window.scrollTo(0,y);}
  if(openKey){const e=$("dFriends"),m=item(openKey);if(e&&m)e.outerHTML=friendsBlock(m);}
 }
 async function socDo(fn,okMsg){
@@ -4449,6 +4567,7 @@ function setupHTML(edit,mode){
   <p>${edit?"Así te ven tus amigos.":"Así te encontrarán tus amigos en Reelog. Solo verán tu actividad las personas que aceptes."}</p>
   <div class="ssin"><span>@</span><input id="soUser" maxlength="20" placeholder="usuario" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(edit?me.username:soSuggest(nm))}"></div>
   <input class="sofield" id="soName" maxlength="60" placeholder="Nombre (opcional)" autocomplete="off" value="${esc(nm||"")}">
+  ${edit?`<textarea class="sonote sobio" id="soBio" maxlength="150" placeholder="Biografía (opcional)">${esc(me.bio||"")}</textarea>`:""}
   <button class="btn" data-sosave="${edit?1:mode||0}">${mode===2?"Continuar":"Guardar"}</button>
   <div class="status idle" id="soSt"></div>`;
 }
@@ -4473,7 +4592,7 @@ async function saveProfile(btn){
  if(!/^[a-z0-9_.]{3,20}$/.test(u))return st("De 3 a 20 caracteres: minúsculas, números, punto o guion bajo.","err");
  btn.disabled=true;st("Guardando…","idle");
  try{const photo=await photoThumb();
-  await sb("/rest/v1/profiles?on_conflict=user_id",{method:"POST",headers:{Prefer:"return=minimal,resolution=merge-duplicates"},body:{user_id:myId(),username:u,name:n,photo}});
+  await sb("/rest/v1/profiles?on_conflict=user_id",{method:"POST",headers:{Prefer:"return=minimal,resolution=merge-duplicates"},body:Object.assign({user_id:myId(),username:u,name:n,photo},$("soBio")?{bio:($("soBio").value||"").trim().slice(0,150)}:{})});
   toast("Perfil guardado");SO_ASK=false;
   await socLoad(true);
   if(btn.dataset.sosave==="2"){OB.step=Math.min(OB.step+1,OB_STEPS.length-1);obPaint();}
@@ -4488,39 +4607,65 @@ async function socPhotoSync(){if(!socOn()||!SOC.me)return;try{await sb(`/rest/v1
 /* ---- Pestaña Amigos (en Actividad) ---- */
 function friendsHTML(){
  if(!sbOn())return empty(I.people,"Los amigos necesitan la sincronización en la nube.");
- if(!logged())return emptyState({pool:DATA.trending.slice(2),ic:I.people,t:"Ve cine con tus amigos",p:"Mira qué están viendo, compara notas y recomendaos películas y series.",cta:esBtn("data-socin","Entrar o crear una cuenta")});
+ if(!logged())return emptyState({pool:DATA.trending.slice(2),ic:I.people,t:"Lo que ven y juegan tus amigos",p:"Sigue lo que ven y juegan, compara notas y recomendaos películas, series y juegos.",cta:esBtn("data-socin","Entrar o crear una cuenta")});
  if(!SOC.t){if(!SOC.err)socLoad().then(socRepaint);return SOC.err?`${empty(I.people,esc(SOC.err))}<button class="pillbtn" data-soretry>Reintentar</button>`:`<div class="spin"></div>`;}
  if(!SOC.me)return `<div class="socsetup">${setupHTML(false)}</div>`;
- const me=SOC.me,ins=socIn(),recos=SOC.recos;
- let h=`<div class="lib-group sme"><div class="lib-row" data-soedit>${sface(me,"md")}<div class="lname">${esc(pname(me))}<span class="lsub">@${esc(me.username)} · ${SOC.friends.length} ${SOC.friends.length===1?"amigo":"amigos"}</span></div><div class="lchev">${I.chev}</div></div></div>
-  <div class="sobtns"><button class="btn" data-soadd>${I.plus}<span>Añadir amigos</span></button><button class="btn ghost" data-soinvite>Invitar</button></div>`;
+ const ins=socIn(),recos=SOC.recos;
+ /* Fila de caras, como las historias: la primera invita */
+ let h=`<div class="rail sorail"><div class="person" data-soinvite style="--i:0"><div class="sface lg sadd">${I.userPlus}</div><b>Invitar</b></div>${SOC.friends.map((f,i)=>`<div class="person" data-sofriend="${f.user_id}" style="--i:${i+1}">${sface(f,"lg")}<b>${esc(pname(f))}</b></div>`).join("")}</div>`;
  if(ins.length)h+=`<div class="ghead">Solicitudes</div><div class="lib-group">${ins.map(r=>{const p=SOC.people[r.requester]||{user_id:r.requester,username:"…"};
-  return `<div class="sorow">${sface(p)}<div class="sob"><b>${esc(pname(p))}</b><span>@${esc(p.username)} quiere ser tu amigo</span></div><button class="sbtn ok" data-soacc="${r.requester}">Aceptar</button><button class="sbtn" data-sorej="${r.requester}" aria-label="Rechazar">${I.x}</button></div>`;}).join("")}</div>`;
+  return `<div class="sorow"><div class="sopen" data-sofriend="${r.requester}">${sface(p)}<div class="sob"><b>${esc(pname(p))}</b><span>@${esc(p.username)} quiere ser tu amigo</span></div></div><button class="sbtn ok" data-soacc="${r.requester}">Aceptar</button><button class="sbtn" data-sorej="${r.requester}" aria-label="Rechazar">${I.x}</button></div>`;}).join("")}</div>`;
  if(recos.length)h+=`<div class="ghead">Te recomiendan</div><div class="lib-group">${recos.slice(0,12).map((r,i)=>{const m=item(r.k)||r.item||{},p=SOC.people[r.sender];
   return `<div class="act a2 sreco ${r.seen?"":"unread"}" data-open="${esc(r.k)}" style="--i:${i}"><div class="aposter">${pph(m)}${img(m.poster)}</div>
-   <div class="a2b"><b>${esc(m.title||"")}</b><span>${esc(pname(p))} te la recomienda · ${ago(new Date(r.created_at).getTime())}</span>${r.note?`<q class="snote">${esc(r.note)}</q>`:""}</div>
+   <div class="a2b"><b>${esc(m.title||"")}</b><span>${esc(pname(p))} te ${isG(r.k)?"lo":"la"} recomienda · ${ago(new Date(r.created_at).getTime())}</span>${r.note?`<q class="snote">${esc(r.note)}</q>`:""}</div>
    <button class="sbtn" data-sorecodel="${r.id}" aria-label="Quitar">${I.x}</button></div>`;}).join("")}</div>`;
- if(!SOC.friends.length)return h+`<div class="hint">Aún no tienes amigos en Reelog.<br>Búscalos por su @usuario o envíales tu enlace.</div>`;
- h+=`<div class="ghead">Amigos</div><div class="rail sorail">${SOC.friends.map((f,i)=>`<div class="person" data-sofriend="${f.user_id}" style="--i:${i}">${sface(f,"lg")}<b>${esc(pname(f))}</b></div>`).join("")}</div>`;
+ if(!SOC.friends.length)return h+`<div class="hint">Aún no tienes amigos en Reelog.<br>Búscalos arriba por su @usuario o invítalos con tu enlace.</div>`;
  return h+feedHTML();
 }
-const FVERB={watched:"vio",rated:"puntuó",ep:"vio",fav:"marcó como favorita",added:"quiere ver",list:"añadió a una lista"};
+/* Lo que hacen tus amigos, como publicaciones: una por amigo, título y día, lo más reciente arriba */
+const FVERB={watched:"vio",rated:"puntuó",ep:"vio",fav:"marcó como favorita",added:"quiere ver",list:"añadió"};
+const FVERB_G={watched:"terminó",playing:"empezó a jugar a",dropped:"abandonó",rated:"puntuó",fav:"marcó como favorito",added:"quiere jugar a",list:"añadió"};
+const fverbs=k=>isG(k)?FVERB_G:FVERB;
+const FPRI=["watched","playing","dropped","ep","rated","fav","list","added"];
+function feedPosts(){
+ const by=new Map();
+ SOC.friends.forEach(f=>{(f.data.activity||[]).forEach(a=>{
+  if(!a||!a.k||!fverbs(a.k)[a.verb]||!item(a.k))return;
+  const id=f.user_id+"|"+a.k+"|"+dayLabel(a.t);let p=by.get(id);
+  if(!p)by.set(id,p={f,k:a.k,t:0,vs:new Set(),eps:[],lst:""});
+  p.t=Math.max(p.t,a.t);p.vs.add(a.verb);if(a.verb==="ep")p.eps.push(a);if(a.verb==="list"&&a.x)p.lst=a.x;});});
+ return [...by.values()].map(p=>(p.v=FPRI.find(x=>p.vs.has(x)),p)).sort((x,y)=>y.t-x.t).slice(0,40);
+}
+/* Lo que hizo, sin el título (va en la imagen): «vio una película», «vio 3 episodios», «terminó un juego» */
+function postVerb(p){
+ const g=isG(p.k),w=p.k[0]==="t"?"una serie":"una película",L=p.lst?`«${esc(p.lst)}»`:"una lista";
+ if(g)return {watched:"terminó un juego",playing:"empezó a jugar",dropped:"abandonó un juego",rated:"valoró un juego",fav:"marcó un juego como favorito",list:`añadió un juego a ${L}`,added:"quiere jugar"}[p.v];
+ if(p.v==="ep")return p.eps.length===1?"vio un episodio":`vio ${p.eps.length} episodios`;
+ return {watched:`vio ${w}`,rated:`puntuó ${w}`,fav:`marcó como favorita ${w}`,list:`añadió ${w} a ${L}`,added:`quiere ver ${w}`}[p.v];
+}
+function postHTML(p,i){
+ const {f,k}=p,m=item(k),g=isG(k),d=f.data||{};
+ const r=p.v!=="added"&&(d.ratings||{})[k];
+ const note=(p.v==="watched"||p.v==="rated")&&((d.diary||[]).filter(x=>x.k===k&&x.note).sort((a,b)=>String(b.d).localeCompare(String(a.d)))[0]||{}).note;
+ const xs=p.eps.slice().sort((a,b)=>a.t-b.t).map(a=>a.x).filter(Boolean);
+ const meta=[g?"Juego":k[0]==="t"?"Serie":"Película",xs.length?(xs.length>1?`${xs[0]} – ${xs[xs.length-1]}`:xs[0]):m.year||""].filter(Boolean).join(" · ");
+ /* Si ya lo tienes, el botón lo dice (y abre la ficha) en vez de moverlo a pendientes */
+ const mine=has(S.watched,k)||(g?["playing","dropped"].includes(gState(k)):Object.keys(S.eps[k]||{}).length>0),saved=!mine&&has(S.watchlist,k);
+ const who=esc(pname(f));
+ return `<article class="post" style="--i:${Math.min(i,8)}">
+  <div class="ph"><div class="phf" data-sofriend="${f.user_id}">${sface(f)}</div><div class="phb"><p><b data-sofriend="${f.user_id}">${who}</b><i>${ago(p.t)}</i></p><span>${postVerb(p)}</span></div></div>
+  <div class="pm ${m.backdrop?"":"nobd"}" data-open="${k}">${m.backdrop?img(m.backdrop):`<div class="pmblur">${img(m.poster)}</div>`}
+   <div class="pmo"><div class="aposter pmp">${pph(m)}${img(m.poster)}</div><div class="pmt"><b>${esc(m.title)}</b><span>${esc(meta)}</span></div></div></div>
+  <div class="pacts"><button class="pbtn ${mine?"seen":""}" data-psave="${k}" aria-label="${mine?"Ya lo tienes: abrir la ficha":saved?"Quitar de pendientes":"Guardar en pendientes"}">${mine?I.check:saved?I.bookmark:I.bookmarkO}</button>
+   ${g?"":`<button class="pbtn" data-sorec="${k}" aria-label="Recomendar a un amigo">${I.send}</button>`}
+   ${r?`<em class="pstars">${"★".repeat(r)}</em>`:""}</div>
+  ${note?`<p class="pcap"><b data-sofriend="${f.user_id}">${who}</b>${esc(note)}</p>`:""}
+ </article>`;
+}
 function feedHTML(){
- const ev=[];
- SOC.friends.forEach(f=>{const d=f.data;(d.activity||[]).forEach(a=>{if(a&&a.k&&FVERB[a.verb]&&item(a.k))ev.push({f,a});});});
- /* Si un amigo vio y puntuó lo mismo seguido, se queda una sola línea */
- ev.sort((x,y)=>y.a.t-x.a.t);
- const seen=new Set(),l=ev.filter(({f,a})=>{const id=f.user_id+a.k+(a.verb==="ep"?a.x:"")+dayLabel(a.t);if(seen.has(id))return false;seen.add(id);return true;}).slice(0,60);
- if(!l.length)return `<div class="ghead">Actividad de tus amigos</div>${empty(I.bell,"Cuando tus amigos vean o puntúen algo,<br>aparecerá aquí.")}`;
- const days=[];l.forEach(x=>{const d=dayLabel(x.a.t),g=days.find(z=>z.l===d);g?g.x.push(x):days.push({l:d,x:[x]});});
- let h="",i=0;
- days.forEach(d=>{h+=`<div class="ghead">${esc(d.l)}</div><div class="lib-group">${d.x.map(({f,a})=>{const m=item(a.k),[vc,,vi]=VERB[a.verb]||["list","",I.list];
-  const r=(f.data.ratings||{})[a.k],note=((f.data.diary||[]).filter(x=>x.k===a.k&&x.note).sort((p,q)=>String(q.d).localeCompare(String(p.d)))[0]||{}).note;
-  const what=a.verb==="ep"?`vio ${esc(a.x)}`:a.verb==="list"&&a.x?`añadió a «${esc(a.x)}»`:FVERB[a.verb];
-  return `<div class="act a2 sfeed" data-open="${m.key}" style="--i:${i++}"><div class="aposter">${pph(m)}${img(m.poster)}<i class="a2i k-${vc}">${vi}</i></div>
-   <div class="a2b"><b>${esc(m.title)}</b><span><em class="sfn">${esc(pname(f))}</em> ${what}${r&&a.verb!=="added"?` <em class="a2s">${"★".repeat(r)}</em>`:""}</span>${note&&(a.verb==="watched"||a.verb==="rated")?`<q class="snote">${esc(note)}</q>`:""}</div>
-   <div class="sfb" data-sofriend="${f.user_id}">${sface(f,"sm")}</div></div>`;}).join("")}</div>`;});
- return h;
+ const l=feedPosts();
+ if(!l.length)return `<div class="ghead">Actividad de tus amigos</div>${empty(I.bell,"Cuando tus amigos vean, jueguen o puntúen algo,<br>aparecerá aquí.")}`;
+ return `<div class="posts">${l.map(postHTML).join("")}</div>`;
 }
 async function markRecosSeen(){
  if(!SOC.recos.some(r=>!r.seen))return;
@@ -4530,21 +4675,25 @@ async function markRecosSeen(){
 
 /* ---- Añadir amigos: buscar, solicitudes enviadas, bloqueados ---- */
 let soQT=0;
-function openFriendSheet(q){if(!SOC.me){show("activity");actTab="friends";renderActivity();return;}
- SOC.q=q||"";SOC.res=[];paintFriendSheet();openSh("frsheet");if(SOC.q)runSearch();else setTimeout(()=>{const i=$("soQ");if(i)i.focus();},350);}
+/* Buscar a alguien: en Actividad, con el buscador de arriba ya escrito */
+function openFriendSheet(q){
+ closeSheets();SOC.q=q||"";SOC.res=[];
+ if(cur==="activity")renderActivity();else show("activity");
+ if(SOC.q)runSearch();else setTimeout(()=>{const i=$("soQ");if(i)i.focus();},350);
+}
 function relBtn(id){const r=relWith(id);
  if(r==="friend")return `<span class="stag">Amigos</span>`;
  if(r==="sent")return `<button class="sbtn" data-socancel="${id}">Pendiente</button>`;
  if(r==="received")return `<button class="sbtn ok" data-soacc="${id}">Aceptar</button>`;
  if(r==="blocked")return `<button class="sbtn" data-sounblock="${id}">Desbloquear</button>`;
  return `<button class="sbtn ok" data-soreq="${id}">Añadir</button>`;}
-function personRow(p,extra){return `<div class="sorow">${sface(p)}<div class="sob"><b>${esc(pname(p))}</b><span>@${esc(p.username||"…")}</span></div>${extra}</div>`;}
+function personRow(p,extra){return `<div class="sorow"><div class="sopen" data-sofriend="${p.user_id}">${sface(p)}<div class="sob"><b>${esc(pname(p))}</b><span>@${esc(p.username||"…")}</span></div></div>${extra}</div>`;}
+/* Tus amigos (al tocar «amigos» en tu perfil), con las solicitudes enviadas y los bloqueados */
 function paintFriendSheet(){
  const out=socOut(),bl=socBlocked();
- $("frbody").innerHTML=`<h3>Añadir amigos</h3>
-  <div class="ssin"><span>@</span><input id="soQ" maxlength="20" placeholder="Busca por nombre de usuario" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(SOC.q)}"></div>
-  <div id="soRes">${resHTML()}</div>
-  <button class="btn ghost sowide" data-soinvite>${I.people}<span>Invitar con un enlace</span></button>
+ $("frbody").innerHTML=`<h3>Amigos</h3>
+  ${SOC.friends.length?`<div class="lib-group">${SOC.friends.map(f=>personRow(f,"")).join("")}</div>`:`<p class="sohelp">Aún no tienes amigos en Reelog.</p>`}
+  <div class="sobtns sofl"><button class="btn" data-soadd>${I.search}<span>Buscar amigos</span></button><button class="btn ghost" data-soinvite>${I.userPlus}<span>Invitar</span></button></div>
   ${out.length?`<div class="ghead">Enviadas</div><div class="lib-group">${out.map(r=>personRow(SOC.people[r.addressee]||{user_id:r.addressee},`<button class="sbtn" data-socancel="${r.addressee}">Cancelar</button>`)).join("")}</div>`:""}
   ${bl.length?`<div class="ghead">Bloqueados</div><div class="lib-group">${bl.map(r=>personRow(SOC.people[r.addressee]||{user_id:r.addressee},`<button class="sbtn" data-sounblock="${r.addressee}">Desbloquear</button>`)).join("")}</div>`:""}`;
 }
@@ -4555,8 +4704,8 @@ function resHTML(){
  return `<div class="lib-group">${SOC.res.map(p=>personRow(p,relBtn(p.user_id))).join("")}</div>`;
 }
 async function runSearch(){
- const q=SOC.q.trim().toLowerCase().replace(/^@/,"");if(q.length<2){$("soRes").innerHTML=resHTML();return;}
- SOC.res=null;$("soRes").innerHTML=resHTML();
+ const q=SOC.q.trim().toLowerCase().replace(/^@/,""),el0=$("soRes");if(q.length<2){if(el0)el0.innerHTML=resHTML();return;}
+ SOC.res=null;if(el0)el0.innerHTML=resHTML();
  try{const r=await sb("/rest/v1/rpc/find_profiles",{method:"POST",body:{q}});if(SOC.q.trim().toLowerCase().replace(/^@/,"")!==q)return;
   SOC.res=r||[];SOC.res.forEach(p=>{if(!SOC.people[p.user_id])SOC.people[p.user_id]=p;});}catch(e){SOC.res=[];toast(syncExplain(e));}
  const el=$("soRes");if(el)el.innerHTML=resHTML();
@@ -4593,30 +4742,97 @@ async function handleInvite(){
 }
 function openFriendProfileOrSearch(p){if(friendOf(p.user_id))openFriendProfile(p.user_id);else openFriendSheet(p.username);}
 
-/* ---- Perfil de un amigo ---- */
-function openFriendProfile(id){SOC.open=id;paintFriendProfile(id);openSh("fpsheet");$("fpsheet").scrollTop=0;}
+/* ---- Perfiles: el tuyo (al tocar tu foto) se ve igual que lo ven tus amigos ---- */
+const isMe=id=>id==="me"||(!!id&&id===myId());
+/* Tus datos con la misma forma que los de un amigo (friend_libraries) */
+function myData(){const eps={};Object.entries(S.eps||{}).forEach(([k,v])=>{const n=v&&typeof v==="object"?Object.keys(v).length:0;if(n)eps[k]=n;});
+ return {watched:S.watched,watchedAt:S.watchedAt,watchlist:S.watchlist,favorites:S.favorites,ratings:S.ratings,activity:S.activity,diary:S.diary||[],lists:S.lists,items:{},eps,games:S.games||{}};}
+function openMyProfile(){openFriendProfile("me");if(socOn()&&!SOC.t&&!SOC.busy)socLoad().then(socRepaint);}
+function openFriendProfile(id){
+ closeSheets();
+ if(openKey){openKey=null;$("overlay").classList.remove("open");}   // desde una ficha: la ficha se cierra y se abre el perfil
+ if(cur==="profile"){if(id===SOC.open){window.scrollTo({top:0,behavior:"smooth"});return;}PF.stack.push({id:SOC.open,pt:SOC.pt,y:window.scrollY});}
+ else{PF.from=cur;PF.y=window.scrollY;PF.stack=[];}
+ SOC.pt="grid";SOC.open=id;
+ if(cur==="profile"){renderProfile();pfSlide(1);window.scrollTo(0,0);}else show("profile");
+ if(navigator.vibrate)navigator.vibrate(8);
+}
+function closeProfile(){
+ const prev=PF.stack.pop();
+ if(prev){SOC.open=prev.id;SOC.pt=prev.pt;renderProfile();pfSlide(-1);window.scrollTo(0,prev.y);return;}
+ SOC.open=null;const y=PF.y;show(PF.from||"activity");window.scrollTo(0,y);
+}
+function pfSlide(d){const el=$("view-profile");el.classList.remove("sl-in-r","sl-in-l","swap");void el.offsetWidth;el.classList.add(d>0?"sl-in-r":"sl-in-l");clearTimeout(el._sl);el._sl=setTimeout(()=>el.classList.remove("sl-in-r","sl-in-l"),460);}
+function renderProfile(){if(SOC.open)paintFriendProfile(SOC.open);}
+function pfCounts(d){
+ const its=k=>item(k)||(d.items||{})[k],w=(d.watched||[]).filter(its);
+ const sr=new Set(w.filter(k=>k[0]==="t"));Object.keys(d.eps||{}).forEach(k=>{if(k[0]==="t")sr.add(k);});
+ const gm=new Set(w.filter(isG));Object.entries(d.games||{}).forEach(([k,v])=>{if(v&&(v.st==="playing"||v.st==="dropped"))gm.add(k);});
+ return {mv:w.filter(k=>k[0]==="m").length,sr:sr.size,gm:gm.size};
+}
+/* Horas delante de la pantalla: duración de las películas vistas y de los episodios (si falta, una media) */
+function pfHours(d){
+ const its=k=>item(k)||(d.items||{})[k];
+ const mv=(d.watched||[]).filter(k=>k[0]==="m").reduce((a,k)=>{const m=its(k);return m?a+(m.rtMin||parseRt(m.runtime)||100):a;},0);
+ const ep=Object.entries(d.eps||{}).reduce((a,[k,v])=>{const n=typeof v==="number"?v:Object.keys(v||{}).length,m=its(k);return a+n*((m&&m.epRun)||40);},0);
+ return Math.round((mv+ep)/60);
+}
+/* Cabecera del perfil: foto con aro, nombre, @usuario y amigos; biografía, botones y las cifras en tarjetas grandes */
+function pfHead(p,me,d,fr){
+ const named=!me||SOC.me,nf=n=>Number(n).toLocaleString("es-ES");
+ let h=`<div class="pfrow">${sface(p,"xl")}<div class="pfid">${named?`<div class="pfname">${esc(pname(p))}</div>`:`<div class="pfname">Tu perfil</div>`}
+   ${p.username?`<div class="pfuser">@${esc(p.username)}</div>`:me?`<div class="pfuser">Aún sin nombre de usuario</div>`:""}
+   ${fr!=null?`<button class="pffr" ${me?"data-sofriends":"tabindex=\"-1\""}><b>${nf(fr)}</b> <span>${fr===1?"amigo":"amigos"}</span></button>`:""}</div></div>`;
+ if(p.bio)h+=`<div class="pfbio">${esc(p.bio)}</div>`;
+ if(me){
+  if(!logged())h+=`<p class="pfhint">Entra para tener tu perfil, añadir amigos y ver lo que ven y juegan.</p><button class="btn pfwide" data-socin>Entrar o crear una cuenta</button>`;
+  else if(!SOC.me&&SOC.t)h+=`<p class="pfhint">Elige tu nombre de usuario para que tus amigos te encuentren.</p><button class="btn pfwide" data-sosetup>Elegir nombre de usuario</button>`;
+  else if(SOC.me)h+=`<div class="pfbtns"><button class="btn ghost" data-soedit>Editar perfil</button><button class="btn ghost" data-soinvite>${I.share}<span>Compartir perfil</span></button></div>`;
+ }else if(d){
+  const mine=new Set([...S.watched,...Object.keys(S.eps)]),common=(d.watched||[]).filter(k=>mine.has(k)).length;
+  if(common)h+=`<p class="fpcommon">${common} ${common===1?"título visto":"títulos vistos"} por los dos</p>`;
+ }
+ if(d){const c=pfCounts(d),hr=pfHours(d),cd=(ic,cls,n,l)=>`<div class="pfc ${cls}">${ic}<b>${n}</b><span>${l}</span></div>`;
+  h+=`<div class="pfcards">${cd(I.clap,"mv",nf(c.mv),c.mv===1?"película":"películas")}${cd(I.tv,"sr",nf(c.sr),c.sr===1?"serie":"series")}${cd(I.pad,"gm",nf(c.gm),c.gm===1?"juego":"juegos")}${cd(I.clock,"hr",nf(hr)+" h","delante de la pantalla")}</div>`;}
+ return h;
+}
 function paintFriendProfile(id){
- const f=friendOf(id),p=f||SOC.people[id];if(!p){closeSheets();return;}
- if(!f){$("fpbody").innerHTML=`<div class="fphead">${sface(p,"xl")}<h3>${esc(pname(p))}</h3><span>@${esc(p.username||"")}</span></div><p class="sohelp">Aún no sois amigos.</p>${relBtn(id)}`;return;}
- const d=f.data,its=k=>item(k)||(d.items||{})[k];
- const w=(d.watched||[]).filter(its),mv=w.filter(k=>k[0]==="m").length,sr=w.filter(k=>k[0]==="t").length+Object.keys(d.eps||{}).filter(k=>!w.includes(k)).length;
- const eps=Object.values(d.eps||{}).reduce((a,b)=>a+(+b||0),0),rated=Object.keys(d.ratings||{}).length;
- const mine=new Set([...S.watched,...Object.keys(S.eps)]),common=w.filter(k=>mine.has(k)).length;
- const tile=(n,l)=>`<div class="fpt"><b>${n}</b><span>${l}</span></div>`;
- const rec=[...w].sort((a,b)=>String((d.watchedAt||{})[b]||"").localeCompare(String((d.watchedAt||{})[a]||""))).slice(0,18).map(its).filter(Boolean);
- const fav=(d.favorites||[]).map(its).filter(Boolean).slice(0,18);
- const top=Object.entries(d.ratings||{}).filter(([k,n])=>n>=5&&its(k)).map(([k])=>its(k)).slice(0,18);
- const reviews=(d.diary||[]).filter(x=>x.note&&its(x.k)).sort((a,b)=>String(b.d).localeCompare(String(a.d))).slice(0,5);
- const lists=(d.lists||[]).filter(L=>L&&L.items&&L.items.length).slice(0,4);
- const rail=(t,a)=>a.length?`<div class="dblock flush"><h4>${esc(t)}</h4><div class="rail">${cards(a)}</div></div>`:"";
- $("fpbody").innerHTML=`<div class="fphead">${sface(f,"xl")}<h3>${esc(pname(f))}</h3><span>@${esc(f.username)}</span></div>
-  <div class="fptiles">${tile(mv,mv===1?"película":"películas")}${tile(sr,sr===1?"serie":"series")}${tile(eps,"episodios")}${tile(rated,"valoradas")}</div>
-  ${common?`<p class="fpcommon">${common} ${common===1?"título visto":"títulos vistos"} por los dos</p>`:""}
-  ${rail("Últimas vistas",rec)}${rail("Favoritas",fav)}${rail("Sus cinco estrellas",top)}
-  ${reviews.length?`<div class="dblock"><h4>Reseñas</h4><div class="lib-group fprev">${reviews.map(x=>{const m=its(x.k);return `<div class="act a2" data-open="${m.key}"><div class="aposter">${pph(m)}${img(m.poster)}</div><div class="a2b"><b>${esc(m.title)}</b>${x.r?`<span><em class="a2s">${"★".repeat(x.r)}</em></span>`:""}<q class="snote">${esc(x.note)}</q></div></div>`;}).join("")}</div></div>`:""}
-  ${lists.map(L=>rail(L.name,L.items.map(its).filter(Boolean).slice(0,20))).join("")}
-  <div class="fpact"><button class="btn ghost" data-sounfriend="${id}">Eliminar de amigos</button>
-  <div class="fplinks"><button class="linkbtn" data-soblock="${id}">Bloquear</button><button class="linkbtn" data-soreport="${id}">Denunciar</button></div></div>`;
+ const me=isMe(id),f=me?null:friendOf(id),p=me?Object.assign({},SOC.me||{},{user_id:myId()||"me",photo:okPhoto(S.photo)?S.photo:SOC.me&&SOC.me.photo}):(f||SOC.people[id]);
+ if(!p){closeProfile();return;}
+ const el=$("view-profile"),top=`<div class="topbar pftb"><div class="iconbtn" data-pfback aria-label="Volver">${I.back}</div><div class="ltitle">${p.username?"@"+esc(p.username):me?"Tu perfil":""}</div></div>`;
+ if(!me&&!f){el.innerHTML=top+`<div class="pfpage">${pfHead(p,false,null,null)}<div class="pfpriv">${I.lock}<p>Lo que ve y juega solo lo ven sus amigos.</p>${relBtn(id)}</div></div>`;return;}
+ el.innerHTML=top+`<div class="pfpage">${pfHead(p,me,me?myData():f.data,me?(SOC.t&&SOC.me?SOC.friends.length:null):f.friends)}
+  <div class="pftabs" role="tablist">${PFT.map(([k,l,ic])=>`<button class="${SOC.pt===k?"on":""}" data-pft="${k}" role="tab" aria-label="${l}">${ic()}</button>`).join("")}</div>
+  <div id="pfBody">${pfTab(id)}</div>
+  ${me?"":`<div class="fpact"><button class="btn ghost" data-sounfriend="${id}">Eliminar de amigos</button>
+  <div class="fplinks"><button class="linkbtn" data-soblock="${id}">Bloquear</button><button class="linkbtn" data-soreport="${id}">Denunciar</button></div></div>`}</div>`;
+}
+const PFT=[["grid","Vistas",()=>I.grid],["act","Actividad",()=>I.clock],["fav","Favoritas y reseñas",()=>I.star]];
+/* Pestañas del perfil: Vistas (cuadrícula de carátulas, como las fotos de Instagram), Actividad (día a día) y Favoritas y reseñas */
+function pfTab(id){
+ const me=isMe(id),f=me?null:friendOf(id);if(!me&&!f)return "";
+ const d=me?myData():f.data,its=k=>item(k)||(d.items||{})[k];
+ if(SOC.pt==="grid"){
+  const when=k=>String((d.watchedAt||{})[k]||""),w=(d.watched||[]).filter(its).sort((a,b)=>when(b).localeCompare(when(a)));
+  const playing=Object.keys(d.games||{}).filter(k=>(d.games[k]||{}).st==="playing"&&its(k)),watching=Object.keys(d.eps||{}).filter(its);
+  const ks=[...new Set([...playing,...w,...watching])].slice(0,90);
+  if(!ks.length)return `<p class="sohelp">${me?"Lo que veas y juegues aparecerá aquí.":"Aún no ha visto nada."}</p>`;
+  return `<div class="pfgrid">${ks.map((k,i)=>{const m=its(k),r=(d.ratings||{})[k];return `<div class="pfg" data-open="${m.key}" style="--i:${Math.min(i,14)}">${pph(m)}${img(m.poster)}${r?`<span class="pfgr">★ ${r}</span>`:""}</div>`;}).join("")}</div>`;
+ }
+ if(SOC.pt==="fav"){
+  const fav=(d.favorites||[]).map(its).filter(Boolean).slice(0,18);
+  const top=Object.entries(d.ratings||{}).filter(([k,n])=>n>=5&&its(k)).map(([k])=>its(k)).slice(0,18);
+  const reviews=(d.diary||[]).filter(x=>x.note&&its(x.k)).sort((a,b)=>String(b.d).localeCompare(String(a.d))).slice(0,5);
+  const lists=(d.lists||[]).filter(L=>L&&L.items&&L.items.length).slice(0,4);
+  const rail=(t,a)=>a.length?`<div class="dblock flush"><h4>${esc(t)}</h4><div class="rail">${cards(a)}</div></div>`:"";
+  const h=rail("Favoritas",fav)+rail("Cinco estrellas",top)
+   +(reviews.length?`<div class="dblock"><h4>Reseñas</h4><div class="lib-group fprev">${reviews.map(x=>{const m=its(x.k);return `<div class="act a2" data-open="${m.key}"><div class="aposter">${pph(m)}${img(m.poster)}</div><div class="a2b"><b>${esc(m.title)}</b>${x.r?`<span><em class="a2s">${"★".repeat(x.r)}</em></span>`:""}<q class="snote">${esc(x.note)}</q></div></div>`;}).join("")}</div></div>`:"")
+   +lists.map(L=>rail(L.name,L.items.map(its).filter(Boolean).slice(0,20))).join("");
+  return h||`<p class="sohelp">${me?"Aún no tienes favoritas ni reseñas.":"Aún no tiene favoritas ni reseñas."}</p>`;
+ }
+ const acts=(d.activity||[]).filter(a=>a&&a.k&&its(a.k)).sort((x,y)=>y.t-x.t).slice(0,200);
+ if(!acts.length)return `<p class="sohelp">${me?"Cada película, episodio o juego que marques aparecerá aquí, día a día.":"Aún no hay actividad."}</p>`;
+ return actsHTML(acts,its,d.ratings||{});
 }
 let soArm={};
 function armed(key,msg){if(soArm[key]&&Date.now()-soArm[key]<4000){delete soArm[key];return true;}soArm[key]=Date.now();toast(msg);return false;}
@@ -4665,8 +4881,14 @@ document.addEventListener("click",e=>{
  const t=e.target;let n;
  const stop=()=>{e.preventDefault();e.stopPropagation();};
  if(n=t.closest("[data-sofriend]")){stop();openFriendProfile(n.dataset.sofriend);return;}
+ if(t.closest("[data-myprofile]")){stop();openMyProfile();return;}
+ if(t.closest("[data-sofriends]")){stop();paintFriendSheet();openSh("frsheet");return;}
+ if(t.closest("[data-news]")){stop();openNews();return;}
+ if(t.closest("[data-soqclear]")){stop();SOC.q="";SOC.res=[];const i=$("soQ");if(i){i.value="";i.focus();}const x=document.querySelector("#view-activity .sbx");if(x)x.classList.remove("on");fillActivity(true);return;}
+ if(t.closest("[data-sosetup]")){stop();$("frbody").innerHTML=`<div class="socsetup in">${setupHTML(false,0)}</div>`;openSh("frsheet");return;}
  if(n=t.closest("[data-sorecodel]")){stop();const id=+n.dataset.sorecodel;SOC.recos=SOC.recos.filter(r=>r.id!==id);socRepaint();sb(`/rest/v1/recommendations?id=eq.${id}`,{method:"DELETE",headers:{Prefer:"return=minimal"}}).catch(()=>{});return;}
- if(t.closest("#fpsheet [data-open]")||t.closest("#frsheet [data-open]")){closeSheets();return;}
+ if(t.closest("#frsheet [data-open]")){closeSheets();return;}
+ if(t.closest("[data-pfback]")){stop();closeProfile();return;}
  if(n=t.closest("[data-socin]")){paintSync();openSh("csheet");return;}
  if(t.closest("[data-soretry]")){SOC.err="";SOC.t=0;socLoad(true).then(socRepaint);renderActivity();return;}
  if(n=t.closest("[data-sosave]")){saveProfile(n);return;}
@@ -4680,14 +4902,18 @@ document.addEventListener("click",e=>{
  if(n=t.closest("[data-socancel]")){n.disabled=true;socDrop(n.dataset.socancel,"Solicitud cancelada");return;}
  if(n=t.closest("[data-sounblock]")){socUnblock(n.dataset.sounblock);return;}
  if(n=t.closest("[data-sounfriend]")){if(armed("u"+n.dataset.sounfriend,"Pulsa otra vez para eliminarlo de tus amigos")){closeSheets();socDrop(n.dataset.sounfriend,"Eliminado de tus amigos");}return;}
- if(n=t.closest("[data-soblock]")){if(armed("b"+n.dataset.soblock,"Pulsa otra vez para bloquear: dejaréis de ser amigos")){closeSheets();socBlock(n.dataset.soblock);}return;}
+ if(n=t.closest("[data-soblock]")){if(armed("b"+n.dataset.soblock,"Pulsa otra vez para bloquear: dejaréis de ser amigos")){closeSheets();if(cur==="profile")closeProfile();socBlock(n.dataset.soblock);}return;}
  if(n=t.closest("[data-soreport]")){reportUser(n.dataset.soreport);return;}
  if(n=t.closest("[data-soreportsend]")){sendReport(n);return;}
  if(n=t.closest("[data-sorec]")){openRecommend(n.dataset.sorec);return;}
+ if(n=t.closest("[data-psave]")){const k=n.dataset.psave;if(n.classList.contains("seen")){openDetail(k);return;}
+  quickAdd(k);const on=has(S.watchlist,k);n.innerHTML=on?I.bookmark:I.bookmarkO;n.setAttribute("aria-label",on?"Quitar de pendientes":"Guardar en pendientes");
+  n.classList.remove("pop");void n.offsetWidth;n.classList.add("pop");if(navigator.vibrate)navigator.vibrate(10);return;}
  if(n=t.closest("[data-sopick]")){const id=n.dataset.sopick;RC.sel.has(id)?RC.sel.delete(id):RC.sel.add(id);n.classList.toggle("on",RC.sel.has(id));const b=document.querySelector("[data-sosend]");if(b)b.disabled=!RC.sel.size;return;}
  if(n=t.closest("[data-sosend]")){sendRecommend(n);return;}
 },true);
-document.addEventListener("input",e=>{if(e.target.id==="soQ"){SOC.q=e.target.value;clearTimeout(soQT);soQT=setTimeout(runSearch,280);}
+document.addEventListener("input",e=>{if(e.target.id==="soQ"){SOC.q=e.target.value;const x=document.querySelector("#view-activity .sbx");if(x)x.classList.toggle("on",!!SOC.q.trim());
+  clearTimeout(soQT);soQT=setTimeout(()=>{fillActivity(true);if(actSearching())runSearch();},280);}
  if(e.target.id==="soUser"){const v=e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g,"");if(v!==e.target.value)e.target.value=v;}});
 
 function paintSyncRow(){
@@ -5297,6 +5523,7 @@ window.__back=function(){
  if(openKey){closeDetail();return true;}
  if(cur==="library"&&libList){libList=null;renderLibrary();return true;}
  if(cur==="home"&&exploring()){q="";genre=null;F={...F0};renderHome();return true;}
+ if(cur==="profile"){closeProfile();return true;}
  if(cur!=="home"){show("home");return true;}
  return false;
 };
@@ -5358,11 +5585,11 @@ window.scrollTo(0,0);
  renderHome();animateIn($("view-home"));paintNewsBadge();window.scrollTo(0,0);
  if(OAUTH_HASH)finishOAuth(OAUTH_HASH);else if(logged())cloudSync();
  if(logged())setTimeout(()=>socLoad().then(()=>{paintNewsBadge();handleInvite();}),2000);   // amigos: solicitudes, recomendaciones e invitaciones
- else if(PEND_INV&&sbOn())setTimeout(()=>{actTab="friends";show("activity");toast("Entra en tu cuenta para añadir a @"+PEND_INV);},1200);
+ else if(PEND_INV&&sbOn())setTimeout(()=>{show("activity");toast("Entra en tu cuenta para añadir a @"+PEND_INV);},1200);
  setTimeout(()=>pvRefresh(),2500);
  if(NATIVE&&natState().crash)setTimeout(()=>toast("La app se cerró por un fallo. Tienes el detalle en Ajustes"),1200);
  if(NATIVE){syncNative();if(!S.notifAsked&&(S.onboarded||!obFresh())){S.notifAsked=true;save();setTimeout(()=>{try{NATIVE.setEnabled(true);}catch(e){}},2500);}}   // la primera vez pide permiso y las activa
- setTimeout(()=>checkNews().then(c=>{if(c)toast(`${c} novedad${c>1?"es":""} de lo que sigues`);if(cur==="activity"&&c)fillActivity(true);}),1500);
+ setTimeout(()=>checkNews().then(c=>{if(c)toast(`${c} novedad${c>1?"es":""} de lo que sigues`);if(c&&$("nwsheet").classList.contains("open"))paintNews();}),1500);
 })();
 
 </script>

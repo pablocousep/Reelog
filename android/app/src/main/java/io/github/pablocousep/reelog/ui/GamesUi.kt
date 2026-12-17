@@ -34,28 +34,8 @@ import androidx.compose.ui.unit.sp
 import io.github.pablocousep.reelog.data.*
 import kotlinx.coroutines.delay
 
-/** Color de cada sección (chips, botones activos, pestaña) */
+/** Color de cada sección (burbuja junto a la barra, botones activos, pestaña) */
 val SEC_COLOR = mapOf(Sec.CINE to Color(0xFFFF453A), Sec.GAMES to Color(0xFF30D158))
-private val SECS = listOf(Triple(Sec.CINE, "Cine y series", Ic.clap), Triple(Sec.GAMES, "Videojuegos", Ic.pad))
-
-/** Fila de secciones (arriba de Inicio, Biblioteca y Mis juegos): cada una con su color */
-@Composable
-fun SecChips(modifier: Modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp)) {
-    Bus.rev.intValue
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SECS.forEach { (id, label, ic) ->
-            val on = Ui.sec == id; val col = SEC_COLOR[id]!!
-            val bg by animateColorAsState(if (on) col.copy(alpha = .2f) else Color(0x12FFFFFF), tween(250), label = "secb")
-            val fg by animateColorAsState(if (on) col else C.dim, tween(250), label = "secf")
-            Row(Modifier.clip(RoundedCornerShape(18.dp)).background(bg).border(1.dp, if (on) col.copy(alpha = .45f) else Color(0x1AFFFFFF), RoundedCornerShape(18.dp))
-                .clickable { if (!on) Haptic.tick(); Ui.pickSec(id) }.padding(horizontal = 13.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(ic, null, tint = fg, modifier = Modifier.size(16.dp))
-                Text(label, color = if (on) Color.White else C.dim, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp))
-            }
-        }
-    }
-}
-
 private val PILL = RoundedCornerShape(21.dp)
 
 /* ======================= INICIO de Videojuegos ======================= */
@@ -86,7 +66,6 @@ fun GamesHome() {
             IconBtn(Ic.gear, { Ui.sheet = Sheet.Settings })
         })
     }) {
-        item { SecChips() }
         item { GamesTop() }
         val gf = Ui.gf
         val f: (List<Title>) -> List<Title> = { l -> if (gf.count > 0) l.filter { gf.pass(it) } else l }
@@ -160,7 +139,6 @@ fun GamesScreen() {
     LaunchedEffect(Ui.gameTab) { if (Ui.gameTab == "b") Games.loadHome() }
     TabPage {
         item { PageTitle("Juegos") }
-        item { SecChips(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) }
         item { Segmented(listOf("a" to "Mis juegos", "b" to "Calendario"), Ui.gameTab, { Ui.gameTab = it }) }
         if (Ui.gameTab == "a") {
             if (playing.isEmpty() && pend.isEmpty() && done.isEmpty() && dropped.isEmpty()) item {

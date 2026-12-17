@@ -69,5 +69,11 @@ object Ic {
     val pad = icon("pad", SP("M7.2 6.5h9.6a5 5 0 0 1 4.9 5.9l-.9 4.9a2.7 2.7 0 0 1-4.7 1.3l-1.6-2.1H9.5l-1.6 2.1a2.7 2.7 0 0 1-4.7-1.3l-.9-4.9a5 5 0 0 1 4.9-5.9z" +
         "M6.6 9.6h1.6v1.6h1.6v1.6H8.2v1.6H6.6v-1.6H5v-1.6h1.6z" + circle(15.8f, 10.6f, 1.1f) + circle(17.8f, 12.8f, 1.1f), eo = true))
     val trophy = icon("trophy", SP("M7 3.5h10v6a5 5 0 0 1-10 0z", 2f), SP("M7 5.5H4.5v1.5A3 3 0 0 0 7.4 10M17 5.5h2.5v1.5a3 3 0 0 1-2.9 3M12 14.5v3.5M8.5 20.5h7", 2f))
+    val share = icon("share", SP("M12 3v12", 2f), SP("M7 8l5-5 5 5", 2f), SP("M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7", 2f))
+    val userPlus = icon("userPlus", SP(circle(9f, 8f, 4f), 2f), SP("M2 21a7 7 0 0 1 14 0", 2f), SP("M19 8v6M16 11h6", 2f))
+    val grid = icon("grid", SP(rect(3.5f, 3.5f, 17f, 17f, 2.5f), 2f), SP("M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17", 2f))
+    val lock = icon("lock", SP(rect(4f, 11f, 16f, 10f, 2f), 2f), SP("M8 11V7a4 4 0 0 1 8 0v4", 2f))
+    val bookmarkO = icon("bookmarkO", SP("M6 3h12v18l-6-4-6 4z", 2f))
+    val send = icon("send", SP("M21.5 2.5 10.6 13.4", 2f), SP("M21.5 2.5 14.6 21.5l-4-8.1-8.1-4z", 2f))
     val phone = icon("phone", SP("M8.5 2h7A2.5 2.5 0 0 1 18 4.5v15a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 6 19.5v-15A2.5 2.5 0 0 1 8.5 2zm1.5 16.6a.8.8 0 0 0 0 1.6h4a.8.8 0 0 0 0-1.6z"))
 }

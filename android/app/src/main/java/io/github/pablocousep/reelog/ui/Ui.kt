@@ -57,8 +57,8 @@ sealed class Sheet {
     data class Person(val id: Int) : Sheet()
     data object Stats : Sheet()
     data class SoSetup(val edit: Boolean) : Sheet()
-    data class AddFriends(val q: String) : Sheet()
-    data class FriendProfile(val id: String) : Sheet()
+    data object Friends : Sheet()
+    data object News : Sheet()
     data class Recommend(val k: String) : Sheet()
     data class Report(val id: String) : Sheet()
     data class Year(val y: String?) : Sheet()
@@ -85,16 +85,26 @@ object Ui {
         if (s == sec) return
         sec = s; io.github.pablocousep.reelog.data.Kv.write("reelog_sec", s)
         if (tab in listOf("progress", "movies", "games")) tab = "home"
-        libList = null; detail.clear(); stopTrailer()
+        libList = null; detail.clear(); pf.clear(); stopTrailer()
     }
     val detail = mutableStateListOf<String>()       // pila de fichas abiertas
+    /** Perfiles abiertos como páginas, como en Instagram (el último a la vista). La sección sigue debajo tal como estaba */
+    val pf = mutableStateListOf<String>()
+    fun openProfile(id: String) {
+        sheet = null; detail.clear()   // desde una ficha: la ficha se cierra y se abre el perfil
+        if (pf.lastOrNull() == id) return
+        pf.add(id); Haptic.tick()
+    }
+    fun closeProfile() { if (pf.isNotEmpty()) pf.removeAt(pf.size - 1) }
     val openKey get() = detail.lastOrNull()
     var sheet by mutableStateOf<Sheet?>(null)
     var toast by mutableStateOf<String?>(null); private var toastJob: Job? = null
     var snack by mutableStateOf<Snack?>(null); private var snackJob: Job? = null
     var libList by mutableStateOf<String?>(null)
     var gameTab by mutableStateOf("a")
-    var progTab by mutableStateOf("a"); var movTab by mutableStateOf("a"); var actTab by mutableStateOf("news")
+    var progTab by mutableStateOf("a"); var movTab by mutableStateOf("a")
+    /** Buscador de amigos de Actividad (y un contador para ponerle el cursor) */
+    var soQ by mutableStateOf(""); var focusSoQ by mutableStateOf(0)
     var wlFilter by mutableStateOf("all")
     /** Filtros del Inicio de Juegos (botón de filtrar, como en Cine y series). Se guardan en este dispositivo */
     var gf by mutableStateOf(GFilters.load())
@@ -162,6 +172,7 @@ object Ui {
         if (trailerFull != 0) { trailerFull = 0; trailerHold = true; return true }
         if (sheet != null) { closeSheet(); return true }
         if (detail.isNotEmpty()) { closeDetail(); return true }
+        if (pf.isNotEmpty()) { closeProfile(); return true }
         if (tab == "library" && libList != null) { libList = null; return true }
         if (tab == "home" && io.github.pablocousep.reelog.data.Explore.exploring) {
             io.github.pablocousep.reelog.data.Explore.q = ""; io.github.pablocousep.reelog.data.Explore.genre = null

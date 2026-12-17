@@ -11,6 +11,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.draw.shadow
@@ -116,13 +118,16 @@ fun AppRoot(onExit: () -> Unit) {
             }
             }
         }
+        // Perfiles: páginas encima de la sección (que sigue debajo tal como estaba); la barra de abajo sigue a la vista
+        ProfilePages()
         // Barra de navegación flotante
         Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             NowBar()
             // Barra de cristal con burbuja que se desliza a la pestaña activa (.nav y .nav .ind de la web)
             val TABS = if (Ui.sec == io.github.pablocousep.reelog.data.Sec.GAMES) TABS_GAMES else TABS_CINE
             val idx = TABS.indexOfFirst { it.first == Ui.tab }.coerceAtLeast(0)
-            BoxWithConstraints(Modifier.padding(horizontal = 14.dp).widthIn(max = 452.dp).fillMaxWidth()
+            Row(Modifier.padding(horizontal = 14.dp).widthIn(max = 530.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BoxWithConstraints(Modifier.weight(1f)
                 .shadow(30.dp, NAV, ambientColor = Color.Black, spotColor = Color.Black)
                 .glass(NAV, tint = Color(0x6B1E1E22), blur = 20.dp, sat = 1.4f, bright = .82f, hi = .22f)
                 .background(Brush.verticalGradient(0f to Color(0x21FFFFFF), .34f to Color(0x08FFFFFF), .62f to Color.Transparent)).padding(6.dp)) {
@@ -139,12 +144,14 @@ fun AppRoot(onExit: () -> Unit) {
                         // Al pulsar otra pestaña, foto de la que está a la vista para que salga deslizándose
                         LaunchedEffect(down) { if (down && Ui.tab != id) try { val b = shot.toImageBitmap(); snap[0] = android.os.SystemClock.uptimeMillis(); snap[1] = b } catch (e: Exception) { } }
                         val sc by animateFloatAsState(if (down) .84f else 1f, spring(dampingRatio = .55f, stiffness = 500f), label = "navs")
-                        Box(Modifier.width(bw).height(56.dp).clickable(src, null) { if (Ui.tab != id) Haptic.tick(); if (Ui.tab == id && id == "library") Ui.libList = null; Ui.tab = id; Ui.detail.clear() }, contentAlignment = Alignment.Center) {
+                        Box(Modifier.width(bw).height(56.dp).clickable(src, null) { if (Ui.tab != id) Haptic.tick(); if (Ui.tab == id && id == "library") Ui.libList = null; Ui.tab = id; Ui.detail.clear(); Ui.pf.clear() }, contentAlignment = Alignment.Center) {
                             Icon(ic, label, tint = tint, modifier = Modifier.size(28.dp).scale(sc))
-                            if (id == "activity" && (News.unread() > 0 || io.github.pablocousep.reelog.data.Social.unread() > 0)) Box(Modifier.align(Alignment.Center).offset(x = 13.dp, y = (-12).dp).size(8.dp).clip(CircleShape).background(C.accent))
+                            if (id == "activity" && io.github.pablocousep.reelog.data.Social.unread() > 0) Box(Modifier.align(Alignment.Center).offset(x = 13.dp, y = (-12).dp).size(8.dp).clip(CircleShape).background(C.accent))
                         }
                     }
                 }
+            }
+            SecBubble()
             }
         }
         // Ficha (encima de todo, salvo hojas)
@@ -189,6 +196,27 @@ fun AppRoot(onExit: () -> Unit) {
 }
 
 private val NAV = RoundedCornerShape(36.dp)
+
+/** Burbuja junto a la barra (.secbub de la web): lleva a la otra sección, Videojuegos o Cine y series, con su icono y su color */
+@Composable
+private fun SecBubble() {
+    val other = if (Ui.sec == io.github.pablocousep.reelog.data.Sec.GAMES) io.github.pablocousep.reelog.data.Sec.CINE else io.github.pablocousep.reelog.data.Sec.GAMES
+    val games = other == io.github.pablocousep.reelog.data.Sec.GAMES
+    // Al cambiar, el icono nuevo entra girando y creciendo (secflip de la web); al abrir la app, ya está quieto
+    val t = remember { Animatable(1f) }
+    val first = remember { mutableStateOf(true) }
+    LaunchedEffect(other) { if (first.value) first.value = false else { t.snapTo(0f); t.animateTo(1f, spring(dampingRatio = .55f, stiffness = 380f)) } }
+    Box(Modifier.size(68.dp).press({ Haptic.tick(); Ui.pickSec(other) }, .88f)
+        .semantics { contentDescription = if (games) "Cambiar a Videojuegos" else "Cambiar a Cine y series" }) {
+        Box(Modifier.fillMaxSize().shadow(30.dp, NAV, ambientColor = Color.Black, spotColor = Color.Black)
+            .glass(NAV, tint = Color(0x6B1E1E22), blur = 20.dp, sat = 1.4f, bright = .82f, hi = .22f)
+            .background(Brush.verticalGradient(0f to Color(0x21FFFFFF), .34f to Color(0x08FFFFFF), .62f to Color.Transparent)), contentAlignment = Alignment.Center) {
+            Icon(if (games) Ic.pad else Ic.clap, null, tint = SEC_COLOR[other]!!, modifier = Modifier.size(28.dp).graphicsLayer {
+                val v = t.value; alpha = v.coerceIn(0f, 1f); rotationZ = -120f * (1f - v); scaleX = .3f + .7f * v; scaleY = scaleX
+            })
+        }
+    }
+}
 private val IND = RoundedCornerShape(30.dp)
 private val TOAST = RoundedCornerShape(22.dp)
 private val NOW = RoundedCornerShape(22.dp)

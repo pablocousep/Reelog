@@ -49,11 +49,11 @@ object Social {
         return when (r.str("status")) { "accepted" -> "friend"; "blocked" -> "blocked"; else -> if (r.str("requester") == me) "sent" else "received" }
     }
 
-    /** Fichas que vienen de la biblioteca de un amigo: solo claves de TMDB e imágenes de TMDB */
+    /** Fichas que vienen de la biblioteca de un amigo: solo claves de TMDB o IGDB e imágenes de TMDB o IGDB */
     private fun adopt(k: String, m: JSONObject?) {
-        if (m == null || !Regex("^[mt]\\d+$").matches(k) || m.str("key") != k || Store.cache[k] != null) return
+        if (m == null || !Regex("^[mtg]\\d+$").matches(k) || m.str("key") != k || Store.cache[k] != null) return
         val c = JSONObject(m.toString())
-        listOf("poster", "backdrop").forEach { f -> if (!c.str(f).startsWith("https://image.tmdb.org/")) c.put(f, JSONObject.NULL) }
+        listOf("poster", "backdrop").forEach { f -> c.str(f).let { u -> if (!u.startsWith("https://image.tmdb.org/") && !u.startsWith("https://images.igdb.com/")) c.put(f, JSONObject.NULL) } }
         c.put("title", c.str("title").take(200))
         Store.cache[k] = Title(k).apply { absorb(c) }
     }
@@ -75,7 +75,7 @@ object Social {
             }
             people.clear(); friends.forEach { people[it.str("user_id")] = it }
             val others = rows.map { if (it.str("requester") == uid) it.str("addressee") else it.str("requester") }.toSet().filter { it !in people }
-            if (others.isNotEmpty()) (Cloud.sb("/rest/v1/profiles?user_id=in.(${others.joinToString(",")})&select=user_id,username,name,photo") as? JSONArray).objects().forEach { people[it.str("user_id")] = it }
+            if (others.isNotEmpty()) (Cloud.sb("/rest/v1/profiles?user_id=in.(${others.joinToString(",")})&select=user_id,username,name,photo,bio") as? JSONArray).objects().forEach { people[it.str("user_id")] = it }
             friends.forEach { f -> data(f).optJSONObject("items")?.let { its -> its.keys().forEach { k -> adopt(k, its.optJSONObject(k)) } } }
             recos.forEach { r -> r.optJSONObject("item")?.let { m -> val k = m.str("key"); if (k.isNotEmpty() && Store.cache[k] == null) Store.cache[k] = Title(k).apply { absorb(m) } } }
             t = System.currentTimeMillis(); err = ""
@@ -120,13 +120,22 @@ object Social {
         } catch (e: Exception) { null }
     }
     /** null si ha ido bien; si no, el mensaje de error */
-    suspend fun saveProfile(u: String, n: String): String? = try {
+    suspend fun saveProfile(u: String, n: String, bio: String? = null): String? = try {
         Cloud.sb("/rest/v1/profiles?on_conflict=user_id", "POST",
-            JSONObject().put("user_id", myId()).put("username", u).put("name", n).put("photo", photoThumb() ?: JSONObject.NULL),
+            JSONObject().put("user_id", myId()).put("username", u).put("name", n).put("photo", photoThumb() ?: JSONObject.NULL).apply { if (bio != null) put("bio", bio) },
             mapOf("Prefer" to "return=minimal,resolution=merge-duplicates"))
         load(true); null
     } catch (e: Exception) {
         if ((e as? HttpError)?.status == 409 || Regex("duplicate|unique", RegexOption.IGNORE_CASE).containsMatchIn(e.message.orEmpty())) "Ese nombre de usuario ya está cogido. Prueba otro." else Cloud.explain(e)
+    }
+    /** Tus datos con la misma forma que los de un amigo (friend_libraries): tu perfil se ve como lo ven ellos */
+    fun myData(): JSONObject {
+        val eps = JSONObject(); Store.eps.forEach { (k, v) -> if (v.isNotEmpty()) eps.put(k, v.size) }
+        val games = JSONObject(); Store.games.forEach { (k, v) -> games.put(k, v) }
+        return JSONObject().put("watched", JSONArray(Store.watched)).put("watchedAt", JSONObject(Store.watchedAt as Map<*, *>))
+            .put("watchlist", JSONArray(Store.watchlist)).put("favorites", JSONArray(Store.favorites)).put("ratings", JSONObject(Store.ratings as Map<*, *>))
+            .put("activity", JSONArray(Store.activity.map { it.json() })).put("diary", JSONArray(Store.diary.map { it.json() }))
+            .put("lists", JSONArray(Store.lists.map { it.json() })).put("items", JSONObject()).put("eps", eps).put("games", games)
     }
     /** Al cambiar la foto en Ajustes, se actualiza también la del perfil */
     suspend fun photoSync() {

@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -338,7 +339,7 @@ fun PillBtn(label: String, icon: ImageVector? = null, big: Boolean = false, onCl
 }
 
 @Composable
-fun IconBtn(icon: ImageVector, onClick: () -> Unit, badge: Int = 0, size: Dp = 42.dp) {
+fun IconBtn(icon: ImageVector, onClick: () -> Unit, badge: Int = 0, size: Dp = 42.dp, dot: Boolean = false) {
     io.github.pablocousep.reelog.data.Bus.rev.intValue
     Box(Modifier.size(size).press({ Haptic.tap(); onClick() }, .88f)) {
         Box(Modifier.fillMaxSize().glass(CircleShape, tint = Color(0x612C2C30), fallback = C.elev, border = Color(0x21FFFFFF), blur = 14.dp, sat = 1f, bright = .58f, hi = .16f), contentAlignment = Alignment.Center) {
@@ -349,6 +350,10 @@ fun IconBtn(icon: ImageVector, onClick: () -> Unit, badge: Int = 0, size: Dp = 4
             .background(Color.Black).padding(2.dp).clip(RoundedCornerShape(7.dp)).background(C.accent).padding(horizontal = 3.dp), contentAlignment = Alignment.Center) {
             Text("$badge", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 10.sp)
         }
+        // Punto rojo (.nbdot): aparece con un pequeño rebote
+        val ds by androidx.compose.animation.core.animateFloatAsState(if (dot) 1f else 0f, androidx.compose.animation.core.spring(.5f, 500f), label = "dot")
+        if (ds > 0f) Box(Modifier.align(Alignment.TopEnd).offset(x = (-6).dp, y = 6.dp).size(11.dp).graphicsLayer(scaleX = ds, scaleY = ds)
+            .clip(CircleShape).background(Color(0xE6141416)).padding(2.dp).clip(CircleShape).background(C.accent))
     }
 }
 

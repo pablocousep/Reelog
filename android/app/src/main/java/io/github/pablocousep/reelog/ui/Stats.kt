@@ -67,7 +67,7 @@ private fun parseRt(s: String): Int {
     val m = Regex("(\\d+)\\s*m").find(s)?.groupValues?.get(1)?.toInt() ?: 0
     return h * 60 + m
 }
-private fun movieMin(m: Title) = if (m.rtMin > 0) m.rtMin else parseRt(m.runtime).takeIf { it > 0 } ?: 100
+internal fun movieMin(m: Title) = if (m.rtMin > 0) m.rtMin else parseRt(m.runtime).takeIf { it > 0 } ?: 100
 private fun epMin(k: String) = Store.item(k)?.epRun?.takeIf { it > 0 } ?: 40
 
 /** Título de bloque dentro de una hoja (.sheet h5) */
