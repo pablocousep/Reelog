@@ -72,6 +72,7 @@ object Ic {
     val share = icon("share", SP("M12 3v12", 2f), SP("M7 8l5-5 5 5", 2f), SP("M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7", 2f))
     val userPlus = icon("userPlus", SP(circle(9f, 8f, 4f), 2f), SP("M2 21a7 7 0 0 1 14 0", 2f), SP("M19 8v6M16 11h6", 2f))
     val grid = icon("grid", SP(rect(3.5f, 3.5f, 17f, 17f, 2.5f), 2f), SP("M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17", 2f))
+    val cam = icon("cam", SP("M4 8h3l2-3h6l2 3h3v11H4z", 2f), SP(circle(12f, 13f, 3.5f), 2f))
     val lock = icon("lock", SP(rect(4f, 11f, 16f, 10f, 2f), 2f), SP("M8 11V7a4 4 0 0 1 8 0v4", 2f))
     val bookmarkO = icon("bookmarkO", SP("M6 3h12v18l-6-4-6 4z", 2f))
     val send = icon("send", SP("M21.5 2.5 10.6 13.4", 2f), SP("M21.5 2.5 14.6 21.5l-4-8.1-8.1-4z", 2f))

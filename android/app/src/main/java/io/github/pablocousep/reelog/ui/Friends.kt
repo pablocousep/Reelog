@@ -30,6 +30,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
@@ -550,6 +552,66 @@ private fun PfBtn(label: String, modifier: Modifier, icon: ImageVector? = null, 
         Text(label, color = if (white) Color.Black else Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 
+/** Editar tu perfil en el propio perfil: la foto lleva una cámara y el nombre, el usuario y la biografía pasan a ser campos */
+@Composable
+private fun PfEditor(p: JSONObject) {
+    val me = Social.me
+    var n by remember { mutableStateOf(me?.str("name").orEmpty()) }
+    var u by remember { mutableStateOf(me?.str("username").orEmpty()) }
+    var bio by remember { mutableStateOf(me?.str("bio").orEmpty()) }
+    var st by remember { mutableStateOf<String?>(null) }; var busy by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.padding(start = 2.dp).semantics { contentDescription = "Cambiar foto" }) {
+            Box(Modifier.clip(CircleShape).clickable { Native.pickPhoto() }) { SFace(p, 88.dp, xl = true) }
+            Box(Modifier.align(Alignment.BottomEnd).offset(2.dp, 2.dp).size(32.dp).clip(CircleShape).background(Color.Black).padding(3.dp).clip(CircleShape).background(Color.White)
+                .clickable { Native.pickPhoto() }, contentAlignment = Alignment.Center) { Icon(Ic.cam, null, tint = Color.Black, modifier = Modifier.size(15.dp)) }
+        }
+        Column(Modifier.weight(1f).padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            PfIn(n, { n = it.take(60) }, "Nombre", big = true)
+            PfIn(u, { u = it.lowercase().replace(Regex("[^a-z0-9_.]"), "").take(20) }, "usuario", at = true)
+        }
+    }
+    PfIn(bio, { bio = it.take(150) }, "Biografía (opcional)", max = 150)
+    Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PfBtn("Cancelar", Modifier.weight(1f)) { Ui.pfEdit = false }
+        PfBtn(if (busy) "Guardando…" else "Guardar", Modifier.weight(1f), white = true) {
+            if (busy) return@PfBtn
+            val uu = u.trim().removePrefix("@")
+            if (!Regex("^[a-z0-9_.]{3,20}$").matches(uu)) { st = "De 3 a 20 caracteres: minúsculas, números, punto o guion bajo."; return@PfBtn }
+            busy = true; st = null
+            Cloud0.launch {
+                val e = Social.saveProfile(uu, n.trim().take(60), bio.trim().take(150))
+                busy = false
+                if (e != null) st = e else { Ui.show("Perfil guardado"); Social.askName = false; Ui.pfEdit = false; Haptic.tick() }
+            }
+        }
+    }
+    Status(st, true)
+}
+
+/** Campo del perfil en edición: con borde que se ilumina al escribir */
+@Composable
+private fun PfIn(v: String, onV: (String) -> Unit, ph: String, big: Boolean = false, at: Boolean = false, max: Int = 0) {
+    val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val foc by src.collectIsFocusedAsState()
+    val bc by animateColorAsState(if (foc) Color(0x80FFFFFF) else Color(0x2EFFFFFF), tween(200), label = "pfin")
+    val sh = RoundedCornerShape(12.dp)
+    val ts = TextStyle(color = Color.White, fontSize = if (big) 18.sp else if (max > 0) 14.5.sp else 15.sp, fontWeight = if (big) FontWeight.ExtraBold else FontWeight.Normal,
+        lineHeight = if (max > 0) 21.sp else androidx.compose.ui.unit.TextUnit.Unspecified)
+    Column(Modifier.fillMaxWidth().clip(sh).background(Color(0x0FFFFFFF)).border(1.dp, bc, sh).padding(horizontal = 12.dp, vertical = 10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (at) Text("@", color = C.dim, fontSize = 15.sp, modifier = Modifier.padding(end = 1.dp))
+            Box(Modifier.weight(1f)) {
+                if (v.isEmpty()) Text(ph, style = ts.copy(color = C.faint))
+                BasicTextField(v, onV, singleLine = max == 0, textStyle = ts, cursorBrush = SolidColor(Color.White), interactionSource = src,
+                    keyboardOptions = if (at) KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false) else KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier.fillMaxWidth().then(if (max > 0) Modifier.heightIn(min = 64.dp) else Modifier))
+            }
+        }
+        if (max > 0) Text("${v.length}/$max", color = Color(0xFF6E6E73), fontSize = 12.sp, modifier = Modifier.align(Alignment.End))
+    }
+}
+
 /** Pestañas del perfil: Vistas (cuadrícula de carátulas), Actividad (día a día) y Favoritas y reseñas */
 private val PFT = listOf(Triple("grid", "Vistas", Ic.grid), Triple("act", "Actividad", Ic.clock), Triple("fav", "Favoritas y reseñas", Ic.star))
 
@@ -605,6 +667,8 @@ private fun ProfileBody(id: String, me: Boolean, f: JSONObject?, p: JSONObject) 
     val d = if (me) Social.myData() else f?.let { Social.data(it) }
     val fr: Int? = if (me) (if (Social.t > 0 && Social.me != null) Social.friends.size else null) else f?.takeIf { it.has("friends") }?.optInt("friends")
     val u = p.str("username")
+    val editing = me && Ui.pfEdit && Social.me != null
+    if (editing) PfEditor(p) else {
     // Foto y, a su lado, nombre, @usuario y amigos
     Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.padding(start = 2.dp)) { SFace(p, 88.dp, xl = true) }
@@ -628,13 +692,14 @@ private fun ProfileBody(id: String, me: Boolean, f: JSONObject?, p: JSONObject) 
             Btn("Elegir nombre de usuario", Modifier.fillMaxWidth()) { Ui.sheet = Sheet.SoSetup(false) }
         }
         Social.me != null -> Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PfBtn("Editar perfil", Modifier.weight(1f)) { Ui.sheet = Sheet.SoSetup(true) }
+            PfBtn("Editar perfil", Modifier.weight(1f)) { Ui.pfEdit = true; Haptic.tick() }
             PfBtn("Compartir perfil", Modifier.weight(1f), Ic.share) { shareInvite() }
         }
     } else if (f != null && d != null) {
         val mine = (Store.watched + Store.eps.keys).toSet(); val common = d.optJSONArray("watched").strings().count { it in mine }
         if (common > 0) Text("$common ${if (common == 1) "título visto" else "títulos vistos"} por los dos", color = C.green, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+    }
     }
     if (!me && f == null) {
         // Sin amistad: lo que ve y juega no se enseña
@@ -646,6 +711,9 @@ private fun ProfileBody(id: String, me: Boolean, f: JSONObject?, p: JSONObject) 
         return
     }
     if (d == null) return
+    val dim by androidx.compose.animation.core.animateFloatAsState(if (editing) .3f else 1f, tween(300), label = "pfdim")
+    // ModulateAlpha: se apaga sin pasar por una capa aparte, que recortaría la cuadrícula a todo el ancho
+    Box { Column(Modifier.graphicsLayer { alpha = dim; compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha }) {
     // Las cifras en tarjetas grandes de 2 × 2
     val c = pfCounts(d); val hr = pfHours(d)
     Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -678,6 +746,9 @@ private fun ProfileBody(id: String, me: Boolean, f: JSONObject?, p: JSONObject) 
         (slideInHorizontally(tween(340, easing = CubicBezierEasing(.22f, 1f, .36f, 1f))) { it / 4 * dir } + fadeIn(tween(220))) togetherWith
             (slideOutHorizontally(tween(220)) { -it / 4 * dir } + fadeOut(tween(160))) using SizeTransform(clip = false)
     }, label = "pfbody") { t -> Column(Modifier.fillMaxWidth().padding(top = if (t == "grid") 2.dp else 12.dp)) { ProfileTab(me, d, t) } }
+    }
+    if (editing) Box(Modifier.matchParentSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } })
+    }
     if (!me) Column(Modifier.padding(top = 18.dp, bottom = 6.dp)) {
         Btn("Eliminar de amigos", Modifier.fillMaxWidth(), ghost = true) {
             if (armed("u$id", "Pulsa otra vez para eliminarlo de tus amigos")) soDo { Social.drop(id, "Eliminado de tus amigos") }

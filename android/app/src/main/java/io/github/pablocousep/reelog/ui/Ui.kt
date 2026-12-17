@@ -90,12 +90,14 @@ object Ui {
     val detail = mutableStateListOf<String>()       // pila de fichas abiertas
     /** Perfiles abiertos como páginas, como en Instagram (el último a la vista). La sección sigue debajo tal como estaba */
     val pf = mutableStateListOf<String>()
+    /** Tu perfil en modo edición: el nombre, el usuario y la biografía pasan a ser campos en el propio perfil */
+    var pfEdit by mutableStateOf(false)
     fun openProfile(id: String) {
         sheet = null; detail.clear()   // desde una ficha: la ficha se cierra y se abre el perfil
         if (pf.lastOrNull() == id) return
-        pf.add(id); Haptic.tick()
+        pfEdit = false; pf.add(id); Haptic.tick()
     }
-    fun closeProfile() { if (pf.isNotEmpty()) pf.removeAt(pf.size - 1) }
+    fun closeProfile() { pfEdit = false; if (pf.isNotEmpty()) pf.removeAt(pf.size - 1) }
     val openKey get() = detail.lastOrNull()
     var sheet by mutableStateOf<Sheet?>(null)
     var toast by mutableStateOf<String?>(null); private var toastJob: Job? = null
@@ -172,6 +174,7 @@ object Ui {
         if (trailerFull != 0) { trailerFull = 0; trailerHold = true; return true }
         if (sheet != null) { closeSheet(); return true }
         if (detail.isNotEmpty()) { closeDetail(); return true }
+        if (pf.isNotEmpty() && pfEdit) { pfEdit = false; return true }
         if (pf.isNotEmpty()) { closeProfile(); return true }
         if (tab == "library" && libList != null) { libList = null; return true }
         if (tab == "home" && io.github.pablocousep.reelog.data.Explore.exploring) {

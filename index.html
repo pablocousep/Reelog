@@ -1346,12 +1346,62 @@
   .pftabs button{flex:1;display:flex;justify-content:center;padding:11px 0 10px;background:none;border:0;border-bottom:1.5px solid transparent;margin-bottom:-1px;color:#6e6e73;cursor:pointer;transition:color .2s}
   .pftabs button.on{color:#fff;border-bottom-color:#fff}
   .pftabs svg{width:22px;height:22px}
+  .pftabs button span{display:none}
+  /* Editar en el propio perfil: la foto lleva una cámara y el nombre, el usuario y la biografía pasan a ser campos */
+  .pfav{position:relative;display:block;cursor:pointer;flex:none;border-radius:50%}
+  .pfcam{position:absolute;right:-2px;bottom:-2px;width:32px;height:32px;border-radius:50%;background:#fff;color:#000;display:flex;align-items:center;justify-content:center;border:3px solid #000}
+  .pfcam svg{width:15px;height:15px}
+  .pfin{display:block;width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);border-radius:12px;color:#fff;font:inherit;font-size:15px;padding:10px 12px;outline:none;transition:border-color .2s}
+  .pfin:focus,.pfin:focus-within{border-color:rgba(255,255,255,.5)}
+  input.pfin.big{font-size:18px;font-weight:800}
+  .pfin.at{display:flex;align-items:center;gap:1px;margin-top:8px}.pfin.at span{color:#8e8e93}
+  .pfin.at input{flex:1;min-width:0;background:none;border:0;color:#fff;font:inherit;outline:none;padding:0}
+  .pfin.area{margin-top:12px;display:flex;flex-direction:column}
+  .pfin.area textarea{background:none;border:0;color:#fff;font:inherit;font-size:14.5px;line-height:1.5;resize:none;outline:none;padding:0;min-height:64px}
+  .pfin.area i{font-style:normal;color:#6e6e73;font-size:12px;align-self:flex-end}
+  .pfed .pfid{display:flex;flex-direction:column}
+  .pfpage.editing .pfcards,.pfpage.editing .pfmain{opacity:.3;pointer-events:none;transition:opacity .3s}
+  #view-profile #soSt:empty{display:none}
   .pfgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:2px -18px 0}
   .pfg{position:relative;aspect-ratio:2/3;overflow:hidden;cursor:pointer;background:#1c1c1e;animation:rise .5s var(--smooth) both;animation-delay:calc(var(--i,0)*25ms)}
   .pfg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   .pfgr{position:absolute;left:6px;bottom:6px;font-size:11.5px;font-weight:700;color:var(--star);background:rgba(0,0,0,.6);padding:1px 6px;border-radius:8px}
   .calm .pfg{animation:none!important}
   #pfBody>.sohelp{padding:22px 6px}
+  /* En el ordenador, dos columnas: a la izquierda tu tarjeta (fija al bajar) y a la derecha las pestañas y la cuadrícula */
+  @media (min-width:900px){
+   #view-profile .topbar{max-width:1180px}
+   .pfpage{max-width:1180px;display:flex;gap:28px;align-items:flex-start;padding:8px 28px 130px;overflow:visible}
+   .pfside{width:340px;flex:none;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);border-radius:24px;padding:24px 20px 20px;text-align:center}
+   .pfmain{flex:1;min-width:0}
+   .pfside .pfrow{flex-direction:column;gap:0;margin:0}
+   .pfside .pfrow .sface.xl{width:112px;height:112px;font-size:42px;margin:0}
+   .pfside .pfid{margin-top:14px;width:100%}
+   .pfside .pfname{font-size:22px}
+   .pfside .pfffr,.pfside .pffr{margin-top:4px}
+   .pfside .pfbio{margin-top:10px}
+   .pfside .pfbtns{margin-top:16px}
+   .pfside .pfcards{margin:16px 0 0}
+   .pfside .pfc{text-align:left}
+   .pfside .pfc b{font-size:24px}
+   .pfside .pfc span{white-space:normal;line-height:1.3}
+   .pfmain .fpact{max-width:380px;margin:26px auto 6px}
+   .pfside .pfin{text-align:left}
+   .pfside .pfw{display:none}
+   .pfside input.pfin.big{text-align:center}
+   .pfside .pfpriv{margin-top:10px}
+   .pftabs{margin:0;justify-content:center;gap:48px;border-bottom:0;border-top:1px solid rgba(255,255,255,.1)}
+   .pftabs button{flex:none;gap:7px;align-items:center;padding:15px 0 14px;border-bottom:0;border-top:1.5px solid transparent;margin:-1px 0 0;font-size:12.5px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+   .pftabs button.on{border-top-color:#fff}
+   .pftabs button span{display:inline}
+   .pftabs svg{width:16px;height:16px}
+   .pfgrid{grid-template-columns:repeat(5,1fr);gap:6px;margin:4px 0 0}
+   .pfg{border-radius:10px}
+   .pfpage .dblock.flush{margin:0}.pfpage .dblock.flush h4{padding:0}.pfpage .dblock.flush .rail{padding:2px 0 4px}
+   .pfmain .pfpriv{padding-top:90px;font-size:15px}
+   .pfmain .pfpriv svg{width:40px;height:40px;margin-bottom:10px}
+  }
+  @media (min-width:900px) and (min-height:720px){.pfside{position:sticky;top:76px}}
   .pfbio{font-size:14.5px;line-height:1.45;margin-top:4px;white-space:pre-line;overflow-wrap:anywhere}
   .pfbtns{display:flex;gap:8px;margin:14px 0 0}
   .pfbtns .btn{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 12px;font-size:14.5px}
@@ -1360,7 +1410,7 @@
   .pfwide{width:100%;margin-bottom:16px}
   .pfpage .ghead{padding-left:0;padding-right:0}
   .pfpriv{text-align:center;padding:26px 10px 8px;color:var(--text-dim);font-size:14px}
-  .pfpriv svg{width:28px;height:28px;margin-bottom:6px}
+  .pfpriv svg{width:28px;height:28px;margin:0 auto 6px}
   .pfpriv .sbtn{margin:12px auto 0}
   .sobio{min-height:74px;margin-top:10px}
   /* Feed de amigos como publicaciones de Instagram: quién y cuándo, la imagen grande, botones y su nota */
@@ -1730,6 +1780,7 @@ I.share='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width
 I.userPlus='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M19 8v6M16 11h6"/></svg>';
 I.bookmarkO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>';
 I.send='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2.5 10.6 13.4"/><path d="M21.5 2.5 14.6 21.5l-4-8.1-8.1-4z"/></svg>';
+I.cam='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 I.grid='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17"/></svg>';
 I.lock='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 I.clock='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>';
@@ -3066,6 +3117,7 @@ $("photoFile").addEventListener("change",async e=>{
   const sz=Math.min(w,h);x.drawImage(im,(w-sz)/2,(h-sz)/2,sz,sz,0,0,256,256);
   S.photo=c.toDataURL("image/jpeg",.86);save();socPhotoSync();
   paintAvatar($("profAv"));document.querySelectorAll(".topbar .avatar").forEach(paintAvatar);
+  if(cur==="profile"&&isMe(SOC.open)){const fa=document.querySelector("#view-profile .pfrow .sface");if(fa&&PF.edit)fa.outerHTML=sface(Object.assign({},SOC.me||{},{user_id:myId()||"me",photo:S.photo}),"xl");else if(!PF.edit)renderProfile();}
   $("btnPhotoDel").style.display="";toast("Foto actualizada");
  }catch(err){toast("No se pudo leer esa imagen. Prueba con otra (JPG o PNG).");}
  finally{inp.value="";}
@@ -3486,10 +3538,10 @@ const VERB_G={watched:["watched","Terminado",I.trophy],playing:["playing","Empez
 const TABS_C=[["home","Inicio",I.home],["progress","Series",I.tv],["movies","Películas",I.clap],["activity","Actividad",I.people],["library","Biblioteca",I.lib]];
 const TABS_G=[["home","Inicio",I.home],["games","Juegos",I.pad],["activity","Actividad",I.people],["library","Biblioteca",I.lib]];
 let TABS=SEC==="games"?TABS_G:TABS_C;
-const RENDER={home:()=>renderHome(),progress:renderProgress,movies:renderMovies,activity:renderActivity,library:renderLibrary,games:()=>renderGames(),profile:()=>renderProfile()};
+const RENDER={home:()=>renderHome(),progress:renderProgress,movies:renderMovies,activity:renderActivity,library:renderLibrary,games:()=>renderGames(),profile:()=>{if(!PF.edit)renderProfile();}};
 let cur="home";
 /* Perfil como una página más (como en Instagram): se abre sobre la sección en la que estabas, que sigue marcada en la barra; «atrás» vuelve al perfil anterior o a esa sección, donde la dejaste */
-var PF={from:"activity",y:0,stack:[]};
+var PF={from:"activity",y:0,stack:[],edit:false};   // edit: tu perfil en modo edición (los campos en el propio perfil)
 function buildNav(){$("nav").innerHTML=`<div class="ind" id="ind"></div><div class="nlogo" aria-hidden="true"><img src="logo-r.svg" alt="" onerror="this.parentNode.remove()"></div>`+TABS.map(([v,l,ic])=>`<button data-nav="${v}" aria-label="${l}" title="${l}">${ic}<span class="nl">${l}</span>${v==="activity"?`<span class="nb" id="navBadge"></span>`:""}</button>`).join("")+`<button class="nset" data-settings aria-label="Ajustes" title="Ajustes">${I.gear}<span class="nl">Ajustes</span></button>`;}
 buildNav();paintSecBub();
 function syncNav(){
@@ -4542,7 +4594,7 @@ async function socLoad(force){
 function socRepaint(){
  if(cur==="activity"&&!document.querySelector(".sheet.open")){const y=window.scrollY;fillActivity(true);window.scrollTo(0,y);}
  if($("frsheet").classList.contains("open"))paintFriendSheet();
- if(cur==="profile"&&SOC.open){const y=window.scrollY;renderProfile();window.scrollTo(0,y);}
+ if(cur==="profile"&&SOC.open&&!PF.edit){const y=window.scrollY;renderProfile();window.scrollTo(0,y);}
  if(openKey){const e=$("dFriends"),m=item(openKey);if(e&&m)e.outerHTML=friendsBlock(m);}
 }
 async function socDo(fn,okMsg){
@@ -4597,6 +4649,7 @@ async function saveProfile(btn){
   await socLoad(true);
   if(btn.dataset.sosave==="2"){OB.step=Math.min(OB.step+1,OB_STEPS.length-1);obPaint();}
   else if(btn.closest(".sheet"))closeSheets();
+  else if(btn.closest("#view-profile"))PF.edit=false;
   socRepaint();
   if(PEND_INV)openFriendSheet(PEND_INV);
  }catch(e){btn.disabled=false;st(e&&(e.status===409||/duplicate|unique/i.test(e.message))?"Ese nombre de usuario ya está cogido. Prueba otro.":syncExplain(e),"err");}
@@ -4753,12 +4806,12 @@ function openFriendProfile(id){
  if(openKey){openKey=null;$("overlay").classList.remove("open");}   // desde una ficha: la ficha se cierra y se abre el perfil
  if(cur==="profile"){if(id===SOC.open){window.scrollTo({top:0,behavior:"smooth"});return;}PF.stack.push({id:SOC.open,pt:SOC.pt,y:window.scrollY});}
  else{PF.from=cur;PF.y=window.scrollY;PF.stack=[];}
- SOC.pt="grid";SOC.open=id;
+ SOC.pt="grid";SOC.open=id;PF.edit=false;
  if(cur==="profile"){renderProfile();pfSlide(1);window.scrollTo(0,0);}else show("profile");
  if(navigator.vibrate)navigator.vibrate(8);
 }
 function closeProfile(){
- const prev=PF.stack.pop();
+ PF.edit=false;const prev=PF.stack.pop();
  if(prev){SOC.open=prev.id;SOC.pt=prev.pt;renderProfile();pfSlide(-1);window.scrollTo(0,prev.y);return;}
  SOC.open=null;const y=PF.y;show(PF.from||"activity");window.scrollTo(0,y);
 }
@@ -4780,17 +4833,27 @@ function pfHours(d){
 /* Cabecera del perfil: foto con aro, nombre, @usuario y amigos; biografía, botones y las cifras en tarjetas grandes */
 function pfHead(p,me,d,fr){
  const named=!me||SOC.me,nf=n=>Number(n).toLocaleString("es-ES");
- let h=`<div class="pfrow">${sface(p,"xl")}<div class="pfid">${named?`<div class="pfname">${esc(pname(p))}</div>`:`<div class="pfname">Tu perfil</div>`}
+ let h;
+ if(me&&PF.edit&&SOC.me){
+  const b=SOC.me.bio||"";
+  h=`<div class="pfrow pfed"><label class="pfav" for="photoFile" aria-label="Cambiar foto">${sface(p,"xl")}<span class="pfcam">${I.cam}</span></label>
+   <div class="pfid"><input class="pfin big" id="soName" maxlength="60" placeholder="Nombre" autocomplete="off" value="${esc(SOC.me.name||"")}">
+   <div class="pfin at"><span>@</span><input id="soUser" maxlength="20" placeholder="usuario" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(SOC.me.username||"")}"></div></div></div>
+   <div class="pfin area"><textarea id="soBio" maxlength="150" rows="3" placeholder="Biografía (opcional)">${esc(b)}</textarea><i id="soBioN">${b.length}/150</i></div>
+   <div class="pfbtns"><button class="btn ghost" data-soeditx>Cancelar</button><button class="btn" data-sosave="1">Guardar</button></div><div class="status idle" id="soSt"></div>`;
+ }else{
+ h=`<div class="pfrow">${sface(p,"xl")}<div class="pfid">${named?`<div class="pfname">${esc(pname(p))}</div>`:`<div class="pfname">Tu perfil</div>`}
    ${p.username?`<div class="pfuser">@${esc(p.username)}</div>`:me?`<div class="pfuser">Aún sin nombre de usuario</div>`:""}
    ${fr!=null?`<button class="pffr" ${me?"data-sofriends":"tabindex=\"-1\""}><b>${nf(fr)}</b> <span>${fr===1?"amigo":"amigos"}</span></button>`:""}</div></div>`;
  if(p.bio)h+=`<div class="pfbio">${esc(p.bio)}</div>`;
  if(me){
   if(!logged())h+=`<p class="pfhint">Entra para tener tu perfil, añadir amigos y ver lo que ven y juegan.</p><button class="btn pfwide" data-socin>Entrar o crear una cuenta</button>`;
   else if(!SOC.me&&SOC.t)h+=`<p class="pfhint">Elige tu nombre de usuario para que tus amigos te encuentren.</p><button class="btn pfwide" data-sosetup>Elegir nombre de usuario</button>`;
-  else if(SOC.me)h+=`<div class="pfbtns"><button class="btn ghost" data-soedit>Editar perfil</button><button class="btn ghost" data-soinvite>${I.share}<span>Compartir perfil</span></button></div>`;
+  else if(SOC.me)h+=`<div class="pfbtns"><button class="btn ghost" data-soedit>Editar perfil</button><button class="btn ghost" data-soinvite>${I.share}<span>Compartir<span class="pfw"> perfil</span></span></button></div>`;
  }else if(d){
   const mine=new Set([...S.watched,...Object.keys(S.eps)]),common=(d.watched||[]).filter(k=>mine.has(k)).length;
   if(common)h+=`<p class="fpcommon">${common} ${common===1?"título visto":"títulos vistos"} por los dos</p>`;
+ }
  }
  if(d){const c=pfCounts(d),hr=pfHours(d),cd=(ic,cls,n,l)=>`<div class="pfc ${cls}">${ic}<b>${n}</b><span>${l}</span></div>`;
   h+=`<div class="pfcards">${cd(I.clap,"mv",nf(c.mv),c.mv===1?"película":"películas")}${cd(I.tv,"sr",nf(c.sr),c.sr===1?"serie":"series")}${cd(I.pad,"gm",nf(c.gm),c.gm===1?"juego":"juegos")}${cd(I.clock,"hr",nf(hr)+" h","delante de la pantalla")}</div>`;}
@@ -4800,12 +4863,12 @@ function paintFriendProfile(id){
  const me=isMe(id),f=me?null:friendOf(id),p=me?Object.assign({},SOC.me||{},{user_id:myId()||"me",photo:okPhoto(S.photo)?S.photo:SOC.me&&SOC.me.photo}):(f||SOC.people[id]);
  if(!p){closeProfile();return;}
  const el=$("view-profile"),top=`<div class="topbar pftb"><div class="iconbtn" data-pfback aria-label="Volver">${I.back}</div><div class="ltitle">${p.username?"@"+esc(p.username):me?"Tu perfil":""}</div></div>`;
- if(!me&&!f){el.innerHTML=top+`<div class="pfpage">${pfHead(p,false,null,null)}<div class="pfpriv">${I.lock}<p>Lo que ve y juega solo lo ven sus amigos.</p>${relBtn(id)}</div></div>`;return;}
- el.innerHTML=top+`<div class="pfpage">${pfHead(p,me,me?myData():f.data,me?(SOC.t&&SOC.me?SOC.friends.length:null):f.friends)}
-  <div class="pftabs" role="tablist">${PFT.map(([k,l,ic])=>`<button class="${SOC.pt===k?"on":""}" data-pft="${k}" role="tab" aria-label="${l}">${ic()}</button>`).join("")}</div>
+ if(!me&&!f){el.innerHTML=top+`<div class="pfpage"><div class="pfside">${pfHead(p,false,null,null)}</div><div class="pfmain"><div class="pfpriv">${I.lock}<p>Lo que ve y juega solo lo ven sus amigos.</p>${relBtn(id)}</div></div></div>`;return;}
+ el.innerHTML=top+`<div class="pfpage${me&&PF.edit&&SOC.me?" editing":""}"><div class="pfside">${pfHead(p,me,me?myData():f.data,me?(SOC.t&&SOC.me?SOC.friends.length:null):f.friends)}</div>
+  <div class="pfmain"><div class="pftabs" role="tablist">${PFT.map(([k,l,ic])=>`<button class="${SOC.pt===k?"on":""}" data-pft="${k}" role="tab" aria-label="${l}">${ic()}<span>${l}</span></button>`).join("")}</div>
   <div id="pfBody">${pfTab(id)}</div>
   ${me?"":`<div class="fpact"><button class="btn ghost" data-sounfriend="${id}">Eliminar de amigos</button>
-  <div class="fplinks"><button class="linkbtn" data-soblock="${id}">Bloquear</button><button class="linkbtn" data-soreport="${id}">Denunciar</button></div></div>`}</div>`;
+  <div class="fplinks"><button class="linkbtn" data-soblock="${id}">Bloquear</button><button class="linkbtn" data-soreport="${id}">Denunciar</button></div></div>`}</div></div>`;
 }
 const PFT=[["grid","Vistas",()=>I.grid],["act","Actividad",()=>I.clock],["fav","Favoritas y reseñas",()=>I.star]];
 /* Pestañas del perfil: Vistas (cuadrícula de carátulas, como las fotos de Instagram), Actividad (día a día) y Favoritas y reseñas */
@@ -4892,7 +4955,8 @@ document.addEventListener("click",e=>{
  if(n=t.closest("[data-socin]")){paintSync();openSh("csheet");return;}
  if(t.closest("[data-soretry]")){SOC.err="";SOC.t=0;socLoad(true).then(socRepaint);renderActivity();return;}
  if(n=t.closest("[data-sosave]")){saveProfile(n);return;}
- if(t.closest("[data-soedit]")){$("frbody").innerHTML=`<div class="socsetup in">${setupHTML(true)}</div>`;openSh("frsheet");return;}
+ if(t.closest("[data-soedit]")){PF.edit=true;renderProfile();if(navigator.vibrate)navigator.vibrate(8);return;}
+ if(t.closest("[data-soeditx]")){PF.edit=false;renderProfile();return;}
  if(t.closest("[data-soadd]")){openFriendSheet();return;}
  if(t.closest("[data-soinvite]")){shareInvite();return;}
  if(t.closest("[data-socopy]")){copyInvite();return;}
@@ -4914,6 +4978,7 @@ document.addEventListener("click",e=>{
 },true);
 document.addEventListener("input",e=>{if(e.target.id==="soQ"){SOC.q=e.target.value;const x=document.querySelector("#view-activity .sbx");if(x)x.classList.toggle("on",!!SOC.q.trim());
   clearTimeout(soQT);soQT=setTimeout(()=>{fillActivity(true);if(actSearching())runSearch();},280);}
+ if(e.target.id==="soBio"){const n=$("soBioN");if(n)n.textContent=e.target.value.length+"/150";}
  if(e.target.id==="soUser"){const v=e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g,"");if(v!==e.target.value)e.target.value=v;}});
 
 function paintSyncRow(){
@@ -5523,6 +5588,7 @@ window.__back=function(){
  if(openKey){closeDetail();return true;}
  if(cur==="library"&&libList){libList=null;renderLibrary();return true;}
  if(cur==="home"&&exploring()){q="";genre=null;F={...F0};renderHome();return true;}
+ if(cur==="profile"&&PF.edit){PF.edit=false;renderProfile();return true;}
  if(cur==="profile"){closeProfile();return true;}
  if(cur!=="home"){show("home");return true;}
  return false;
