@@ -177,6 +177,7 @@ object Cloud {
                     val remote = row.optJSONObject("data") ?: JSONObject()
                     doc = merge3(base ?: JSONObject(), local, remote) as JSONObject
                     quiet = true; Store.applyDoc(doc); quiet = false
+                    scope.launch { kotlinx.coroutines.delay(800); Tmdb.animeScan() }   // lo que llega de otro dispositivo, a su sección
                     doc = Store.snapshot()
                     rev = if (jeq(doc, remote)) row.optInt("rev") else push(doc, row.optInt("rev"))
                 }

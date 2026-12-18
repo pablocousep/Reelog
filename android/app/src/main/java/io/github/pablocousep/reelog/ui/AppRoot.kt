@@ -11,6 +11,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.drawWithContent
@@ -154,6 +157,7 @@ fun AppRoot(onExit: () -> Unit) {
             SecBubble()
             }
         }
+        SecMenu()
         // Ficha (encima de todo, salvo hojas)
         AnimatedVisibility(Ui.detail.isNotEmpty(), enter = slideInVertically(tween(420)) { it } + fadeIn(), exit = slideOutVertically(tween(320)) { it } + fadeOut()) {
             val k = Ui.detail.lastOrNull()
@@ -197,26 +201,58 @@ fun AppRoot(onExit: () -> Unit) {
 
 private val NAV = RoundedCornerShape(36.dp)
 
-/** Burbuja junto a la barra (.secbub de la web): lleva a la otra sección, Videojuegos o Cine y series, con su icono y su color */
+/** Las tres secciones: id, nombre e icono (SECS de la web) */
+val SECS = listOf(Triple(io.github.pablocousep.reelog.data.Sec.CINE, "Cine y series", Ic.clap), Triple(io.github.pablocousep.reelog.data.Sec.ANIME, "Anime", Ic.torii),
+    Triple(io.github.pablocousep.reelog.data.Sec.GAMES, "Videojuegos", Ic.pad))
+
+/** Burbuja junto a la barra (.secbub de la web): enseña las otras dos secciones y abre su menú */
 @Composable
 private fun SecBubble() {
-    val other = if (Ui.sec == io.github.pablocousep.reelog.data.Sec.GAMES) io.github.pablocousep.reelog.data.Sec.CINE else io.github.pablocousep.reelog.data.Sec.GAMES
-    val games = other == io.github.pablocousep.reelog.data.Sec.GAMES
-    // Al cambiar, el icono nuevo entra girando y creciendo (secflip de la web); al abrir la app, ya está quieto
+    val others = SECS.filter { it.first != Ui.sec }
+    // Al cambiar, los iconos nuevos entran girando y creciendo (secflip de la web); al abrir la app, ya están quietos
     val t = remember { Animatable(1f) }
     val first = remember { mutableStateOf(true) }
-    LaunchedEffect(other) { if (first.value) first.value = false else { t.snapTo(0f); t.animateTo(1f, spring(dampingRatio = .55f, stiffness = 380f)) } }
-    Box(Modifier.size(68.dp).press({ Haptic.tick(); Ui.pickSec(other) }, .88f)
-        .semantics { contentDescription = if (games) "Cambiar a Videojuegos" else "Cambiar a Cine y series" }) {
+    LaunchedEffect(Ui.sec) { if (first.value) first.value = false else { t.snapTo(0f); t.animateTo(1f, spring(dampingRatio = .55f, stiffness = 380f)) } }
+    val sc by animateFloatAsState(if (Ui.secMenu) .92f else 1f, spring(dampingRatio = .6f, stiffness = 500f), label = "sbs")
+    Box(Modifier.size(68.dp).scale(sc).press({ Haptic.tick(); Ui.secMenu = !Ui.secMenu }, .88f)
+        .semantics { contentDescription = "Cambiar a " + others.joinToString(" o ") { it.second } }) {
         Box(Modifier.fillMaxSize().shadow(30.dp, NAV, ambientColor = Color.Black, spotColor = Color.Black)
             .glass(NAV, tint = Color(0x6B1E1E22), blur = 20.dp, sat = 1.4f, bright = .82f, hi = .22f)
             .background(Brush.verticalGradient(0f to Color(0x21FFFFFF), .34f to Color(0x08FFFFFF), .62f to Color.Transparent)), contentAlignment = Alignment.Center) {
-            Icon(if (games) Ic.pad else Ic.clap, null, tint = SEC_COLOR[other]!!, modifier = Modifier.size(28.dp).graphicsLayer {
-                val v = t.value; alpha = v.coerceIn(0f, 1f); rotationZ = -120f * (1f - v); scaleX = .3f + .7f * v; scaleY = scaleX
-            })
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                others.forEach { (id, _, ic) ->
+                    Icon(ic, null, tint = SEC_COLOR[id]!!, modifier = Modifier.size(23.dp).graphicsLayer {
+                        val v = t.value; alpha = v.coerceIn(0f, 1f); rotationZ = -120f * (1f - v); scaleX = .3f + .7f * v; scaleY = scaleX
+                    })
+                }
+            }
         }
     }
 }
+
+/** Menú de secciones (.secmenu de la web): sale encima de la burbuja con las otras dos; tocar fuera lo cierra */
+@Composable
+private fun BoxScope.SecMenu() {
+    if (Ui.secMenu) Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { Ui.secMenu = false } })
+    Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 82.dp).padding(horizontal = 14.dp).widthIn(max = 530.dp).fillMaxWidth()) {
+        AnimatedVisibility(Ui.secMenu, Modifier.align(Alignment.BottomEnd),
+            enter = fadeIn(tween(200)) + scaleIn(spring(dampingRatio = .62f, stiffness = 420f), initialScale = .92f, transformOrigin = TransformOrigin(1f, 1f)) + slideInVertically(tween(300)) { it / 12 },
+            exit = fadeOut(tween(150)) + scaleOut(tween(150), targetScale = .92f, transformOrigin = TransformOrigin(1f, 1f))) {
+            Column(Modifier.widthIn(min = 200.dp).shadow(40.dp, MENU, ambientColor = Color.Black, spotColor = Color.Black)
+                .glass(MENU, tint = Color(0xB81E1E22), blur = 24.dp, sat = 1.5f, hi = .2f, border = Color(0x24FFFFFF)).padding(7.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SECS.filter { it.first != Ui.sec }.forEach { (id, label, ic) ->
+                    val c = SEC_COLOR[id]!!
+                    Row(Modifier.clip(RoundedCornerShape(17.dp)).clickable { Haptic.tick(); Ui.pickSec(id) }.padding(start = 10.dp, end = 16.dp, top = 10.dp, bottom = 10.dp)
+                        .semantics { contentDescription = label }, verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(c.copy(alpha = .2f)), contentAlignment = Alignment.Center) { Icon(ic, null, tint = c, modifier = Modifier.size(23.dp)) }
+                        Text(label, color = Color.White, fontSize = 15.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 12.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+private val MENU = RoundedCornerShape(24.dp)
 private val IND = RoundedCornerShape(30.dp)
 private val TOAST = RoundedCornerShape(22.dp)
 private val NOW = RoundedCornerShape(22.dp)

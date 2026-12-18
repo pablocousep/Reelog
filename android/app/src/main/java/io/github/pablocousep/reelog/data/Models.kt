@@ -44,6 +44,7 @@ class Title(val key: String) {
     var dev = ""
     var stores: List<String> = emptyList()     // tiendas y launchers (steam, epic, riot…)
     var endless = false                        // sin final (Valorant, Fortnite…)
+    var anime: Boolean? = null                 // animación japonesa (sección Anime); null = aún no se sabe
 
     // Solo en memoria (no se guarda)
     @Volatile var full = false
@@ -83,6 +84,7 @@ class Title(val key: String) {
         if (dev.isNotEmpty()) put("dev", dev)
         if (stores.isNotEmpty()) put("stores", jarr(stores))
         if (endless) put("endless", true)
+        anime?.let { put("anime", it) }
     }
 
     /** Copia los datos guardados (S.items o la nube) en esta ficha */
@@ -106,6 +108,7 @@ class Title(val key: String) {
         dev = o.str("dev", dev)
         o.optJSONArray("stores")?.let { stores = it.strings() }
         if (o.has("endless")) endless = o.optBoolean("endless")
+        if (o.has("anime") && !o.isNull("anime")) anime = o.optBoolean("anime")
     }
 }
 

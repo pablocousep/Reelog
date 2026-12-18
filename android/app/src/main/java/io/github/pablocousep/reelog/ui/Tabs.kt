@@ -31,7 +31,7 @@ import io.github.pablocousep.reelog.data.*
 @Composable
 fun SeriesScreen() {
     Bus.rev.intValue
-    val l = Store.followed()
+    val l = Store.followedIn(Ui.sec)
     LaunchedEffect(Unit) { l.filter { !it.full && it.tmdb != 0 }.take(25).forEach { Tmdb.ensureFull(it) } }
     LaunchedEffect(Ui.progTab, Tmdb.mode) { if (Ui.progTab == "b" && Tmdb.mode == "live" && Tmdb.tvUpcoming == null) Tmdb.loadTvUpcoming() }
     TabPage {
@@ -61,8 +61,8 @@ fun SeriesScreen() {
 fun MoviesScreen() {
     Bus.rev.intValue
     val today = Dates.today()
-    val p = Store.watchlist.mapNotNull { Store.item(it) }.filter { it.type == "película" }
-    val recent = Store.watched.mapNotNull { Store.item(it) }.filter { it.type == "película" }.sortedByDescending { Store.watchedAt[it.key].orEmpty() }.take(15)
+    val p = Store.watchlist.mapNotNull { Store.item(it) }.filter { it.type == "película" && Sec.of(it.key) == Ui.sec }
+    val recent = Store.watched.mapNotNull { Store.item(it) }.filter { it.type == "película" && Sec.of(it.key) == Ui.sec }.sortedByDescending { Store.watchedAt[it.key].orEmpty() }.take(15)
     LaunchedEffect(Unit) { (p + recent).filter { !it.full && it.tmdb != 0 }.take(25).forEach { Tmdb.ensureFull(it) } }
     TabPage {
         item { PageTitle("Películas") }
@@ -290,7 +290,7 @@ fun LibraryScreen() {
                 IconBtn(Ic.plus, { Ui.sheet = Sheet.NewList(null) }, size = 38.dp)
             }
             if (lists.isEmpty()) Column(Modifier.fillMaxWidth().padding(start = 30.dp, end = 30.dp, top = 26.dp, bottom = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(if (g) "Crea una lista para agrupar tus juegos." else "Crea una lista para agrupar tus películas y series.", color = C.dim, fontSize = 15.sp, lineHeight = 22.5.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text(if (g) "Crea una lista para agrupar tus juegos." else if (Ui.sec == Sec.ANIME) "Crea una lista para agrupar tus animes." else "Crea una lista para agrupar tus películas y series.", color = C.dim, fontSize = 15.sp, lineHeight = 22.5.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 Box(Modifier.padding(top = 16.dp)) { PillBtn("Nueva lista", big = true) { Ui.sheet = Sheet.NewList(null) } }
             } else Group { lists.forEach { L ->
                 val cov = (L.cover?.let { Store.item(it) } ?: L.items.mapNotNull { Store.item(it) }.lastOrNull { it.poster != null })

@@ -26,12 +26,15 @@ object Explore {
     var loading by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
     var page = 0; var total = 1; private var token = 0
+    /** Resultados de la búsqueda que se han quedado en la otra sección (Cine ↔ Anime): para ofrecer «Ver en Anime» */
+    var other by mutableStateOf(0)
+    private val anime get() = Tmdb.sec == Sec.ANIME
     private val seen = mutableSetOf<String>()
 
     val exploring get() = q.isNotBlank() || genre != null || f.count > 0
     val atEnd get() = page >= total
 
-    fun genreList(): List<String> = (if (f.type == "tv") Tmdb.tlist else Tmdb.mlist).map { it.second }
+    fun genreList(): List<String> = (if (f.type == "tv") Tmdb.tlist else Tmdb.mlist).filter { !(anime && it.first == 16) }.map { it.second }
 
     fun label(): String {
         if (q.isNotBlank()) return "Resultados"
@@ -41,7 +44,7 @@ object Explore {
         if (f.year >= 0) p.add(YEARS[f.year].l); if (f.min > 0) p.add("${f.min}+")
         if (f.prov.isNotEmpty()) p.add(if (f.prov == "mine") "Mis plataformas" else Tmdb.provs.find { it.id.toString() == f.prov }?.name ?: "En streaming")
         if (f.rt > 0) p.add("≤ ${f.rt} min")
-        return if (p.isNotEmpty()) p.joinToString(" · ") else "Tendencias"
+        return if (p.isNotEmpty()) p.joinToString(" · ") else if (anime) "Anime popular" else "Tendencias"
     }
 
     private fun passes(m: Title): Boolean {
@@ -71,34 +74,46 @@ object Explore {
             p["watch_region"] = Tmdb.REGION; p["with_watch_monetization_types"] = "flatrate|free|ads"
         }
         if (f.rt > 0) { p["with_runtime.lte"] = f.rt; p["with_runtime.gte"] = 1 }
+        if (anime) {   // solo animación japonesa, y sin lo infantil si no se pide un género
+            p["with_original_language"] = "ja"; p["with_genres"] = p["with_genres"]?.let { "16,$it" } ?: "16"
+            if (type == "tv" && genre == null) p["without_genres"] = "10762"
+            if (!p.containsKey("vote_count.gte")) p["vote_count.gte"] = 30
+        }
         return p
     }
 
     private suspend fun fetchPage(page: Int): Pair<List<Title>, Int> {
-        val qq = q.trim()
+        val qq = q.trim(); val a = anime
+        val mine = { l: List<Title> -> l.filter { (it.anime == true) == a } }   // cada sección, lo suyo
         if (qq.isNotEmpty()) {
             val d = Tmdb.api(if (f.type == "all") "/search/multi" else "/search/${f.type}", mapOf("query" to qq, "page" to page, "include_adult" to "false"))
-            return Tmdb.mapAll(d, if (f.type == "all") null else f.type).filter(::passes) to d.optInt("total_pages", 1)
+            val all = Tmdb.mapAll(d, if (f.type == "all") null else f.type).filter(::passes)
+            other += all.count { it.poster != null && (it.anime == true) != a }
+            return mine(all) to d.optInt("total_pages", 1)
         }
-        if (f.count == 0 && genre == null) { val d = Tmdb.api("/trending/all/week", mapOf("page" to page)); return Tmdb.mapAll(d) to d.optInt("total_pages", 1) }
+        if (f.count == 0 && genre == null && !a) { val d = Tmdb.api("/trending/all/week", mapOf("page" to page)); return mine(Tmdb.mapAll(d)) to d.optInt("total_pages", 1) }
         val types = if (f.type == "all") listOf("movie", "tv") else listOf(f.type)
         val rs = coroutineScope {
             types.map { t -> async { params(t, page)?.let { p -> val d = Tmdb.api("/discover/$t", p); Tmdb.mapAll(d, t) to d.optInt("total_pages", 1) } ?: (emptyList<Title>() to 0) } }.awaitAll()
         }
         val out = mutableListOf<Title>(); val mx = rs.maxOf { it.first.size }
         for (i in 0 until mx) rs.forEach { r -> r.first.getOrNull(i)?.let(out::add) }
-        return out to maxOf(1, rs.maxOf { it.second })
+        return mine(out).filter { !a || Tmdb.latin.matches(it.title) } to maxOf(1, rs.maxOf { it.second })
     }
 
     suspend fun load(reset: Boolean) {
-        if (reset) { token++; page = 0; total = 1; seen.clear(); items = emptyList(); error = null; loading = false }
+        if (reset) { token++; page = 0; total = 1; seen.clear(); items = emptyList(); error = null; loading = false; other = 0 }
         if (loading || page >= total || Tmdb.mode != "live") return
         val tk = token; loading = true
         try {
-            val (l, t) = fetchPage(page + 1)
-            if (tk != token) return
-            page++; total = minOf(t, 500)
-            val fresh = l.filter { it.poster != null && seen.add(it.key) }
+            // Con el filtro de sección, una página puede quedarse vacía: se pide la siguiente (hasta 5)
+            var tries = 0; var fresh: List<Title>
+            do {
+                val (l, t) = fetchPage(page + 1)
+                if (tk != token) return
+                page++; total = minOf(t, 500)
+                fresh = l.filter { it.poster != null && seen.add(it.key) }
+            } while (fresh.isEmpty() && page < total && ++tries < 5)
             items = items + fresh
         } catch (e: Exception) {
             if (tk == token && page == 0) error = "Sin conexión."

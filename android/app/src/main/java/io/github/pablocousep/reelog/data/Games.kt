@@ -17,8 +17,13 @@ import java.util.concurrent.ConcurrentHashMap
 
 /** Secciones de Reelog: cada tipo de contenido va por separado (búsqueda, biblioteca, inicio…) */
 object Sec {
-    const val CINE = "cine"; const val GAMES = "games"
-    fun of(k: String?): String = if (k != null && k.startsWith("g")) GAMES else CINE
+    const val CINE = "cine"; const val ANIME = "anime"; const val GAMES = "games"
+    fun of(k: String?): String = when {
+        k == null -> CINE
+        k.startsWith("g") -> GAMES
+        Store.item(k)?.anime == true -> ANIME   // el anime va solo en su sección
+        else -> CINE
+    }
     fun inSec(k: String?, s: String) = of(k) == s
 }
 

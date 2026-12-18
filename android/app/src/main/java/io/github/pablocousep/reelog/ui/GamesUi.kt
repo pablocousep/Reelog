@@ -35,7 +35,7 @@ import io.github.pablocousep.reelog.data.*
 import kotlinx.coroutines.delay
 
 /** Color de cada sección (burbuja junto a la barra, botones activos, pestaña) */
-val SEC_COLOR = mapOf(Sec.CINE to Color(0xFFFF453A), Sec.GAMES to Color(0xFF30D158))
+val SEC_COLOR = mapOf(Sec.CINE to Color(0xFFFF453A), Sec.ANIME to Color(0xFFBF5AF2), Sec.GAMES to Color(0xFF30D158))
 private val PILL = RoundedCornerShape(21.dp)
 
 /* ======================= INICIO de Videojuegos ======================= */

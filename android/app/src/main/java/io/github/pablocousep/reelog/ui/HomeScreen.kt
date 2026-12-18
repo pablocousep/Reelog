@@ -134,21 +134,21 @@ private fun LazyListScope.homeBlocks(live: Boolean) {
         when (id) {
             "hero" -> Tmdb.trending.firstOrNull()?.let { h -> item(key = "hero") { Hero(h) } }
             "cont" -> {
-                val l = Store.followed().filter { it.seasons != null && Store.nextEp(it) != null && Store.watchedCount(it.key) > 0 }.take(3)
+                val l = Store.followedIn(Ui.sec).filter { it.seasons != null && Store.nextEp(it) != null && Store.watchedCount(it.key) > 0 }.take(3)
                 if (l.isNotEmpty()) item(key = "cont") {
                     Column { SectionTitle("Continuar viendo") { Ui.tab = "progress" }; l.forEach { SeriesRow(it, Ui::open, Act::markNext) } }
                 }
             }
             "wl" -> {
-                val wl = Store.watchlist.filter { !it.startsWith("g") }.mapNotNull { Store.item(it) }.reversed()
+                val wl = Store.watchlist.filter { io.github.pablocousep.reelog.data.Sec.of(it) == Ui.sec }.mapNotNull { Store.item(it) }.reversed()
                 if (wl.isNotEmpty()) item(key = "wl") { Column { SectionTitle("Pendiente de ver") { Ui.tab = "library"; Ui.libList = "watchlist" }; Rail(wl, Ui::open, Act::quickAdd) } }
             }
             "rec" -> if (live) {
                 val l = Tmdb.recs.filter { it.key !in Store.watched && it.key !in Store.watchlist }
                 if (l.isNotEmpty()) item(key = "rec") { Column { SectionTitle("Para ti", "según lo que ves y valoras"); Rail(l, Ui::open, Act::quickAdd) } }
             }
-            "trend" -> if (live && Tmdb.trending.size > 1) item(key = "trend") { Column { SectionTitle("Tendencias") { Explore.genre = null; Explore.f = io.github.pablocousep.reelog.data.Filters(sort = "popular") }; Rail(Tmdb.trending.drop(1), Ui::open, Act::quickAdd) } }
-            "movies" -> if (live && Tmdb.movies.isNotEmpty()) item(key = "movies") { Column { SectionTitle("Películas populares") { Explore.f = io.github.pablocousep.reelog.data.Filters(type = "movie") }; Rail(Tmdb.movies, Ui::open, Act::quickAdd) } }
+            "trend" -> if (live && Tmdb.trending.size > 1) item(key = "trend") { Column { SectionTitle(if (Ui.sec == io.github.pablocousep.reelog.data.Sec.ANIME) "En emisión" else "Tendencias") { Explore.genre = null; Explore.f = io.github.pablocousep.reelog.data.Filters(sort = "popular") }; Rail(Tmdb.trending.drop(1), Ui::open, Act::quickAdd) } }
+            "movies" -> if (live && Tmdb.movies.isNotEmpty()) item(key = "movies") { Column { SectionTitle(if (Ui.sec == io.github.pablocousep.reelog.data.Sec.ANIME) "Películas de anime" else "Películas populares") { Explore.f = io.github.pablocousep.reelog.data.Filters(type = "movie") }; Rail(Tmdb.movies, Ui::open, Act::quickAdd) } }
             "series" -> if (live && Tmdb.series.isNotEmpty()) item(key = "series") { Column { SectionTitle("Series que arrasan") { Explore.f = io.github.pablocousep.reelog.data.Filters(type = "tv") }; Rail(Tmdb.series, Ui::open, Act::quickAdd) } }
         }
     }
@@ -184,7 +184,14 @@ private fun LazyListScope.exploreItems() {
             items(gs) { g -> Chip(g, Explore.genre == g) { Explore.genre = if (Explore.genre == g) null else g } }
         }
     }
-    item(key = "exhead") { SubHead(Explore.label()) }
+    item(key = "exhead") {
+        // Buscando en Cine algo que es anime (o al revés): botón para verlo en la otra sección
+        val o = if (Ui.sec == io.github.pablocousep.reelog.data.Sec.ANIME) io.github.pablocousep.reelog.data.Sec.CINE else io.github.pablocousep.reelog.data.Sec.ANIME
+        if (Explore.q.isNotBlank() && Explore.other > 0) Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(Explore.label(), color = C.dim, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            OtherSecBtn(o)
+        } else SubHead(Explore.label())
+    }
     val rows = Explore.items.chunked(3)
     items(rows.size, key = { "r$it" }) { i ->
         Row(Modifier.padding(horizontal = 16.dp).padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -196,10 +203,28 @@ private fun LazyListScope.exploreItems() {
         when {
             Explore.error != null -> Offline { Cloud0.launch { Explore.load(true) } }
             Explore.loading -> Spin()
+            Explore.items.isEmpty() && Explore.atEnd && Explore.q.isNotBlank() && Explore.other > 0 -> {
+                val o = if (Ui.sec == io.github.pablocousep.reelog.data.Sec.ANIME) io.github.pablocousep.reelog.data.Sec.CINE else io.github.pablocousep.reelog.data.Sec.ANIME
+                Column(Modifier.fillMaxWidth().padding(top = 30.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(if (o == io.github.pablocousep.reelog.data.Sec.ANIME) Ic.torii else Ic.clap, null, tint = C.dim, modifier = Modifier.size(40.dp))
+                    Text("Lo que buscas está en ${secName(o)}.", color = C.dim, fontSize = 15.sp, modifier = Modifier.padding(top = 12.dp, bottom = 16.dp))
+                    OtherSecBtn(o)
+                }
+            }
             Explore.items.isEmpty() && Explore.atEnd -> EmptyState(emptyList(), Ic.search, "Sin resultados", "Prueba otro título o cambia los filtros.")
             Explore.atEnd && Explore.page > 1 -> Text("Has llegado al final.", color = C.faint, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().padding(20.dp))
         }
     }
+}
+
+fun secName(s: String) = when (s) { io.github.pablocousep.reelog.data.Sec.ANIME -> "Anime"; io.github.pablocousep.reelog.data.Sec.GAMES -> "Videojuegos"; else -> "Cine y series" }
+
+/** «Ver en Anime» / «Ver en Cine y series»: lleva la búsqueda a la otra sección */
+@Composable
+private fun OtherSecBtn(o: String) = Row(Modifier.clip(RoundedCornerShape(20.dp)).background(Color(0x12FFFFFF)).border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(20.dp))
+    .press({ Haptic.tick(); Ui.pickSec(o) }, .95f).padding(horizontal = 13.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+    Icon(if (o == io.github.pablocousep.reelog.data.Sec.ANIME) Ic.torii else Ic.clap, null, tint = SEC_COLOR[o]!!, modifier = Modifier.size(15.dp))
+    Text("Ver en ${secName(o)}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp))
 }
 
 /** Atajo para lanzar corrutinas fuera de un composable */

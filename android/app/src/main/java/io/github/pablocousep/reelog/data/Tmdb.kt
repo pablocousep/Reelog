@@ -32,6 +32,24 @@ object Tmdb {
     var series by mutableStateOf<List<Title>>(emptyList())
     var upcoming by mutableStateOf<List<Title>>(emptyList())
     var tvUpcoming by mutableStateOf<List<Title>?>(null)
+    /** Cine y Anime tienen sus propias listas; trending, movies… son las de la sección abierta */
+    class Cat { var trending = emptyList<Title>(); var movies = emptyList<Title>(); var series = emptyList<Title>(); var upcoming = emptyList<Title>(); var tvUpcoming: List<Title>? = null }
+    private val cats = mapOf(Sec.CINE to Cat(), Sec.ANIME to Cat())
+    var sec = Sec.CINE; private set
+    fun useSec(s: String) {
+        sec = if (s == Sec.ANIME) Sec.ANIME else Sec.CINE
+        val c = cats.getValue(sec)
+        trending = c.trending; movies = c.movies; series = c.series; upcoming = c.upcoming; tvUpcoming = c.tvUpcoming
+        recs = recCache[sec] ?: emptyList()
+    }
+    /** Anime: animación (16) japonesa */
+    val AQ = mapOf("with_genres" to "16", "with_original_language" to "ja")
+    fun isAnime(r: JSONObject): Boolean {
+        if (r.str("original_language") != "ja") return false
+        r.optJSONArray("genre_ids")?.let { a -> return (0 until a.length()).any { a.optInt(it) == 16 } }
+        return r.optJSONArray("genres").objects().any { it.optInt("id") == 16 }
+    }
+    val latin = Regex("^[\\p{IsLatin}\\d\\s\\p{P}\\p{S}]+$")
     var genresMovie: Map<Int, String> = emptyMap(); var genresTv: Map<Int, String> = emptyMap()
     var mlist: List<Pair<Int, String>> = emptyList(); var tlist: List<Pair<Int, String>> = emptyList()
     var provs by mutableStateOf(listOf(Provider(8, "Netflix", null), Provider(119, "Prime Video", null), Provider(337, "Disney+", null),
@@ -68,6 +86,7 @@ object Tmdb {
         it.rating = r.optDouble("vote_average", 0.0).let { v -> if (v.isNaN()) 0.0 else v }
         it.poster = r.strOrNull("poster_path")?.let { p -> IMG + "w342" + p }
         it.backdrop = r.strOrNull("backdrop_path")?.let { p -> IMG + BDSIZE + p }
+        if (r.has("original_language") && r.has("genre_ids")) it.anime = isAnime(r)
         if (!it.full) {
             val ids = r.optJSONArray("genre_ids")
             it.genres = (0 until (ids?.length() ?: 0)).mapNotNull { i -> gm[ids!!.optInt(i)] }
@@ -102,10 +121,22 @@ object Tmdb {
         tlist = gt.optJSONArray("genres").objects().map { it.optInt("id") to it.str("name") }
         genresMovie = mlist.toMap(); genresTv = tlist.toMap()
         val r = listOf(async { api("/trending/all/week") }, async { api("/movie/popular") }, async { api("/tv/popular") }, async { api("/movie/upcoming", mapOf("region" to "ES")) }).awaitAll()
-        trending = mapAll(r[0]).filter { it.poster != null }
-        movies = mapAll(r[1], "movie").filter { it.poster != null }
-        series = mapAll(r[2], "tv").filter { it.poster != null }
-        upcoming = mapAll(r[3], "movie").filter { it.poster != null }
+        // Anime (si falla, Cine sigue funcionando)
+        val soft = { p: String, q: Map<String, Any> -> async { try { api(p, AQ + q) } catch (e: Exception) { JSONObject() } } }
+        val today = Dates.today(); val noKids = "without_genres" to "10762"
+        val a = listOf(soft("/discover/tv", mapOf(noKids, "air_date.gte" to Dates.plusDays(-10), "air_date.lte" to Dates.plusDays(7), "vote_count.gte" to 20, "sort_by" to "popularity.desc")),
+            soft("/discover/tv", mapOf(noKids, "vote_count.gte" to 300, "sort_by" to "popularity.desc")),
+            soft("/discover/movie", mapOf("vote_count.gte" to 100, "sort_by" to "popularity.desc")),
+            soft("/discover/movie", mapOf("primary_release_date.gte" to today, "sort_by" to "popularity.desc"))).awaitAll()
+        val noA = { l: List<Title> -> l.filter { it.poster != null && it.anime != true } }
+        val onlyA = { l: List<Title> -> l.filter { it.poster != null && it.anime == true && latin.matches(it.title) } }
+        cats.getValue(Sec.CINE).apply { trending = noA(mapAll(r[0])); movies = noA(mapAll(r[1], "movie")); series = noA(mapAll(r[2], "tv")); upcoming = noA(mapAll(r[3], "movie")) }
+        // En emisión: primero las de estos años (las que llevan décadas, como Conan, después) y de destacado una con imagen
+        val cy = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+        val air = onlyA(mapAll(a[0], "tv")).sortedByDescending { (it.year.toIntOrNull() ?: 0) >= cy - 10 }.toMutableList()
+        air.indexOfFirst { it.backdrop != null }.takeIf { it > 0 }?.let { air.add(0, air.removeAt(it)) }
+        cats.getValue(Sec.ANIME).apply { trending = air; series = onlyA(mapAll(a[1], "tv")); movies = onlyA(mapAll(a[2], "movie")); upcoming = onlyA(mapAll(a[3], "movie")) }
+        useSec(sec)
         mode = "live"; lastErr = null
     }
     fun goOff(e: Throwable?) { lastErr = e; mode = "off" }
@@ -122,6 +153,7 @@ object Tmdb {
                 Platforms.setPV(m.key, m.prov)
                 m.imdb = d.optJSONObject("external_ids")?.strOrNull("imdb_id") ?: d.strOrNull("imdb_id") ?: m.imdb
                 d.optJSONArray("genres").objects().takeIf { it.isNotEmpty() }?.let { g -> m.genres = g.map { it.str("name") } }
+                if (d.has("original_language")) m.anime = isAnime(d)
                 d.strOrNull("overview")?.let { m.overview = it }
                 val credits = d.optJSONObject("credits")
                 m.cast = credits?.optJSONArray("cast").objects().take(14).map { Cast(it.optInt("id"), it.str("name"), it.str("character"), it.strOrNull("profile_path")?.let { p -> IMG + "w185" + p }) }
@@ -169,33 +201,62 @@ object Tmdb {
     fun seasonCached(m: Title, n: Int) = seasons["${m.key}:$n"]
 
     suspend fun loadTvUpcoming() {
+        val s = sec; val anime = s == Sec.ANIME
         val today = Dates.today()
-        val q = mapOf("sort_by" to "popularity.desc", "first_air_date.gte" to today, "first_air_date.lte" to Dates.plusDays(150), "include_null_first_air_dates" to "false")
+        val q = mapOf("sort_by" to "popularity.desc", "first_air_date.gte" to today, "first_air_date.lte" to Dates.plusDays(150), "include_null_first_air_dates" to "false") +
+            (if (anime) AQ + ("without_genres" to "10762") else emptyMap())
         val ok = setOf("es", "en", "ca", "gl", "eu")
-        val latin = Regex("^[\\p{IsLatin}\\d\\s\\p{P}\\p{S}]+$")
         val ds = coroutineScope { listOf(1, 2).map { p -> async { try { api("/discover/tv", q + ("page" to p)) } catch (e: Exception) { JSONObject() } } }.awaitAll() }
         val seen = mutableSetOf<String>()
-        tvUpcoming = ds.flatMap { it.optJSONArray("results").objects() }.filter { it.str("original_language") in ok && latin.matches(it.str("name")) }
+        val l = ds.flatMap { it.optJSONArray("results").objects() }.filter { (if (anime) isAnime(it) else it.str("original_language") in ok) && latin.matches(it.str("name")) }
             .mapNotNull { r -> mapT(r, "tv")?.also { it.premiere = r.str("first_air_date") } }
             .filter { it.premiere.isNotEmpty() && it.poster != null && seen.add(it.key) }
+        cats.getValue(s).tvUpcoming = l
+        if (sec == s) tvUpcoming = l
+    }
+
+    /** Lo guardado antes de existir la sección Anime no sabe si es anime: se pregunta a TMDB una vez, y solo por lo que es de animación */
+    private var animeScanning = false
+    suspend fun animeScan() {
+        if (animeScanning || mode != "live") return
+        val ks = Store.followedKeys() + Store.diary.map { it.k } + Store.ratings.keys
+        val todo = mutableListOf<String>(); var changed = false; var found = 0
+        ks.distinct().filter { Regex("^[mt]\\d+$").matches(it) }.forEach { k ->
+            val m = Store.item(k) ?: return@forEach
+            if (m.anime != null) return@forEach
+            if (m.genres.isNotEmpty() && "Animación" !in m.genres) { m.anime = false; Store.remember(k); changed = true } else todo += k
+        }
+        if (todo.isNotEmpty()) {
+            animeScanning = true
+            try {
+                coroutineScope {
+                    val q = java.util.concurrent.ConcurrentLinkedQueue(todo)
+                    (1..3).map { async { while (true) { val k = q.poll() ?: break
+                        try { val d = api("/${if (k[0] == 'm') "movie" else "tv"}/${k.drop(1)}"); val a = isAnime(d); Store.item(k)?.anime = a; Store.remember(k); if (a) found++; changed = true } catch (e: Exception) { } } } }.awaitAll()
+                }
+            } finally { animeScanning = false }
+        }
+        if (changed) { Store.save(); if (found > 0) Bus.bump() }
     }
 
     /* ---------------- Recomendaciones «Para ti» ---------------- */
-    var recs by mutableStateOf<List<Title>>(emptyList()); private var recSig = ""
+    var recs by mutableStateOf<List<Title>>(emptyList())
+    private val recCache = ConcurrentHashMap<String, List<Title>>(); private val recSigs = ConcurrentHashMap<String, String>()   // una por sección
     suspend fun loadRecs() {
         if (mode != "live") return
+        val s = sec; val anime = s == Sec.ANIME
         val sc = { k: String -> (Store.ratings[k] ?: 0) * 3 + (if (k in Store.favorites) 4 else 0) + (if (k in Store.watched) 1 else 0) + (if (Store.eps[k] != null) 1 else 0) }
         val seeds = (Store.ratings.keys + Store.favorites + Store.watched.takeLast(30) + Store.eps.keys).distinct()
-            .filter { Regex("^[mt]\\d+$").matches(it) && !((Store.ratings[it] ?: 0) in 1..2) }.sortedByDescending(sc).take(5)
-        if (seeds.isEmpty()) { recs = emptyList(); return }
-        val sig = seeds.joinToString(); if (sig == recSig) return
+            .filter { Regex("^[mt]\\d+$").matches(it) && Sec.of(it) == s && !((Store.ratings[it] ?: 0) in 1..2) }.sortedByDescending(sc).take(5)
+        if (seeds.isEmpty()) { recCache[s] = emptyList(); if (sec == s) recs = emptyList(); return }
+        val sig = seeds.joinToString(); if (sig == recSigs[s]) return
         val score = ConcurrentHashMap<String, Double>()
         coroutineScope {
             seeds.mapIndexed { i, k ->
                 async {
                     try {
                         val mt = if (k[0] == 'm') "movie" else "tv"
-                        mapAll(api("/$mt/${k.drop(1)}/recommendations"), mt).filter { it.poster != null }.forEachIndexed { j, m ->
+                        mapAll(api("/$mt/${k.drop(1)}/recommendations"), mt).filter { it.poster != null && (it.anime == true) == anime }.forEachIndexed { j, m ->
                             score.merge(m.key, (5 - i) * .5 + maxOf(0, 20 - j) / 20.0 + m.rating / 10) { a, b -> a + b }
                         }
                     } catch (e: Exception) { }
@@ -203,8 +264,9 @@ object Tmdb {
             }.awaitAll()
         }
         val mine = (Store.watched + Store.watchlist + seeds).toSet()
-        recs = score.entries.filter { it.key !in mine }.sortedByDescending { it.value }.take(20).mapNotNull { Store.item(it.key) }
-        recSig = sig
+        val l = score.entries.filter { it.key !in mine }.sortedByDescending { it.value }.take(20).mapNotNull { Store.item(it.key) }
+        recCache[s] = l; recSigs[s] = sig
+        if (sec == s) recs = l
     }
 
     /* ---------------- Plataformas (JustWatch vía TMDB) ---------------- */

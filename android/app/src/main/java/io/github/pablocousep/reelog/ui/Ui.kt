@@ -81,10 +81,17 @@ object Ui {
     var tab by mutableStateOf("home")
     /** Sección activa (cine | games): se recuerda en este dispositivo */
     var sec by mutableStateOf(io.github.pablocousep.reelog.data.Kv.read("reelog_sec") ?: "cine")
+    /** Menú de secciones abierto (sale de la burbuja junto a la barra) */
+    var secMenu by mutableStateOf(false)
+    init { io.github.pablocousep.reelog.data.Tmdb.useSec(sec) }
     fun pickSec(s: String) {
+        secMenu = false
         if (s == sec) return
+        val games = io.github.pablocousep.reelog.data.Sec.GAMES
         sec = s; io.github.pablocousep.reelog.data.Kv.write("reelog_sec", s)
-        if (tab in listOf("progress", "movies", "games")) tab = "home"
+        io.github.pablocousep.reelog.data.Tmdb.useSec(s)
+        // Entre Cine y Anime las pestañas son las mismas; con Videojuegos, a Inicio si la pestaña no existe allí
+        if ((s == games && tab in listOf("progress", "movies")) || (s != games && tab == "games")) tab = "home"
         libList = null; detail.clear(); pf.clear(); stopTrailer()
     }
     val detail = mutableStateListOf<String>()       // pila de fichas abiertas
@@ -172,6 +179,7 @@ object Ui {
     /** Botón atrás de Android: cierra hoja, ficha, lista o vuelve a Inicio. false = salir */
     fun back(): Boolean {
         if (trailerFull != 0) { trailerFull = 0; trailerHold = true; return true }
+        if (secMenu) { secMenu = false; return true }
         if (sheet != null) { closeSheet(); return true }
         if (detail.isNotEmpty()) { closeDetail(); return true }
         if (pf.isNotEmpty() && pfEdit) { pfEdit = false; return true }

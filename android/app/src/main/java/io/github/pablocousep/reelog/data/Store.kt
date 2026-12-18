@@ -283,8 +283,10 @@ object Store {
 
     /** Sección de una lista: la guarda al crearla; las antiguas son de cine salvo que solo tengan juegos */
     fun listSec(l: UList): String = l.extra.optString("sec").ifEmpty { if (l.items.isNotEmpty() && l.items.all { it.startsWith("g") }) Sec.GAMES else Sec.CINE }
+    /** Las series que sigues de una sección (Cine y series o Anime) */
+    fun followedIn(sec: String): List<Title> = followed().filter { Sec.of(it.key) == sec }
     fun newList(name: String, add: String?, sec: String = Sec.of(add)): UList {
-        val l = UList("l" + java.lang.Long.toString(System.currentTimeMillis(), 36), name.take(60), mutableListOf(), JSONObject(), false, null, JSONObject().apply { if (sec == Sec.GAMES) put("sec", sec) })
+        val l = UList("l" + java.lang.Long.toString(System.currentTimeMillis(), 36), name.take(60), mutableListOf(), JSONObject(), false, null, JSONObject().apply { if (sec != Sec.CINE) put("sec", sec) })
         if (add != null) { l.items.add(add); remember(add); logAct(add, "list", l.name) }
         lists.add(l); return l
     }

@@ -114,6 +114,7 @@ class MainActivity : ComponentActivity() {
         try { Tmdb.loadRemote() } catch (e: Exception) { Tmdb.goOff(e) }
         if (Cloud.logged()) Cloud.sync()
         launchLater(2500) { Platforms.refresh() }
+        launchLater(3000) { Tmdb.animeScan() }   // lo guardado antes de la sección Anime, a su sitio
         launchLater(2000) { io.github.pablocousep.reelog.data.Social.load() }   // amigos: solicitudes y recomendaciones
         launchLater(1500) {
             val c = News.check(); if (c > 0) Ui.show("$c novedad${if (c > 1) "es" else ""} de lo que sigues")

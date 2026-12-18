@@ -93,6 +93,7 @@ object News {
         val pvp = d.optJSONObject("watch/providers")?.optJSONObject("results")?.optJSONObject(Tmdb.REGION)
         Platforms.setPV(k, pvp)
         val name = d.str("name").ifEmpty { d.str("title") }.ifEmpty { m?.title ?: "" }
+        if (m != null && d.has("original_language")) { m.anime = Tmdb.isAnime(d); Store.remember(k) }
         var n = 0
         val add = { sub: String, text: String, w: String -> if (old != null && push(k, "$k:$sub", text, w)) n++ }
         val info = { sub: String, text: String, w: String -> if (push(k, "$k:$sub", text, w)) n++ }
