@@ -53,7 +53,10 @@ object Tmdb {
     var genresMovie: Map<Int, String> = emptyMap(); var genresTv: Map<Int, String> = emptyMap()
     var mlist: List<Pair<Int, String>> = emptyList(); var tlist: List<Pair<Int, String>> = emptyList()
     var provs by mutableStateOf(listOf(Provider(8, "Netflix", null), Provider(119, "Prime Video", null), Provider(337, "Disney+", null),
-        Provider(1899, "HBO Max", null), Provider(149, "Movistar Plus+", null), Provider(350, "Apple TV+", null), Provider(63, "Filmin", null), Provider(1773, "SkyShowtime", null)))
+        Provider(1899, "HBO Max", null), Provider(149, "Movistar Plus+", null), Provider(350, "Apple TV+", null), Provider(63, "Filmin", null), Provider(1773, "SkyShowtime", null), Provider(CRUNCHY, "Crunchyroll", null)))
+    /** Crunchyroll es de anime: en Anime va la primera de los filtros y en Cine y series no sale */
+    const val CRUNCHY = 283
+    fun provsFor(sec: String): List<Provider> = if (sec == Sec.ANIME) provs.filter { it.id == CRUNCHY } + provs.filter { it.id != CRUNCHY } else provs.filter { it.id != CRUNCHY }
     private var provsFallback = true
 
     private val seasons = ConcurrentHashMap<String, List<Ep>>()
@@ -288,7 +291,8 @@ object Tmdb {
         val (a, b) = coroutineScope { listOf("movie", "tv").map { t -> async { try { api("/watch/providers/$t", mapOf("watch_region" to REGION)) } catch (e: Exception) { JSONObject() } } }.awaitAll() }
         val m = LinkedHashMap<Int, JSONObject>()
         (a.optJSONArray("results").objects() + b.optJSONArray("results").objects()).forEach { if (it.strOrNull("logo_path") != null) m.putIfAbsent(it.optInt("provider_id"), it) }
-        return m.values.sortedBy(::prio).take(30).map { Provider(it.optInt("provider_id"), it.str("provider_name"), IMG + "w92" + it.str("logo_path")) }.also { allProv = it }
+        // Crunchyroll, entre las grandes (en España va muy abajo)
+        return m.values.sortedBy { if (it.optInt("provider_id") == CRUNCHY) 9 else prio(it) }.take(30).map { Provider(it.optInt("provider_id"), it.str("provider_name"), IMG + "w92" + it.str("logo_path")) }.also { allProv = it }
     }
 }
 

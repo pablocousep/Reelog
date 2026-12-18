@@ -31,13 +31,14 @@ import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.addOutline
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.unit.Dp
 import dev.chrisbanes.haze.hazeSource
 
@@ -128,12 +129,19 @@ fun TabPage(state: LazyListState = rememberLazyListState(), top: @Composable () 
 }
 
 /** box-shadow: inset 0 1px 0 rgba(255,255,255,a): línea de luz justo bajo el borde superior */
-fun Modifier.topLight(a: Float, shape: androidx.compose.ui.graphics.Shape): Modifier = if (a <= 0f) this else this.drawWithContent {
-    drawContent()
-    val o = shape.createOutline(size, layoutDirection, this)
-    clipPath(Path().apply { addOutline(o) }) {
-        drawRect(Color.White.copy(alpha = a), topLeft = Offset(0f, 1.dp.toPx()), size = Size(size.width, 1.dp.toPx()))
+fun Modifier.topLight(a: Float, shape: androidx.compose.ui.graphics.Shape): Modifier = if (a <= 0f) this else this.drawWithCache {
+    // Como box-shadow: inset 0 1px 0 de la web: el interior (dentro del borde) menos ese mismo interior bajado 1 dp.
+    // Así la luz sigue la curva de las esquinas y se afina hacia los lados (una raya recta se cortaba en las esquinas
+    // y el borde de arriba parecía recortado)
+    val b = 1.dp.toPx()
+    val inner = Path().apply {
+        addOutline(shape.createOutline(Size(size.width - 2 * b, size.height - 2 * b), layoutDirection, this@drawWithCache))
+        translate(Offset(b, b))
     }
+    val lower = Path().apply { addPath(inner, Offset(0f, b)) }
+    val light = Path().apply { op(inner, lower, PathOperation.Difference) }
+    val col = Color.White.copy(alpha = a)
+    onDrawWithContent { drawContent(); drawPath(light, col) }
 }
 
 /**

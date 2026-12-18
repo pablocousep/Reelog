@@ -315,7 +315,7 @@ private fun FiltersSheet() {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Chip("Cualquiera", f.prov.isEmpty()) { Explore.f = f.copy(prov = "") }
         if (Store.myProv.isNotEmpty()) Chip("Mis plataformas", f.prov == "mine") { Explore.f = f.copy(prov = "mine") }
-        Tmdb.provs.forEach { p -> Chip(p.name, f.prov == p.id.toString(), p.logo) { Explore.f = f.copy(prov = p.id.toString()) } }
+        Tmdb.provsFor(Ui.sec).forEach { p -> Chip(p.name, f.prov == p.id.toString(), p.logo) { Explore.f = f.copy(prov = p.id.toString()) } }
     }
     grp(if (f.type == "tv") "Duración del episodio" else "Duración máxima", listOf("0" to "Cualquiera", "30" to "≤ 30 min", "60" to "≤ 1 h", "90" to "≤ 1 h 30", "120" to "≤ 2 h"), "${f.rt}") { Explore.f = f.copy(rt = it.toInt()) }
     if (Explore.q.isNotBlank() && (f.prov.isNotEmpty() || f.rt > 0)) P("Al buscar por título no se aplican «Dónde ver» ni la duración: borra la búsqueda para combinarlos.")

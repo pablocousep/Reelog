@@ -2612,7 +2612,7 @@ function renderFilters(){
   grp("Año","year",[["","Cualquiera"],...YEARS.map((y,i)=>[i,y.l])])+
   grp("Nota mínima","min",[[0,"Cualquiera"],[6,"6+"],[7,"7+"],[8,"8+"]])+
   grp("Ordenar por","sort",[["popular","Popularidad"],["top","Mejor valoradas"],["recent","Más recientes"]])+
-  `<h5>Dónde ver <span class="h5n">en España</span></h5><div class="fchips">${[{id:"",name:"Cualquiera"},...(myProv().length?[{id:"mine",name:"Mis plataformas"}]:[]),...PROVS].map(pv=>`<div class="chip ${String(F.prov)===String(pv.id)?"active":""} ${pv.logo?"pchip":""}" data-f="prov" data-v="${pv.id}">${pv.logo?`<img src="${esc(pv.logo)}" alt="">`:""}${esc(pv.name)}</div>`).join("")}</div>`+
+  `<h5>Dónde ver <span class="h5n">en España</span></h5><div class="fchips">${[{id:"",name:"Cualquiera"},...(myProv().length?[{id:"mine",name:"Mis plataformas"}]:[]),...provsSec()].map(pv=>`<div class="chip ${String(F.prov)===String(pv.id)?"active":""} ${pv.logo?"pchip":""}" data-f="prov" data-v="${pv.id}">${pv.logo?`<img src="${esc(pv.logo)}" alt="">`:""}${esc(pv.name)}</div>`).join("")}</div>`+
   grp(F.type==="tv"?"Duración del episodio":"Duración máxima","rt",[[0,"Cualquiera"],[30,"≤ 30 min"],[60,"≤ 1 h"],[90,"≤ 1 h 30"],[120,"≤ 2 h"]])+
   (q.trim()&&(F.prov||F.rt)?`<p class="nnote" style="margin:12px 0 0">Al buscar por título no se aplican «Dónde ver» ni la duración: borra la búsqueda para combinarlos.</p>`:"");
  if(PROVS_FALLBACK)loadProviders().then(ok=>{if(ok&&$("fsheet").classList.contains("open"))renderFilters();});
@@ -3830,7 +3830,10 @@ async function loadRecs(){
 }
 
 /* ---- Dónde ver (proveedores de streaming en España, datos de JustWatch vía TMDB) ---- */
-let PROVS=[{id:8,name:"Netflix"},{id:119,name:"Prime Video"},{id:337,name:"Disney+"},{id:1899,name:"HBO Max"},{id:149,name:"Movistar Plus+"},{id:350,name:"Apple TV+"},{id:63,name:"Filmin"},{id:1773,name:"SkyShowtime"}],PROVS_FALLBACK=true,provBusy=null;
+let PROVS=[{id:8,name:"Netflix"},{id:119,name:"Prime Video"},{id:337,name:"Disney+"},{id:1899,name:"HBO Max"},{id:149,name:"Movistar Plus+"},{id:350,name:"Apple TV+"},{id:63,name:"Filmin"},{id:1773,name:"SkyShowtime"},{id:283,name:"Crunchyroll"}],PROVS_FALLBACK=true,provBusy=null;
+/* Crunchyroll es de anime: en Anime va la primera de los filtros y en Cine y series no sale */
+const CRUNCHY=283;
+const provsSec=()=>SEC==="anime"?[...PROVS.filter(p=>p.id===CRUNCHY),...PROVS.filter(p=>p.id!==CRUNCHY)]:PROVS.filter(p=>p.id!==CRUNCHY);
 function loadProviders(){
  if(!PROVS_FALLBACK||MODE!=="live")return Promise.resolve(false);
  if(provBusy)return provBusy;
@@ -5300,7 +5303,8 @@ async function loadAllProviders(){
  const pr=p=>{const d=p.display_priorities&&p.display_priorities[REGION];return d!=null?d:(p.display_priority!=null?p.display_priority:999);};
  const [a,b]=await Promise.all(["movie","tv"].map(t=>api(`/watch/providers/${t}`,{watch_region:REGION}).catch(()=>({results:[]}))));
  const m=new Map();[...(a.results||[]),...(b.results||[])].forEach(p=>{if(p.logo_path&&!m.has(p.provider_id))m.set(p.provider_id,p);});
- ALLPROV=[...m.values()].sort((x,y)=>pr(x)-pr(y)).slice(0,30).map(p=>({id:p.provider_id,name:p.provider_name,logo:IMG+"w92"+p.logo_path}));
+ const pr2=p=>p.provider_id===CRUNCHY?9.5:pr(p);   // Crunchyroll, entre las grandes (en España va muy abajo)
+ ALLPROV=[...m.values()].sort((x,y)=>pr2(x)-pr2(y)).slice(0,30).map(p=>({id:p.provider_id,name:p.provider_name,logo:IMG+"w92"+p.logo_path}));
  return ALLPROV;
 }
 async function openMyProv(){
