@@ -74,7 +74,11 @@ android {
         debug { if (hasKey) signingConfig signingConfigs.shared }
         release {
             if (hasKey) signingConfig signingConfigs.shared
-            minifyEnabled false
+            // R8: quita el código y los recursos que no se usan, optimiza y ofusca. Google Play lo exige desde el 15-2-2027
+            // a las apps con más de 10 MB de código (mínimo 25 % en cada una de las tres medidas).
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 

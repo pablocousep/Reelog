@@ -47,6 +47,8 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/github/release/app-github-release.apk LogEmAll.apk
           cp android/app/build/outputs/bundle/playRelease/app-play-release.aab LogEmAll.aab
+          # Con el código ofuscado, este mapa hace falta para leer los fallos del APK (el .aab ya lo lleva dentro)
+          cp android/app/build/outputs/mapping/githubRelease/mapping.txt mapping.txt
           printf '{"versionCode":%s,"versionName":"1.0"}\n' "$VC" > version.json
 
       - uses: actions/upload-artifact@v4
@@ -55,6 +57,7 @@ jobs:
           path: |
             LogEmAll.apk
             LogEmAll.aab
+            mapping.txt
 
       - name: Publicar en Releases
         env:
