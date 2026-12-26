@@ -60,9 +60,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Una sola release «Reelog 1.0»: cada compilación sustituye a la anterior
+          # Una sola release «LogEmAll 1.0»: cada compilación sustituye a la anterior
           # La app instalada se actualiza sola desde aquí: mira version.json y descarga reelog.apk (el repositorio es público)
           gh release delete v1.0 --cleanup-tag -y || true
           gh release create v1.0 reelog.apk reelog.aab version.json --latest \
-            --title "Reelog 1.0" \
+            --title "LogEmAll 1.0" \
             --notes "reelog.apk: para instalar en el móvil (hay que permitir «instalar apps desconocidas»). reelog.aab: para subir a Google Play."

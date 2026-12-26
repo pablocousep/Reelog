@@ -7,8 +7,8 @@
         android:scaleType="centerCrop" android:contentDescription="@null" />
     <ImageView android:layout_width="match_parent" android:layout_height="match_parent"
         android:src="@drawable/widget_scrim" android:scaleType="fitXY" android:contentDescription="@null" />
-    <ImageView android:layout_width="16dp" android:layout_height="18dp" android:layout_margin="12dp"
-        android:src="@drawable/logo_r" android:contentDescription="@null" />
+    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_margin="12dp"
+        android:src="@drawable/ic_stat_logo" android:contentDescription="@null" />
     <TextView android:id="@+id/w1_empty" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_gravity="bottom" android:padding="14dp" android:text="Marca un episodio de una serie y aquí verás el siguiente."
         android:textColor="#FFFFFFFF" android:textSize="13sp" android:visibility="gone" />

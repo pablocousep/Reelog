@@ -35,8 +35,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Reelog nativo: Kotlin + Jetpack Compose (antes era una WebView con index.html). */
-class MainActivity : ComponentActivity() {
+/** LogEmAll (antes Reelog) nativo: Kotlin + Jetpack Compose (antes era una WebView con index.html). */
+class AppActivity : ComponentActivity() {
 
     private var ready by mutableStateOf(false)
     private var pendingOpen: String? = null
@@ -103,7 +103,7 @@ class MainActivity : ComponentActivity() {
     private suspend fun boot() {
         Kv.dir = filesDir
         if (!Store.hasLocalFile()) Migration.fromWebView(this)   // primera vez tras pasar de la WebView a nativo
-        withContext(Dispatchers.IO) { Store.init(this@MainActivity); News.init(); Cloud.init(); Checkin.init() }
+        withContext(Dispatchers.IO) { Store.init(this@AppActivity); News.init(); Cloud.init(); Checkin.init() }
         Store.onSaved = {
             Cloud.mark()
             nativeJob?.cancel()
@@ -137,14 +137,16 @@ class MainActivity : ComponentActivity() {
         Native.crashLog = { Notifier.prefs(this).getString("crashLog", "").orEmpty() }
         Native.clearCrash = { Notifier.prefs(this).edit().remove("crashLog").apply() }
         Native.openUrl = { u -> try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))) } catch (e: Exception) { Notifier.error(this, e) } }
-        Native.exportFile = { saveDoc.launch("reelog-${Dates.today()}.json") }
+        Native.exportFile = { saveDoc.launch("logemall-${Dates.today()}.json") }
         Native.importFile = { openDoc.launch(arrayOf("application/json", "text/plain", "*/*")) }
-        Native.copy = { t -> (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Reelog", t)) }
-        Native.shareText = { t -> try { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), "Invitar a Reelog")) } catch (e: Exception) { } }
+        Native.copy = { t -> (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("LogEmAll", t)) }
+        Native.shareText = { t -> try { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), "Invitar a LogEmAll")) } catch (e: Exception) { } }
         Native.pickPhoto = { pickImg.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-        Native.googleSignIn = { lifecycleScope.launch { GoogleSignIn.run(this@MainActivity) } }
+        Native.googleSignIn = { lifecycleScope.launch { GoogleSignIn.run(this@AppActivity) } }
         Native.paste = { (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).primaryClip?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty() }
         Native.updater = updater
+        Native.appIcon = { AppIcon.elegido(this) }
+        Native.setAppIcon = { AppIcon.elegir(this, it) }
     }
 
     private fun needsPermission() = Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Notifier.PERM) != PackageManager.PERMISSION_GRANTED
@@ -177,6 +179,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        abreOtra = false
         updater.check(false)
         updTick?.cancel()
         updTick = lifecycleScope.launch { while (true) { delay(30 * 60 * 1000L); updater.check(false) } }   // con la app abierta, cada 30 minutos
@@ -189,7 +192,14 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         if (!isChangingConfigurations) updater.installQuiet()   // auto-actualización sin interrumpir
+        // El icono elegido en Ajustes se cambia al salir; no si vas a volver (foto, Google, compartir…) ni al apagar la pantalla
+        if (!isChangingConfigurations && !abreOtra && (getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).isInteractive) AppIcon.aplicar(this)
     }
+
+    /** true mientras tienes delante otra pantalla que ha abierto la app: selector de fotos, navegador, compartir… */
+    private var abreOtra = false
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) { abreOtra = true; super.startActivityForResult(intent, requestCode, options) }
 
     override fun onPause() {
         super.onPause()
@@ -200,7 +210,6 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIntent(i: Intent?) {
         i ?: return
-        if (i.action == Updater.ACTION_STATUS) { i.action = null; updater.onStatus(i); return }   // respuesta del instalador
         i.data?.takeIf { it.scheme == "reelog" }?.let { pendingAuth = it.toString(); i.data = null }   // vuelta de Google (reelog://auth#…)
         if (i.hasExtra("search")) { i.removeExtra("search"); pendingSearch = true }                    // botón «Buscar» del widget
         i.getStringExtra("open")?.let { pendingOpen = it.replace(Regex("[^a-z0-9]"), ""); i.removeExtra("open") }   // notificación o widget

@@ -360,10 +360,10 @@ object Store {
         val o = try { JSONObject(text) } catch (e: Exception) { return "Eso no es una copia válida (JSON incorrecto)." }
         val app = o.str("app")
         val d = o.optJSONObject("data")
-        if ((app != "reelog" && app != "cinevault") || d == null) return "El archivo no es una copia de Reelog."
+        if ((app != "reelog" && app != "cinevault") || d == null) return "El archivo no es una copia de LogEmAll."
         val strs = { f: String -> d.optJSONArray(f)?.let { a -> (0 until a.length()).all { a.opt(it) is String } } == true }
         if (!listOf("watchlist", "watched", "favorites").all(strs) || d.optJSONObject("ratings") == null || d.optJSONObject("items") == null)
-            return "El archivo no es una copia de Reelog."
+            return "El archivo no es una copia de LogEmAll."
         val all = toJson()
         listOf("watchlist", "watched", "favorites", "ratings", "items", "activity", "eps", "watchedAt", "lists", "epv", "diary", "prefs", "home", "collection", "games").forEach { f ->
             if (d.has(f)) all.put(f, d.get(f)) else if (f in listOf("activity", "eps", "watchedAt", "lists", "epv", "diary", "games")) all.remove(f)

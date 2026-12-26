@@ -108,7 +108,7 @@ class Title(val key: String) {
         title = o.str("title", title); year = o.str("year", year)
         date = o.str("date", date); type = o.str("type", type)
         rating = o.optDouble("rating", rating).let { if (it.isNaN()) 0.0 else it }
-        o.optJSONArray("genres")?.let { genres = it.strings() }
+        o.optJSONArray("genres")?.let { genres = it.strings().map(::genreEs) }
         overview = o.str("overview", overview); runtime = o.str("runtime", runtime)
         rtMin = o.optInt("rtMin", rtMin); epRun = o.optInt("epRun", epRun)
         if (o.has("poster")) poster = o.strOrNull("poster")
@@ -166,3 +166,8 @@ val HOME_BLOCKS = listOf("hero" to "Destacado de la semana", "cont" to "Continua
     "rec" to "Para ti", "trend" to "Tendencias", "movies" to "Películas populares", "series" to "Series que arrasan")
 
 val REACT = listOf("😴" to "Flojo", "😐" to "Normal", "🙂" to "Bien", "😮" to "Muy bueno", "🤯" to "Brutal")
+
+/** Géneros de series que TMDB no traduce al español (también los ya guardados en la biblioteca) */
+private val GENRES_ES = mapOf("Action & Adventure" to "Acción y aventura", "Sci-Fi & Fantasy" to "Ciencia ficción y fantasía", "War & Politics" to "Guerra y política",
+    "Kids" to "Infantil", "News" to "Noticias", "Reality" to "Telerrealidad", "Soap" to "Telenovela", "Talk" to "Entrevistas")
+fun genreEs(n: String) = GENRES_ES[n] ?: n

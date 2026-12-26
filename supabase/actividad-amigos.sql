@@ -1,4 +1,4 @@
--- Reelog · «Me gusta» y comentarios en la actividad de los amigos
+-- LogEmAll · «Me gusta» y comentarios en la actividad de los amigos
 -- Se ejecuta después de social.sql. Estas tablas ya existen en Supabase; este archivo deja constancia
 -- de cómo están (reconstruido a partir de la base de datos el 15-nov-2026). La app aún no las usa.
 

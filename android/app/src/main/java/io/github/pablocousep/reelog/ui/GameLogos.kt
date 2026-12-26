@@ -34,7 +34,7 @@ object GLogo {
     )
     private val OF = mapOf("ps5" to "playstation", "ps4" to "playstation", "xsx" to "xbox", "xone" to "xbox", "sw2" to "nintendoswitch2", "sw" to "nintendoswitch", "quest" to "meta", "steam" to "steam", "epic" to "epicgames", "gog" to "gogdotcom", "xbox" to "xbox", "riot" to "riotgames", "bnet" to "battledotnet", "ea" to "ea", "ubi" to "ubisoft", "rockstar" to "rockstargames", "itch" to "itchdotio", "ios" to "apple", "android" to "android", "psn" to "playstation", "eshop" to "nintendoswitch", "win" to "windows", "linux" to "linux", "appstore" to "appstore", "gplay" to "googleplay", "meta" to "meta")
     private val built = HashMap<String, ImageVector>()
-    /** El logo de una plataforma o tienda (ids de Reelog), en blanco; null si no hay */
+    /** El logo de una plataforma o tienda (ids de LogEmAll), en blanco; null si no hay */
     fun of(id: String): ImageVector? {
         val s = OF[id] ?: return null; val l = D[s] ?: return null
         return built.getOrPut(s) {

@@ -70,7 +70,7 @@ object Widgets {
     /* ---------- Acciones ---------- */
 
     private fun open(c: Context, extra: String?, value: String?, code: Int): PendingIntent {
-        val i = Intent(c, MainActivity::class.java)
+        val i = Intent(c, AppActivity::class.java)
             .setAction("io.github.pablocousep.reelog.WIDGET_$code")   // cada botón con su propio intent
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         if (extra != null) i.putExtra(extra, value)

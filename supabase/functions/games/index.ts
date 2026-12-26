@@ -1,4 +1,4 @@
-// Reelog · videojuegos
+// LogEmAll · videojuegos
 // Consulta IGDB (Twitch) desde el servidor —las claves nunca llegan a la app— y guarda cada ficha ya
 // normalizada en public.media: nuestro propio catálogo. Lo que ya está guardado no se vuelve a pedir fuera.
 //
@@ -89,7 +89,7 @@ async function games(fields: string, where: string, tail: string): Promise<any[]
   catch (e) { if ((e as any).status === 400) return await igdb("games", `fields ${fields};${where ? ` where ${where};` : ""} ${tail}`); throw e; }
 }
 
-/* ---------------- Normalización (formato de Reelog, independiente del proveedor) ---------------- */
+/* ---------------- Normalización (formato de LogEmAll, independiente del proveedor) ---------------- */
 
 const img = (size: string, id?: string) => (id ? `https://images.igdb.com/igdb/image/upload/t_${size}/${id}.jpg` : null);
 const GENRE: Record<string, string> = {
@@ -126,7 +126,7 @@ const plats = (g: any): string[] => {
   const order = ["PC", "PS5", "Xbox Series", "Switch 2", "Switch", "PS4", "Xbox One"];
   return out.sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
 };
-/** Tiendas y launchers donde está (ids de Reelog). Del enlace de la ficha, de IGDB y, para los launchers de PC, de quién lo publica */
+/** Tiendas y launchers donde está (ids de LogEmAll). Del enlace de la ficha, de IGDB y, para los launchers de PC, de quién lo publica */
 const WEB: Record<number, string> = { 13: "steam", 16: "epic", 17: "gog", 15: "itch", 22: "xbox", 23: "psn", 24: "eshop", 10: "appstore", 11: "appstore", 12: "gplay", 25: "meta" };
 const EXT: Record<number, string> = { 1: "steam", 26: "epic", 5: "gog", 30: "itch", 11: "xbox", 31: "xbox", 36: "psn", 13: "appstore", 15: "gplay", 28: "meta" };
 const PUB: [RegExp, string][] = [[/^Riot Games/i, "riot"], [/^Blizzard/i, "bnet"], [/^Electronic Arts/i, "ea"], [/^Ubisoft/i, "ubi"], [/^Rockstar Games/i, "rockstar"]];
@@ -153,7 +153,7 @@ function endless(g: any): boolean {
 /* ---------------- Sinopsis en español ----------------
  * IGDB solo las tiene en inglés. Por orden: Wikipedia en español (por la ficha de Wikidata que enlaza con IGDB o por el artículo
  * en inglés), la descripción de Steam en español y, si hay clave de DeepL (secreto DEEPL_KEY), la traducción. Si no, inglés. */
-const UA = { "User-Agent": "Reelog/1.0 (https://reelog.netlify.app)" };
+const UA = { "User-Agent": "LogEmAll/1.0 (https://reelog.netlify.app)" };
 const WORDS_ES = new Set("el la los las de del que y en un una es con por para su sus al se lo como más tu te le les este esta".split(" "));
 const WORDS_EN = new Set("the and of to in is with for your you an as on its it this that are be from by".split(" "));
 function isSpanish(t: string): boolean {

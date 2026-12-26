@@ -1,4 +1,4 @@
--- Reelog · parte social (amigos, feed, recomendaciones)
+-- LogEmAll · parte social (amigos, feed, recomendaciones)
 -- Se ejecuta después de schema.sql. Solo añade tablas y funciones: no toca la tabla libraries ni sus políticas.
 -- Modelo: amistad por solicitud. Solo los amigos aceptados ven un extracto de tu biblioteca
 -- (vistos, notas, diario, favoritos, listas y actividad); nunca ajustes, plataformas ni la fila completa.

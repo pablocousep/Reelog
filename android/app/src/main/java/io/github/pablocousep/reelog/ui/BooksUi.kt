@@ -62,7 +62,7 @@ fun BooksHome() {
                 verticalAlignment = Alignment.CenterVertically) {
                 Icon(Ic.search, null, tint = Color(0xFFD1D1D6), modifier = Modifier.size(20.dp))
                 Box(Modifier.weight(1f).padding(start = 10.dp)) {
-                    if (Books.q.isEmpty()) Text("Buscar libros y manga…", color = Color(0xFF8E8E93), fontSize = 16.sp, maxLines = 1)
+                    if (Books.q.isEmpty()) Text("Buscar libros…", color = Color(0xFF8E8E93), fontSize = 16.sp, maxLines = 1)
                     BasicTextField(Books.q, { Books.q = it; if (it.isNotBlank()) Books.searching = true }, singleLine = true, textStyle = TextStyle(color = Color.White, fontSize = 16.sp), cursorBrush = SolidColor(Color.White),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), modifier = Modifier.fillMaxWidth().focusRequester(focus))
                 }

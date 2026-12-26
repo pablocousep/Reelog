@@ -226,7 +226,7 @@ suspend fun tierImage(ctx: Context, L: UList, items: List<Title>, withImgs: Bool
         }
         y += h + 6
     }
-    x.drawText("Hecho con Reelog", W - pad, H - 28f, font(22f, 600, 0xFF6E6E73.toInt(), Paint.Align.RIGHT))
+    x.drawText("Hecho con LogEmAll", W - pad, H - 28f, font(22f, 600, 0xFF6E6E73.toInt(), Paint.Align.RIGHT))
     bmp
 }
 

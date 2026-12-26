@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La L de LogEmAll en un color, para la barra de estado y los widgets (sale de tools/logo/generar.mjs) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <group android:scaleX="0.0535" android:scaleY="0.0535" android:translateX="-6.457" android:translateY="-4.05">
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M208 97C292 98 353 162 353 240C353 292 326 330 326 358Q326 374 342 374H446C332 392 300 492 205 503C160 500 134 452 152 402L220 186C231 150 226 118 208 97ZM244,280h2a15,15 0 0 1 15,15v24a15,15 0 0 1 -15,15h-2a15,15 0 0 1 -15,-15v-24a15,15 0 0 1 15,-15zM295,280h2a15,15 0 0 1 15,15v24a15,15 0 0 1 -15,15h-2a15,15 0 0 1 -15,-15v-24a15,15 0 0 1 15,-15zM257.4,503L266.1,498.5L274.6,493.5L282.8,488.2L290.7,482.6L298.4,476.8L306,470.9L313.4,464.8L320.7,458.7L328,452.6L335.3,446.5L342.6,440.5L350,434.6L357.6,428.9L365.2,423.4L373.1,418.1L381.2,413.1L389.6,408.4L398.3,404.1L407.4,400.1L416.9,396.6L426.8,393.5L437.3,390.9L448.3,388.8L449.9,388.5L453.5,387L456.6,384.6L459,381.5L460.5,377.9L461,374L498,374C522,374 541,388 541,412C541,462 500,503 440,503Z" />
+    </group>
+</vector>

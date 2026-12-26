@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rótulo «LogEmAll» para la pantalla de arranque (sale de tools/logo/generar.mjs) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp" android:height="80dp" android:viewportWidth="200" android:viewportHeight="80">
+    <group android:scaleX="0.14" android:scaleY="0.14" android:translateX="26.6" android:translateY="47.9">
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="35" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M18 -162V-18H96" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="35" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M130 -68a53 53 0 1 1 106 0a53 53 0 1 1 -106 0z" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="35" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M283 -68a53 53 0 1 1 106 0a53 53 0 1 1 -106 0z" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="35" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M389 -119V-6A53 50 0 0 1 297 28" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="35" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M531 -162H443V-18H531M443 -91H521" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="35" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M583 -119V-18M583 -76A43 43 0 0 1 669 -76V-18M669 -76A43 43 0 0 1 755 -76V-18" />
+        <path android:strokeColor="#FF5147" android:strokeWidth="35" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M801 -18L865 -162L929 -18M827 -62H903" />
+        <path android:strokeColor="#FF5147" android:strokeWidth="35" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M977 -162V-18" />
+        <path android:strokeColor="#FF5147" android:strokeWidth="35" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M1031 -162V-18" />
+    </group>
+</vector>

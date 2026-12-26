@@ -49,6 +49,7 @@ sealed class Sheet {
     data object MyProv : Sheet()
     data object GPlats : Sheet()
     data object HomeEdit : Sheet()
+    data object AppIcon : Sheet()
     data object EpiPicker : Sheet()
     data class When(val title: String, val sub: String, val airDate: String?, val airMany: Boolean, val game: Boolean = false, val done: String = "") : Sheet()
     data class Rate(val k: String) : Sheet()

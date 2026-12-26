@@ -2,6 +2,8 @@ package io.github.pablocousep.reelog
 
 import android.app.Activity
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
@@ -16,21 +18,19 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 
-/** Estado del actualizador que ve la interfaz */
-data class UpdState(val state: String = "none", val remote: Long = 0, val progress: Int = 0, val error: String = "")
-
 /**
- * Actualizador del APK de GitHub (en la versión de Google Play está desactivado: BuildConfig.SELF_UPDATE).
- * Mira version.json en las releases públicas de pablocousep/Reelog; si hay un versionCode mayor,
- * descarga el APK en segundo plano, comprueba que es Reelog y de esa versión, y avisa a la interfaz.
+ * Actualizador del APK de GitHub. Solo existe en la variante «github»: la de Google Play lleva un Updater vacío
+ * (src/play), sin nada de instalar paquetes.
+ * Mira version.json en las releases públicas de pablocousep/LogEmAll; si hay un versionCode mayor,
+ * descarga el APK en segundo plano, comprueba que es LogEmAll y de esa versión, y avisa a la interfaz.
  * Con la descarga lista aparece un aviso con «Instalar». Android solo acepta un APK firmado con la misma clave.
- * Auto-actualización: si Reelog instaló la versión actual (a partir de la primera actualización desde la app),
+ * Auto-actualización: si LogEmAll instaló la versión actual (a partir de la primera actualización desde la app),
  * Android 12+ deja actualizar sin preguntar; entonces se instala sola al salir de la app, sin interrumpir.
  */
 class Updater(private val act: Activity) {
     companion object {
-        const val ACTION_STATUS = "io.github.pablocousep.reelog.UPDATE_STATUS"
         private const val MIN_GAP = 10 * 60 * 1000L   // como mucho una comprobación cada 10 minutos
+        @Volatile internal var live: Updater? = null  // el de la pantalla abierta: recibe la respuesta del instalador
         fun enabled() = BuildConfig.SELF_UPDATE && BuildConfig.UPDATE_BASE.startsWith("https://github.com/")
     }
 
@@ -40,9 +40,9 @@ class Updater(private val act: Activity) {
     private var lastCheck = 0L
     private var busy = false
 
-    init { cleanOld() }
+    init { live = this; cleanOld() }
 
-    @Synchronized private fun set(s: UpdState) { android.util.Log.i("ReelogUpd", "${s.state} ${s.remote} ${s.progress}% ${s.error}"); act.runOnUiThread { ui = s } ; cur = s }
+    @Synchronized private fun set(s: UpdState) { android.util.Log.i("LogEmAllUpd", "${s.state} ${s.remote} ${s.progress}% ${s.error}"); act.runOnUiThread { ui = s } ; cur = s }
     @Volatile private var cur = UpdState()
 
     /** Comprueba si hay versión nueva (force: aunque se haya mirado hace poco). */
@@ -102,17 +102,17 @@ class Updater(private val act: Activity) {
                 val id = pi.createSession(p)
                 val s = pi.openSession(id)
                 FileInputStream(apk).use { inp -> s.openWrite("reelog.apk", 0, apk.length()).use { out -> inp.copyTo(out, 64 * 1024); s.fsync(out) } }
-                val i = Intent(act, MainActivity::class.java).setAction(ACTION_STATUS)
+                val i = Intent(act, UpdateStatus::class.java)
                 val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
-                s.commit(PendingIntent.getActivity(act, 41, i, flags).intentSender)
+                s.commit(PendingIntent.getBroadcast(act, 41, i, flags).intentSender)
                 s.close()
             } catch (e: Throwable) { set(cur.copy(state = "ready", error = e.message.toString())) }
         }, "reelog-install").start()
     }
 
-    /** Respuesta del instalador de Android (llega a MainActivity como intent). */
+    /** Respuesta del instalador de Android (llega por UpdateStatus, que no es accesible para otras apps). */
     @Suppress("DEPRECATION")
-    fun onStatus(i: Intent) {
+    internal fun onStatus(i: Intent) {
         val st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
         if (st == PackageInstaller.STATUS_PENDING_USER_ACTION && quiet) { quiet = false; set(cur.copy(state = "ready")); return }   // ya lo instalará con «Instalar»
         quiet = false
@@ -138,7 +138,7 @@ class Updater(private val act: Activity) {
         }
     }
 
-    /** El APK tiene que ser Reelog y de la versión anunciada (la firma la comprueba Android al instalar). */
+    /** El APK tiene que ser LogEmAll y de la versión anunciada (la firma la comprueba Android al instalar). */
     @Suppress("DEPRECATION")
     private fun isValid(f: File, code: Long): Boolean {
         val info = act.packageManager.getPackageArchiveInfo(f.path, 0) ?: return false
@@ -175,4 +175,12 @@ class Updater(private val act: Activity) {
             }
         }
     }
+}
+
+/**
+ * Recibe la respuesta del instalador de Android. No está exportado: ninguna otra app puede mandarle un intent
+ * para que LogEmAll lo abra en su nombre (antes llegaba a la pantalla principal, que sí es pública).
+ */
+class UpdateStatus : BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) { Updater.live?.onStatus(i) }
 }

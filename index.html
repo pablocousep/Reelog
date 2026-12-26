@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Reelog</title>
-<meta name="application-name" content="Reelog">
-<meta name="description" content="Reelog: lleva la cuenta de las películas y series que ves, descubre dónde verlas y no te pierdas ni un episodio. Gratis y sin anuncios.">
-<meta property="og:site_name" content="Reelog">
-<meta property="og:title" content="Reelog">
-<meta property="og:description" content="Lleva la cuenta de tus películas y series, descubre dónde verlas y no te pierdas ni un episodio.">
+<title>LogEmAll</title>
+<meta name="application-name" content="LogEmAll">
+<meta name="description" content="LogEmAll: lleva la cuenta de las series, películas, anime, juegos y libros que ves, juegas y lees. Gratis y sin anuncios.">
+<meta property="og:site_name" content="LogEmAll">
+<meta property="og:title" content="LogEmAll">
+<meta property="og:description" content="Lleva la cuenta de tus series, películas, anime, juegos y libros, descubre dónde verlos y no te pierdas ni un estreno.">
 <meta property="og:url" content="https://reelog.netlify.app/">
 <meta property="og:image" content="https://reelog.netlify.app/icon-512.png">
 <meta name="theme-color" content="#000000">
@@ -638,7 +638,7 @@
     .navwrap{top:14px;bottom:14px;left:14px;transform:none}
     .nav{height:100%;justify-content:center;align-items:center;gap:clamp(4px,calc((100vh - 640px) / 8),40px);padding:12px 8px;border-radius:36px}   /* más aire entre iconos cuanto más alta es la pantalla */
     .nav .nlogo{display:flex;margin-bottom:auto;padding:6px 0 10px}
-    .nav .nlogo img{width:40px;height:44px;object-fit:contain;filter:drop-shadow(0 4px 12px rgba(0,0,0,.5))}
+    .nav .nlogo img{width:54px;height:54px;object-fit:contain;filter:drop-shadow(0 4px 12px rgba(0,0,0,.5))}
     .nav .nset{display:flex;margin-top:auto}
     .topbar .iconbtn[data-settings]{display:none}
   }
@@ -929,12 +929,12 @@
   .obbody.enter > *{animation:rise .55s var(--smooth) both}
   .obbody.enter > *:nth-child(2){animation-delay:.07s}.obbody.enter > *:nth-child(3){animation-delay:.14s}.obbody.enter > *:nth-child(4){animation-delay:.21s}
   .obhero{text-align:center;margin-bottom:22px}
-  .obname{font-size:15px;font-weight:800;letter-spacing:.2px;color:#fff;margin:-10px 0 18px}
+  .obname{display:block;height:34px;width:auto;margin:2px auto 22px;font-size:22px;font-weight:800;color:#fff}
   .seo{padding:56px 24px;text-align:center;color:var(--text-dim);font-size:15px;line-height:1.5}
   .seo h1{color:var(--text);font-size:32px;font-weight:800;margin-bottom:10px}
   .seo p{margin-bottom:12px}
   .seo a{color:var(--text-dim);text-decoration:underline}
-  .oblogo{width:78px;height:86px;object-fit:contain;filter:drop-shadow(0 10px 30px rgba(0,0,0,.6));margin-bottom:22px}
+  .oblogo{width:148px;height:148px;object-fit:contain}
   .obhero h1{font-size:31px;font-weight:800;letter-spacing:-.6px;line-height:1.1;margin-bottom:12px}
   .obhero p,.obhead p{font-size:15.5px;line-height:1.5;color:#c7c7cc}
   .obhead{text-align:center;margin-bottom:20px}
@@ -1588,8 +1588,8 @@
   <div class="view active" id="view-home">
     <!-- Contenido estático para buscadores y verificación de Google; renderHome() lo sustituye al arrancar -->
     <header class="seo">
-      <h1>Reelog</h1>
-      <p>Reelog es una app gratuita y sin anuncios para llevar la cuenta de las películas y series que ves, saber en qué plataforma verlas y no perderte ni un episodio. Disponible en la web y en Android.</p>
+      <h1>LogEmAll</h1>
+      <p>LogEmAll es una app gratuita y sin anuncios para llevar la cuenta de las series, películas, anime, juegos y libros que ves, juegas y lees, saber dónde encontrarlos y no perderte ni un estreno. Disponible en la web y en Android.</p>
       <p><a href="/privacidad">Política de privacidad</a> · <a href="/condiciones">Condiciones de uso</a> · <a href="/eliminar-cuenta">Eliminar cuenta</a></p>
       <p>Contacto: <a href="mailto:pablocousep@gmail.com">pablocousep@gmail.com</a></p>
     </header>
@@ -1641,7 +1641,7 @@
       <input id="keyInput" class="mono" type="text" placeholder="Clave de TMDB" autocomplete="off" autocapitalize="off" spellcheck="false">
       <div class="row"><button class="btn" id="btnConnect">Conectar</button></div>
     </div>
-    <div class="fine"><span id="fineStore">Tus listas se guardan solo en este dispositivo.</span> Datos de películas y series: TMDB. Este producto utiliza la API de TMDB pero no está avalado ni certificado por TMDB.<span id="fineImdb" style="display:none"> Notas de IMDb obtenidas a través de OMDb.</span><br><span id="fineLegal"></span><br>Reelog <span id="appVer"></span></div>
+    <div class="fine"><span id="fineStore">Tus listas se guardan solo en este dispositivo.</span> Datos de películas y series: TMDB. Este producto utiliza la API de TMDB pero no está avalado ni certificado por TMDB.<span id="fineImdb" style="display:none"> Notas de IMDb obtenidas a través de OMDb.</span><br><span id="fineLegal"></span><br>LogEmAll <span id="appVer"></span></div>
   </div>
 
   <!-- Filtros -->
@@ -1763,7 +1763,7 @@
   <div class="sheet" id="mpsheet"><div class="grab"></div><h3>Mis plataformas</h3><div id="mpbody"></div></div>
   <!-- Visionado del diario -->
   <div class="sheet" id="dysheet"><div class="grab"></div><div id="dybody"></div></div>
-  <!-- Tu año en Reelog -->
+  <!-- Tu año en LogEmAll -->
   <div class="sheet" id="yrsheet"><div class="grab"></div><div id="yrbody"></div></div>
   <!-- Actor, actriz o director -->
   <div class="sheet" id="pesheet"><div class="grab"></div><div id="pebody"></div></div>
@@ -1786,7 +1786,7 @@
 
 <script>
 /* =========================================================================
-   Reelog — seguimiento de pelis y series (diseño y código propios)
+   LogEmAll — seguimiento de pelis y series (diseño y código propios)
    Datos: API de TMDB (themoviedb.org) con tu clave; sin clave -> modo demo.
    ========================================================================= */
 const APP_VERSION="1.0";   // la misma en la web y en el APK hasta que se publique
@@ -1926,6 +1926,8 @@ const DATAS={cine:DATA,anime:{trending:[],movies:[],series:[],upcoming:[]}};
 function useData(){DATA=DATAS[SEC==="anime"?"anime":"cine"];}
 /* Anime: animación japonesa. Se reconoce por el género Animación (16) y el idioma original */
 const AQ={with_genres:"16",with_original_language:"ja"};
+/* géneros de series que TMDB no traduce al español (también los ya guardados en la biblioteca) */
+const GES={"Action & Adventure":"Acción y aventura","Sci-Fi & Fantasy":"Ciencia ficción y fantasía","War & Politics":"Guerra y política",Kids:"Infantil",News:"Noticias",Reality:"Telerrealidad",Soap:"Telenovela",Talk:"Entrevistas"},gES=n=>GES[n]||n;
 const isAnimeR=r=>r.original_language==="ja"&&(r.genre_ids||(r.genres||[]).map(g=>g.id)).includes(16);
 const latin=t=>/^[\p{Script=Latin}\d\s\p{P}\p{S}]+$/u.test(t||"");
 const GEN={movie:{},tv:{},mlist:[],tlist:[]};
@@ -1964,7 +1966,7 @@ function mapT(r,forced){
 const mapAll=(d,f)=>(d.results||[]).map(r=>mapT(r,f)).filter(Boolean);
 async function loadRemote(){
  const [gm,gt]=await Promise.all([api("/genre/movie/list"),api("/genre/tv/list")]);
- GEN.movie={};GEN.tv={};gm.genres.forEach(g=>GEN.movie[g.id]=g.name);gt.genres.forEach(g=>GEN.tv[g.id]=g.name);
+ GEN.movie={};GEN.tv={};gt.genres.forEach(g=>g.name=gES(g.name));gm.genres.forEach(g=>GEN.movie[g.id]=g.name);gt.genres.forEach(g=>GEN.tv[g.id]=g.name);
  GEN.mlist=gm.genres;GEN.tlist=gt.genres;
  const E={results:[]},soft=pr=>pr.catch(()=>E);   // si falla Anime, Cine sigue funcionando
  const [tr,mp,tp,up,aa,as,am,au]=await Promise.all([api("/trending/all/week"),api("/movie/popular"),api("/tv/popular"),api("/movie/upcoming",{region:"ES"}),
@@ -1983,6 +1985,7 @@ async function loadRemote(){
  MODE="live";
 }
 const item=k=>CACHE[k]||S.items[k];
+const genresES=()=>Object.values(S.items).forEach(m=>{if(m&&Array.isArray(m.genres))m.genres=m.genres.map(gES);});genresES();
 const KEEP=["key","tmdb","mt","imdb","title","year","date","type","rating","genres","anime","overview","runtime","rtMin","epRun","poster","backdrop","seasons","epTotal","lastAired","nextAir","platforms","dev","stores","endless","author","pages","chapters","volumes","status"];
 function slim(m){const o={};KEEP.forEach(f=>{if(m[f]!==undefined)o[f]=m[f];});return o;}
 function remember(k){const m=item(k);if(m)S.items[k]=slim(m);}
@@ -2020,7 +2023,7 @@ function ensureFull(m){
  m._p=api(`/${m.mt}/${m.tmdb}`,{append_to_response:"credits,videos,similar,external_ids,watch/providers",include_video_language:"es,en"}).then(d=>{
   m.prov=((d["watch/providers"]||{}).results||{})[REGION]||null;setPV(m.key,m.prov);
   m.imdb=(d.external_ids&&d.external_ids.imdb_id)||d.imdb_id||m.imdb||null;
-  if(d.genres&&d.genres.length)m.genres=d.genres.map(g=>g.name);
+  if(d.genres&&d.genres.length)m.genres=d.genres.map(g=>gES(g.name));
   if(d.original_language!==undefined)m.anime=isAnimeR(d);
   if(d.overview)m.overview=d.overview;
   m.cast=((d.credits&&d.credits.cast)||[]).slice(0,14).map(c=>({id:c.id,name:c.name,role:c.character||"",photo:c.profile_path?IMG+"w185"+c.profile_path:null}));
@@ -2825,7 +2828,7 @@ function renderLibrary(){
   :bk?`<div class="lib-group">${row('data-list="playing"',I.book,"Leyendo",booksIn("playing").length,0)}${row('data-list="watched"',I.checks,"Leídos",ins(S.watched),1)}${row('data-list="watchlist"',I.bookmark,"Quiero leer",ins(S.watchlist),2)}${row('data-list="dropped"',I.x,"Abandonados",booksIn("dropped").length,3)}</div>`
   :`<div class="lib-group">${row('data-list="watched"',I.checks,"Visto",ins(S.watched),0)}${row('data-list="watchlist"',I.bookmark,"Pendiente de ver",ins(S.watchlist),1)}</div>`}
  <div class="lib-group">${row('data-list="favorites"',I.heartF,"Favoritos",ins(S.favorites),3)}${row('data-list="ratings"',I.star,"Valoraciones",ins(Object.keys(S.ratings)),4)}</div>
- ${g||bk?"":`<div class="lib-group">${row('data-list="diary"',I.book,"Diario",S.diary.filter(x=>inSec(x.k)).length,5)}${row('data-yropen',I.spark,"Tu año en Reelog","",6)}</div>`}
+ ${g||bk?"":`<div class="lib-group">${row('data-list="diary"',I.book,"Diario",S.diary.filter(x=>inSec(x.k)).length,5)}${row('data-yropen',I.spark,"Tu año en LogEmAll","",6)}</div>`}
  <div class="hdr"><h2>Mis listas</h2><div class="iconbtn" data-newlist aria-label="Nueva lista">${I.plus}</div></div>
  ${mine.length?`<div class="lib-group">${lists}</div>`:`<div class="hint">${g?"Crea una lista para agrupar tus juegos.":bk?"Crea una lista para agrupar tus libros y mangas.":SEC==="anime"?"Crea una lista para agrupar tus animes.":"Crea una lista para agrupar tus películas y series."}<button class="pillbtn" data-newlist>Nueva lista</button></div>`}`;
 }
@@ -3322,7 +3325,7 @@ $("btnCopy").onclick=async()=>{
  catch(e){$("impText").value=exportText();$("impText").select();setStatus("dstatus","idle","No se pudo copiar automáticamente: el texto está en el cuadro, cópialo a mano.");}
 };
 $("btnDownload").onclick=async()=>{
- const r=await saveBlob(new Blob([exportText()],{type:"application/json"}),"reelog-"+TODAY+".json");
+ const r=await saveBlob(new Blob([exportText()],{type:"application/json"}),"logemall-"+TODAY+".json");
  setStatus("dstatus",r?"ok":"err",r||"No se pudo guardar el archivo.");
 };
 $("btnFile").onclick=()=>$("impFile").click();
@@ -3332,7 +3335,7 @@ $("btnImport").onclick=()=>{
  let o;try{o=JSON.parse($("impText").value);}catch(e){setStatus("dstatus","err","Eso no es una copia válida (JSON incorrecto).");return;}
  const d=o&&(o.app==="reelog"||o.app==="cinevault")&&o.data;
  const ok=d&&["watchlist","watched","favorites"].every(f=>Array.isArray(d[f])&&d[f].every(x=>typeof x==="string"))&&d.ratings&&typeof d.ratings==="object"&&d.items&&typeof d.items==="object";
- if(!ok){setStatus("dstatus","err","El archivo no es una copia de Reelog.");return;}
+ if(!ok){setStatus("dstatus","err","El archivo no es una copia de LogEmAll.");return;}
  ["watchlist","watched","favorites","ratings","items"].forEach(f=>S[f]=d[f]);
  S.activity=Array.isArray(d.activity)?d.activity:[];S.eps=d.eps&&typeof d.eps==="object"?d.eps:{};
  const strs=a=>Array.isArray(a)&&a.every(x=>typeof x==="string");
@@ -3342,7 +3345,7 @@ $("btnImport").onclick=()=>{
   tiers:L.tiers&&typeof L.tiers==="object"?L.tiers:{},manual:!!L.manual,sec:["games","anime","books"].includes(L.sec)?L.sec:undefined,cover:typeof L.cover==="string"&&/^(data:image\/jpeg;base64,|[mtgbc]\d+$)/.test(L.cover)?L.cover:undefined})):[];
  S.games=d.games&&typeof d.games==="object"&&!Array.isArray(d.games)?d.games:{};
  S.epv=d.epv&&typeof d.epv==="object"?d.epv:{};S.diary=Array.isArray(d.diary)?d.diary.filter(x=>x&&typeof x.k==="string"&&typeof x.id==="string"):undefined;if(d.prefs&&typeof d.prefs==="object")S.prefs=d.prefs;if(Array.isArray(d.home))S.home=d.home;
- normalize();Object.values(S.items).forEach(m=>{if(m&&m.key&&!CACHE[m.key])CACHE[m.key]=m;});save();
+ normalize();genresES();Object.values(S.items).forEach(m=>{if(m&&m.key&&!CACHE[m.key])CACHE[m.key]=m;});save();
  setStatus("dstatus","ok",`Importado: ${S.watchlist.length} pendientes, ${S.watched.length} vistas.`);toast("Datos importados");libList=null;refresh();
 };
 
@@ -3851,7 +3854,7 @@ $("pgIn").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();
 /* ---- INICIO de Libros ---- */
 const bfBadgeHTML=()=>bfcount()?`<span class="fbadge" id="bfbadge">${bfcount()}</span>`:`<span id="bfbadge"></span>`;
 function renderBHome(){
- $("view-home").innerHTML=`${topbar(`<div class="sb">${I.search}<input id="si" type="search" placeholder="Buscar libros y manga…" value="${esc(BK.q)}" autocomplete="off"><button class="sbx ${BK.q.trim()?"on":""}" data-bclear aria-label="Borrar búsqueda">${I.x}</button></div>`,
+ $("view-home").innerHTML=`${topbar(`<div class="sb">${I.search}<input id="si" type="search" placeholder="Buscar libros…" value="${esc(BK.q)}" autocomplete="off"><button class="sbx ${BK.q.trim()?"on":""}" data-bclear aria-label="Borrar búsqueda">${I.x}</button></div>`,
   `<div class="iconbtn fbtn" data-bfilters aria-label="Filtros">${I.sliders}${bfBadgeHTML()}</div><div class="iconbtn" data-settings aria-label="Ajustes">${I.gear}</div>`)}
  <div class="chips" id="bChips">${bChipsHTML()}</div><div id="bMain"></div>`;
  $("si").addEventListener("input",e=>{
@@ -3998,7 +4001,7 @@ const RENDER={home:()=>renderHome(),progress:renderProgress,movies:renderMovies,
 let cur="home";
 /* Perfil como una página más (como en Instagram): se abre sobre la sección en la que estabas, que sigue marcada en la barra; «atrás» vuelve al perfil anterior o a esa sección, donde la dejaste */
 var PF={from:"activity",y:0,stack:[],edit:false};   // edit: tu perfil en modo edición (los campos en el propio perfil)
-function buildNav(){$("nav").innerHTML=`<div class="ind" id="ind"></div><div class="nlogo" aria-hidden="true"><img src="logo-r.svg" alt="" onerror="this.parentNode.remove()"></div>`+TABS.map(([v,l,ic])=>`<button data-nav="${v}" aria-label="${l}" title="${l}">${ic}<span class="nl">${l}</span>${v==="activity"?`<span class="nb" id="navBadge"></span>`:""}</button>`).join("")+`<button class="nset" data-settings aria-label="Ajustes" title="Ajustes">${I.gear}<span class="nl">Ajustes</span></button>`;}
+function buildNav(){$("nav").innerHTML=`<div class="ind" id="ind"></div><div class="nlogo" aria-hidden="true"><img src="logo.svg" alt="" onerror="this.parentNode.remove()"></div>`+TABS.map(([v,l,ic])=>`<button data-nav="${v}" aria-label="${l}" title="${l}">${ic}<span class="nl">${l}</span>${v==="activity"?`<span class="nb" id="navBadge"></span>`:""}</button>`).join("")+`<button class="nset" data-settings aria-label="Ajustes" title="Ajustes">${I.gear}<span class="nl">Ajustes</span></button>`;}
 buildNav();paintSecBub();
 function syncNav(){
  const nv=cur==="profile"?PF.from:cur,b=document.querySelector(`.nav button[data-nav="${nv}"]`),ind=$("ind"),nav=$("nav");
@@ -4116,7 +4119,7 @@ const parseRt=s=>{if(!s)return 0;const h=/(\d+)\s*h/.exec(s),m=/(\d+)\s*m/.exec(
 const canNativeSave=()=>!!(NATIVE&&typeof NATIVE.saveFile==="function");
 const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/&/g," and ").replace(/[^a-z0-9]+/g," ").trim();
 function blobB64(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]||"");r.onerror=rej;r.readAsDataURL(b);});}
-/* Guarda un archivo. APK: Descargas o Imágenes (carpeta Reelog). Web: descarga normal. Devuelve el texto para mostrar o null si falla */
+/* Guarda un archivo. APK: Descargas o Imágenes (carpeta LogEmAll). Web: descarga normal. Devuelve el texto para mostrar o null si falla */
 async function saveBlob(blob,name){
  if(canNativeSave()){
   try{const r=NATIVE.saveFile(await blobB64(blob),name,blob.type||"application/octet-stream");return r&&!/^error/i.test(r)?`Guardado en ${r}.`:null;}catch(e){return null;}
@@ -4428,7 +4431,7 @@ async function drawTier(L,withImgs){
    x.restore();});
   x.textAlign="left";y+=h+6;
  });
- x.fillStyle="#6e6e73";x.font="600 22px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";x.textAlign="right";x.textBaseline="alphabetic";x.fillText("Hecho con Reelog",W-pad,H-28);
+ x.fillStyle="#6e6e73";x.font="600 22px -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";x.textAlign="right";x.textBaseline="alphabetic";x.fillText("Hecho con LogEmAll",W-pad,H-28);
  return new Promise((res,rej)=>{try{cv.toBlob(b=>b?res(b):rej(new Error("blob")),"image/png");}catch(e){rej(e);}});
 }
 let XBLOB=null,XURL=null;
@@ -4479,7 +4482,7 @@ function openStats(){
  const mtop=Object.entries(mvp).sort((a,b)=>b[1]-a[1]).slice(0,5);
  const st=(n,l,dec)=>`<div class="stat"><div class="n" data-to="${n}"${dec?' data-dec="1"':""}>0</div><div class="l">${l}</div></div>`;
  const bars=(a,lab,max)=>`<div class="hist">${a.map((v,i)=>`<div class="hc"><div class="hv">${v||""}</div><div class="hgb"><i data-h="${Math.round(v/max*100)}"></i></div><div class="hl">${lab[i]}</div></div>`).join("")}</div>`;
- $("sbody").innerHTML=`<button class="yrbtn" data-yropen>${I.spark}<span>Tu año en Reelog</span>${I.chev}</button><div class="stats">${st(Math.round(hours),"Horas vistas")}${st(Math.round(hours/24*10)/10,"Días en total",1)}${st(epN,"Episodios")}
+ $("sbody").innerHTML=`<button class="yrbtn" data-yropen>${I.spark}<span>Tu año en LogEmAll</span>${I.chev}</button><div class="stats">${st(Math.round(hours),"Horas vistas")}${st(Math.round(hours/24*10)/10,"Días en total",1)}${st(epN,"Episodios")}
   ${st(mv.length,"Películas vistas")}${st(sr,"Series vistas")}${st(avg,"Tu nota media",1)}</div>
  <h5>Últimos 12 meses</h5>${bars(months.map(x=>x.n),months.map(x=>x.l),mmx)}
  <h5>Cómo puntúas</h5>${rs.length?bars(hist,["★","★★","★★★","★★★★","★★★★★"],hmx):`<p>Puntúa títulos y aquí verás cómo repartes tus estrellas.</p>`}
@@ -4683,7 +4686,7 @@ $("xFile").onchange=async e=>{
     else extractCSV(x.name.split("/").pop(),x.text,out);});
   }
  }catch(err){setStatus("xstatus","err",err&&err.message==="nodeflate"?"Este navegador no puede abrir archivos .zip. Descomprímelo y elige los .csv de dentro.":"No se pudo leer el archivo. Comprueba que es la exportación de la app (.csv, .zip o .json).");return;}
- if(!out.recs.length){setStatus("xstatus","err",out.cv?"Eso es una copia de Reelog: usa «Importar» más abajo.":"No se ha reconocido ningún título en ese archivo.");return;}
+ if(!out.recs.length){setStatus("xstatus","err",out.cv?"Eso es una copia de LogEmAll: usa «Importar» más abajo.":"No se ha reconocido ningún título en ese archivo.");return;}
  setStatus("xstatus","idle","");
  runImport(groupRecs(out.recs),[...out.src],names);
 };
@@ -4758,7 +4761,7 @@ function applyImport(){
    ========================================================================= */
 /* Datos del proyecto (Supabase → Project Settings → API). La clave anon/publishable es pública por diseño:
    lo que protege los datos son las reglas RLS del esquema. Nunca pongas aquí la clave service_role. */
-/* Web pública de Reelog (política de privacidad y condiciones). Desde el APK se abren en el navegador. */
+/* Web pública de LogEmAll (política de privacidad y condiciones). Desde el APK se abren en el navegador. */
 const SITE="https://reelog.netlify.app/";
 const legal=p=>(INAPP?SITE:"")+p;
 const legalAccept=pre=>`${pre} la <a href="${legal("privacidad.html")}" target="_blank" rel="noopener">política de privacidad</a> y las <a href="${legal("condiciones.html")}" target="_blank" rel="noopener">condiciones de uso</a>.`;
@@ -4838,7 +4841,7 @@ const snapshot=()=>{const d={};SYNC_FIELDS.forEach(f=>{if(S[f]!==undefined)d[f]=
 function applyDoc(d){
  const before=JSON.stringify(snapshot());
  SYNC_FIELDS.forEach(f=>{if(d[f]!==undefined)S[f]=JSON.parse(JSON.stringify(d[f]));else if(f==="photo")delete S.photo;});
- normalize();Object.values(S.items).forEach(m=>{if(m&&m.key&&!CACHE[m.key])CACHE[m.key]=m;});
+ normalize();genresES();Object.values(S.items).forEach(m=>{if(m&&m.key&&!CACHE[m.key])CACHE[m.key]=m;});
  syncQuiet=true;save();syncQuiet=false;
  if(JSON.stringify(snapshot())!==before){   // algo ha llegado de otro dispositivo: repinta
   if(openKey){dirty=true;renderDList(openKey);}else if(!document.querySelector(".sheet.open"))refresh();
@@ -4926,7 +4929,7 @@ function googleLogin(){
  }
  const back=location.origin+location.pathname;
  const url=SB_URL.replace(/\/$/,"")+"/auth/v1/authorize?provider=google&redirect_to="+encodeURIComponent(back);
- if(INAPP){toast("Actualiza Reelog para iniciar sesión con Google");return;}
+ if(INAPP){toast("Actualiza LogEmAll para iniciar sesión con Google");return;}
  location.href=url;
 }
 /* Android obtiene el ID token con Credential Manager y lo intercambia por una sesión de Supabase. */
@@ -5103,7 +5106,7 @@ function setupHTML(edit,mode){
  const me=SOC.me||{},nm=edit?me.name:(SY.ses&&SY.ses.user.name)||"";
  return `<div class="ssico">${I.people}</div>
   <h3>${edit?"Tu perfil":"Elige tu nombre de usuario"}</h3>
-  <p>${edit?"Así te ven tus amigos.":"Así te encontrarán tus amigos en Reelog. Solo verán tu actividad las personas que aceptes."}</p>
+  <p>${edit?"Así te ven tus amigos.":"Así te encontrarán tus amigos en LogEmAll. Solo verán tu actividad las personas que aceptes."}</p>
   <div class="ssin"><span>@</span><input id="soUser" maxlength="20" placeholder="usuario" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(edit?me.username:soSuggest(nm))}"></div>
   <input class="sofield" id="soName" maxlength="60" placeholder="Nombre (opcional)" autocomplete="off" value="${esc(nm||"")}">
   ${edit?`<textarea class="sonote sobio" id="soBio" maxlength="150" placeholder="Biografía (opcional)">${esc(me.bio||"")}</textarea>`:""}
@@ -5159,7 +5162,7 @@ function friendsHTML(){
   return `<div class="act a2 sreco ${r.seen?"":"unread"}" data-open="${esc(r.k)}" style="--i:${i}"><div class="aposter">${pph(m)}${img(m.poster)}</div>
    <div class="a2b"><b>${esc(m.title||"")}</b><span>${esc(pname(p))} te ${isG(r.k)?"lo":"la"} recomienda · ${ago(new Date(r.created_at).getTime())}</span>${r.note?`<q class="snote">${esc(r.note)}</q>`:""}</div>
    <button class="sbtn" data-sorecodel="${r.id}" aria-label="Quitar">${I.x}</button></div>`;}).join("")}</div>`;
- if(!SOC.friends.length)return h+`<div class="hint">Aún no tienes amigos en Reelog.<br>Búscalos arriba por su @usuario o invítalos con tu enlace.</div>`;
+ if(!SOC.friends.length)return h+`<div class="hint">Aún no tienes amigos en LogEmAll.<br>Búscalos arriba por su @usuario o invítalos con tu enlace.</div>`;
  return h+feedHTML();
 }
 /* Lo que hacen tus amigos, como publicaciones: una por amigo, título y día, lo más reciente arriba */
@@ -5234,7 +5237,7 @@ function personRow(p,extra){return `<div class="sorow"><div class="sopen" data-s
 function paintFriendSheet(){
  const out=socOut(),bl=socBlocked();
  $("frbody").innerHTML=`<h3>Amigos</h3>
-  ${SOC.friends.length?`<div class="lib-group">${SOC.friends.map(f=>personRow(f,"")).join("")}</div>`:`<p class="sohelp">Aún no tienes amigos en Reelog.</p>`}
+  ${SOC.friends.length?`<div class="lib-group">${SOC.friends.map(f=>personRow(f,"")).join("")}</div>`:`<p class="sohelp">Aún no tienes amigos en LogEmAll.</p>`}
   <div class="sobtns sofl"><button class="btn" data-soadd>${I.search}<span>Buscar amigos</span></button><button class="btn ghost" data-soinvite>${I.userPlus}<span>Invitar</span></button></div>
   ${out.length?`<div class="ghead">Enviadas</div><div class="lib-group">${out.map(r=>personRow(SOC.people[r.addressee]||{user_id:r.addressee},`<button class="sbtn" data-socancel="${r.addressee}">Cancelar</button>`)).join("")}</div>`:""}
   ${bl.length?`<div class="ghead">Bloqueados</div><div class="lib-group">${bl.map(r=>personRow(SOC.people[r.addressee]||{user_id:r.addressee},`<button class="sbtn" data-sounblock="${r.addressee}">Desbloquear</button>`)).join("")}</div>`:""}`;
@@ -5261,9 +5264,9 @@ const socUnblock=id=>socDo(()=>sb("/rest/v1/rpc/unblock_user",{method:"POST",bod
 
 /* ---- Invitar con un enlace ---- */
 async function shareInvite(){
- const url=inviteURL(),text=`Sígueme en Reelog, mi diario de películas y series: ${url}`;
- if(navigator.share&&!NATIVE){try{await navigator.share({title:"Reelog",text,url});return;}catch(e){if(e&&e.name==="AbortError")return;}}
- $("frbody").innerHTML=`<h3>Invitar a Reelog</h3><p class="sohelp" style="text-align:left">Al abrir el enlace con su cuenta, te llegará su solicitud de amistad.</p>
+ const url=inviteURL(),text=`Sígueme en LogEmAll, donde apunto lo que veo, juego y leo: ${url}`;
+ if(navigator.share&&!NATIVE){try{await navigator.share({title:"LogEmAll",text,url});return;}catch(e){if(e&&e.name==="AbortError")return;}}
+ $("frbody").innerHTML=`<h3>Invitar a LogEmAll</h3><p class="sohelp" style="text-align:left">Al abrir el enlace con su cuenta, te llegará su solicitud de amistad.</p>
   <input class="sofield" id="soLink" readonly value="${esc(url)}">
   <div class="sobtns"><button class="btn" data-socopy>Copiar enlace</button><a class="btn ghost" href="https://wa.me/?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">WhatsApp</a></div>`;
  if(!$("frsheet").classList.contains("open"))openSh("frsheet");
@@ -5584,8 +5587,8 @@ function obPaint(){
  try{localStorage.setItem(OBKEY,String(OB.step));}catch(e){}
  let body="";
  if(st==="hola"){
-  body=`<div class="obhero"><img class="oblogo" src="logo-r.svg" alt="Reelog" onerror="this.remove()"><div class="obname">Reelog</div><h1>Tu cine y tus series,<br>en un solo sitio</h1>
-   <p>Lleva la cuenta de lo que ves, descubre dónde verlo y no te pierdas ni un episodio.</p></div>
+  body=`<div class="obhero"><img class="oblogo" src="logo.svg" alt="" onerror="this.remove()"><img class="obname" src="rotulo.svg" alt="LogEmAll"><h1>Todo lo que ves,<br>juegas y lees</h1>
+   <p>Series, pelis, anime, juegos y libros en un solo sitio. Lleva la cuenta y no te pierdas ni un estreno.</p></div>
    <div class="obfeat">
     <div><i class="k-ep">${I.tv}</i><span><b>Sigue tus series</b>Episodio a episodio, con aviso cuando salen nuevos</span></div>
     <div><i class="k-soon">${I.play}</i><span><b>Sabe dónde verlo</b>Netflix, Prime Video, Disney+, HBO Max y más</span></div>
@@ -5606,7 +5609,7 @@ function obPaint(){
   else{
    const up=OB.email==="up";
    body=OB.email?`<div class="obhead"><div class="obicon ${up?"k-soon":"k-watched"}">${up?I.mail:I.person}</div><h2>${up?"Crea tu cuenta":"Inicia sesión"}</h2>
-    <p>${up?"Solo necesitas tu correo y una contraseña. Es gratis y sin anuncios.":"Entra con el correo y la contraseña de tu cuenta de Reelog."}</p></div>
+    <p>${up?"Solo necesitas tu correo y una contraseña. Es gratis y sin anuncios.":"Entra con el correo y la contraseña de tu cuenta de LogEmAll."}</p></div>
     <div class="obform"><input id="oEmail" type="email" placeholder="Correo" autocomplete="email" autocapitalize="off" spellcheck="false">
      <input id="oPw" type="password" placeholder="${up?"Contraseña (mínimo 6 caracteres)":"Contraseña"}" autocomplete="${up?"new-password":"current-password"}">
      <button class="btn obmain" data-cauth="${up?"up":"in"}" data-px="o">${up?"Crear cuenta":"Entrar"}</button>
@@ -5651,7 +5654,7 @@ function obPaint(){
     <div class="lib-row" data-obpoll><div class="lic">${I.spark}</div><div class="lname">Valorar cada episodio<span class="lsub">Reacción rápida y MVP al marcarlo</span></div><div class="tgl ${S.prefs.epPoll?"on":""}"><i></i></div></div>
     ${nat?`<div class="lib-row" data-obnotif><div class="lic">${I.bell}</div><div class="lname">Notificaciones<span class="lsub">Nuevos episodios y estrenos de lo que sigues</span></div><div class="tgl ${non?"on":""}"><i></i></div></div>`:""}
    </div>
-   <button class="btn obmain" data-obdone>Empezar a usar Reelog</button>`;
+   <button class="btn obmain" data-obdone>Empezar a usar LogEmAll</button>`;
  }
  /* El fondo de carátulas se pinta una sola vez: al cambiar de paso solo cambia la tarjeta (si no, las imágenes se recargan y parpadea) */
  if(!el.querySelector(".obshade"))el.innerHTML=obBackdrop()+`<div class="obshade"></div><div class="obcard"></div>`;
@@ -5695,7 +5698,7 @@ applyImport=function(){_applyImport();if($("onb").classList.contains("open")&&OB
 
 /* =========================================================================
    v19 — Mis plataformas y aviso «ya está en tu plataforma», diario con
-   re-visionados, «Tu año en Reelog» y fichas de actores y directores.
+   re-visionados, «Tu año en LogEmAll» y fichas de actores y directores.
    ========================================================================= */
 
 /* ---------------- 1. Mis plataformas ---------------- */
@@ -5790,7 +5793,7 @@ function renderDiary(){
   :empty(I.book,"Tu diario está vacío.<br>Cuando marques algo como visto aparecerá aquí,<br>y podrás apuntar cada vez que lo vuelvas a ver.")}`;
 }
 
-/* ---------------- 4. Tu año en Reelog ---------------- */
+/* ---------------- 4. Tu año en LogEmAll ---------------- */
 function yearData(y){
  const Y=String(y),inY=s=>stampDay(s)&&stampDay(s).slice(0,4)===Y;
  const ent=S.diary.filter(x=>inY(x.d)&&item(x.k)),movies=ent.filter(x=>item(x.k).type==="película");
@@ -5814,7 +5817,7 @@ function openYear(y){
  const ys=yearsWithData();y=y||ys[0];const D=yearData(y);YR=D;
  const MES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"],mx=Math.max(1,...D.months),bm=D.months.indexOf(Math.max(...D.months));
  const poster=m=>m?`<div class="yrp">${pph(m)}${img(m.poster)}</div>`:"";
- $("yrbody").innerHTML=`<div class="yrhead"><div class="yrtag">Tu año en Reelog</div><div class="yrys">${ys.map(z=>`<button class="chip ${z===D.y?"active":""}" data-year="${z}">${z}</button>`).join("")}</div></div>
+ $("yrbody").innerHTML=`<div class="yrhead"><div class="yrtag">Tu año en LogEmAll</div><div class="yrys">${ys.map(z=>`<button class="chip ${z===D.y?"active":""}" data-year="${z}">${z}</button>`).join("")}</div></div>
   ${!D.movies&&!D.eps?`<div class="empty"><p>Aún no hay nada visto en ${D.y}.<br>Marca películas y episodios y aquí aparecerá tu resumen.</p></div>`:`
   <div class="yrcard yrbig"><span>${D.y} delante de la pantalla</span><b>${D.hours}<small> horas</small></b><em>Unos ${Math.round(D.hours/24*10)/10} días seguidos</em></div>
   <div class="yrrow"><div class="yrcard"><b>${D.movies}</b><span>película${D.movies===1?"":"s"}${D.rewatch?` · ${D.rewatch} re-visionado${D.rewatch===1?"":"s"}`:""}</span></div><div class="yrcard"><b>${D.eps}</b><span>episodios de ${D.series} serie${D.series===1?"":"s"}</span></div></div>
@@ -5830,8 +5833,8 @@ async function yearImage(){
  const D=YR;if(!D)return;toast("Creando imagen…");
  const W=1080,H=1920,cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d"),F="-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";
  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,"#2a1033");g.addColorStop(.5,"#101018");g.addColorStop(1,"#0b2030");x.fillStyle=g;x.fillRect(0,0,W,H);
- const logo=await loadImg("logo-r.svg",3000);if(logo)x.drawImage(logo,80,96,74,82);
- x.fillStyle="#fff";x.font=`800 44px ${F}`;x.fillText("Reelog",176,152);
+ const logo=await loadImg("logo.svg",3000);if(logo)x.drawImage(logo,66,82,110,110);
+ const rot=await loadImg("rotulo.svg",3000);if(rot)x.drawImage(rot,190,104,266,65);else{x.fillStyle="#fff";x.font=`800 44px ${F}`;x.fillText("LogEmAll",190,152);}
  x.fillStyle="#c7c7cc";x.font=`700 40px ${F}`;x.fillText(`Mi ${D.y} en pantalla`,80,300);
  x.fillStyle="#fff";x.font=`900 220px ${F}`;x.fillText(String(D.hours),72,520);x.font=`800 64px ${F}`;x.fillText("horas",80+x.measureText(String(D.hours)).width*0+0,600);
  const box=(y,big,small)=>{x.fillStyle="rgba(255,255,255,.08)";x.beginPath();x.roundRect?x.roundRect(80,y,W-160,170,36):x.rect(80,y,W-160,170);x.fill();
@@ -5841,13 +5844,13 @@ async function yearImage(){
  if(D.topSeries.length){const t=D.topSeries[0];x.fillStyle="#8e8e93";x.font=`700 34px ${F}`;x.fillText("SERIE DEL AÑO",80,y);
   const im=await loadImg(t.m.poster,5000);if(im){x.save();x.beginPath();x.roundRect?x.roundRect(80,y+30,200,300,24):x.rect(80,y+30,200,300);x.clip();x.drawImage(im,80,y+30,200,300);x.restore();}
   x.fillStyle="#fff";x.font=`800 58px ${F}`;wrapText(x,t.m.title,W-420).slice(0,3).forEach((l,i)=>x.fillText(l,320,y+110+i*66));x.fillStyle="#c7c7cc";x.font=`600 38px ${F}`;x.fillText(`${t.n} episodios`,320,y+300);y+=400;}
- if(D.genres.length){x.fillStyle="#8e8e93";x.font=`700 34px ${F}`;x.fillText("GÉNEROS",80,y);x.fillStyle="#fff";x.font=`800 52px ${F}`;x.fillText(D.genres.join(" · "),80,y+70);}
+ if(D.genres.length){x.fillStyle="#8e8e93";x.font=`700 34px ${F}`;x.fillText("GÉNEROS",80,y);x.fillStyle="#fff";x.font=`800 52px ${F}`;wrapText(x,D.genres.join(" · "),W-160).slice(0,3).forEach((l,i)=>x.fillText(l.replace(/ ·$/,""),80,y+70+i*62));}
  x.fillStyle="#6e6e73";x.font=`600 30px ${F}`;x.fillText("reelog.netlify.app",80,H-90);
  let b;try{b=await new Promise((res,rej)=>cv.toBlob(z=>z?res(z):rej(),"image/png"));}catch(e){toast("No se pudo crear la imagen");return;}
  XBLOB=b;if(XURL)URL.revokeObjectURL(XURL);XURL=URL.createObjectURL(b);
- const file=typeof File==="function"?new File([b],`reelog-${D.y}.png`,{type:"image/png"}):null,canShare=!!(file&&navigator.canShare&&navigator.canShare({files:[file]}));
- $("xbody").innerHTML=`<img class="ximg" src="${XURL}" alt="Tu año en Reelog"><div class="row">${canShare?`<button class="btn ghost" data-xshare>Compartir</button>`:""}${canNativeSave()||!FRAMED?`<button class="btn" data-xsave>Guardar imagen</button>`:""}</div><div class="status idle" id="xsaveSt"></div>`;
- $("xbody").dataset.name=file?file.name:"reelog.png";$("xsheet").querySelector("h3").textContent="Tu año en Reelog";openSh("xsheet");
+ const file=typeof File==="function"?new File([b],`logemall-${D.y}.png`,{type:"image/png"}):null,canShare=!!(file&&navigator.canShare&&navigator.canShare({files:[file]}));
+ $("xbody").innerHTML=`<img class="ximg" src="${XURL}" alt="Tu año en LogEmAll"><div class="row">${canShare?`<button class="btn ghost" data-xshare>Compartir</button>`:""}${canNativeSave()||!FRAMED?`<button class="btn" data-xsave>Guardar imagen</button>`:""}</div><div class="status idle" id="xsaveSt"></div>`;
+ $("xbody").dataset.name=file?file.name:"logemall.png";$("xsheet").querySelector("h3").textContent="Tu año en LogEmAll";openSh("xsheet");
 }
 
 /* ---------------- 5. Actores y directores ---------------- */
@@ -6129,7 +6132,7 @@ function paintUpd(){
  const vis=(st==="downloading"||st==="ready"||st==="installing")&&updHide!==u.remote+st;
  if(vis){
   const ic=st==="ready"?I.spark:I.cloud;
-  bar.innerHTML=`<div class="ui">${ic}</div><div class="ut">${st==="ready"?"<b>Nueva versión de Reelog</b>Lista para instalar":st==="installing"?"<b>Instalando…</b>Confirma en la ventana de Android":`<b>Descargando la nueva versión</b><div class="ubar"><i style="width:${u.progress||0}%"></i></div>`}</div>
+  bar.innerHTML=`<div class="ui">${ic}</div><div class="ut">${st==="ready"?"<b>Nueva versión de LogEmAll</b>Lista para instalar":st==="installing"?"<b>Instalando…</b>Confirma en la ventana de Android":`<b>Descargando la nueva versión</b><div class="ubar"><i style="width:${u.progress||0}%"></i></div>`}</div>
    ${st==="ready"?`<button data-updinstall>Instalar</button>`:""}<button class="ux" data-updhide aria-label="Ocultar">${I.x}</button>`;
  }
  bar.classList.toggle("show",vis);

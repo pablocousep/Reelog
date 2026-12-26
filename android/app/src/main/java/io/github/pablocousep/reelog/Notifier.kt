@@ -113,7 +113,7 @@ object Notifier {
                     if (old != null) next.put(k, old)   // sin red o error puntual: se conserva lo que había
                     continue
                 }
-                val name = d.optString(if (tv) "name" else "title", it.optString("t", "Reelog"))
+                val name = d.optString(if (tv) "name" else "title", it.optString("t", "LogEmAll"))
                 val msgs = mutableListOf<String>()
                 val sn = if (tv) diffTv(d, old, msgs) else diffMovie(d, old, today, msgs)
                 if (pend) diffProv(d, old, sn, prov!!, msgs)
@@ -190,7 +190,7 @@ object Notifier {
 
     /** Notificación de ejemplo para comprobar que todo funciona. */
     fun test(c: Context) {
-        try { show(c, "test", "Reelog", "Así te avisaremos de los episodios nuevos, temporadas anunciadas y estrenos de lo que sigues.", "") } catch (e: Throwable) { error(c, e) }
+        try { show(c, "test", "LogEmAll", "Así te avisaremos de los episodios nuevos, temporadas anunciadas y estrenos de lo que sigues.", "") } catch (e: Throwable) { error(c, e) }
     }
 
     fun channel(c: Context) {
@@ -208,12 +208,12 @@ object Notifier {
     private fun show(c: Context, k: String, title: String, text: String, posterPath: String) {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager? ?: return
         channel(c)
-        val open = Intent(c, MainActivity::class.java).setAction("reelog.OPEN.$k").putExtra("open", k)
+        val open = Intent(c, AppActivity::class.java).setAction("reelog.OPEN.$k").putExtra("open", k)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val pi = PendingIntent.getActivity(c, k.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(c, CHANNEL) else Notification.Builder(c)
-        b.setSmallIcon(R.drawable.ic_stat_reelog).setContentTitle(title).setContentText(text)
-            .setStyle(Notification.BigTextStyle().bigText(text)).setColor(0xFFFF6A2B.toInt())
+        b.setSmallIcon(R.drawable.ic_stat_logo).setContentTitle(title).setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text)).setColor(0xFFFF5147.toInt())
             .setAutoCancel(true).setContentIntent(pi).setShowWhen(true).setWhen(System.currentTimeMillis())
         if (Build.VERSION.SDK_INT < 26) b.setDefaults(Notification.DEFAULT_ALL)
         if (posterPath.isNotEmpty()) bitmap("https://image.tmdb.org/t/p/w185$posterPath")?.let { b.setLargeIcon(it) }

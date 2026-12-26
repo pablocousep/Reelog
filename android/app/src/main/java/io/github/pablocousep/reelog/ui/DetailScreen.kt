@@ -59,6 +59,8 @@ fun DetailScreen(k: String) {
     val m = Store.item(k) ?: return
     val scroll = rememberScrollState()
     val ctx = LocalContext.current
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    LaunchedEffect(k) { focus.clearFocus() }   // al llegar desde la búsqueda, el teclado se quita
     Box(Modifier.fillMaxSize().background(C.bg)) {
         val src = Modifier.glassSource(1f)
         NoGlass {

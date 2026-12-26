@@ -1,4 +1,4 @@
-// Reelog · libros, manga, manhwa, manhua y novelas ligeras
+// LogEmAll · libros, manga, manhwa, manhua y novelas ligeras
 // Libros: Open Library (con el título y la portada de la edición en español). Manga y demás: AniList, que tiene cada serie
 // entera (no tomo a tomo). Sinopsis en español: Wikipedia en español (por Wikidata), MangaDex (muchas de manga están en
 // español) y, si hay clave de DeepL (secreto DEEPL_KEY), la traducción. Cada ficha y cada lista se guardan en public.media.
@@ -59,7 +59,7 @@ async function latest(old: any, fresh: Promise<any>, save: (d: any) => Promise<v
 
 /* ---------------- Utilidades ---------------- */
 
-const UA = { "User-Agent": "Reelog/1.0 (https://reelog.netlify.app)" };
+const UA = { "User-Agent": "LogEmAll/1.0 (https://reelog.netlify.app)" };
 async function getJson(url: string, ms = 8000): Promise<any> {
   const r = await fetch(url, { headers: { ...UA, Accept: "application/json" }, signal: AbortSignal.timeout(ms) });
   if (!r.ok) throw new Error(`${r.status} ${new URL(url).host}`);

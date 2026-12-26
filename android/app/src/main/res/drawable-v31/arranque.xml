@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La L dentro del círculo de 192 dp (de 288) que Android deja visible al arrancar -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/logo" android:inset="20%" />

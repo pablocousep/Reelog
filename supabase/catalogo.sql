@@ -1,4 +1,4 @@
--- Reelog · catálogo propio
+-- LogEmAll · catálogo propio
 -- Cada título que pasa por nuestras funciones (búsquedas, inicios y fichas de cine, series, anime, juegos y libros) se queda
 -- aquí, uno por fila. Al buscar, la función `data` mira a la vez en esta tabla y en el proveedor, y junta los resultados.
 -- Se alimenta sola: un disparador recoge los títulos de todo lo que se guarda en public.media.

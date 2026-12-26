@@ -61,7 +61,7 @@ object Onb {
     fun boot() {
         Cloud.onKnown = { known() }
         if (!Store.onboarded && !fresh()) { Store.onboarded = true; Store.save() }
-        if (!Cloud.logged()) open(0)   // cuenta obligatoria: sin sesión no se puede usar Reelog (empieza por la bienvenida)
+        if (!Cloud.logged()) open(0)   // cuenta obligatoria: sin sesión no se puede usar LogEmAll (empieza por la bienvenida)
         else if (!Store.onboarded) open(Kv.read(KEY)?.toIntOrNull() ?: 0)
     }
     /** La cuenta ya existía: en este dispositivo se entra directo, sin repetir la bienvenida */
@@ -221,11 +221,11 @@ private fun Modifier.pointerInputTap(on: (Float) -> Unit) = this.then(Modifier.p
 @Composable
 private fun StepHola() {
     Column(Modifier.fillMaxWidth().padding(bottom = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Image(painterResource(R.drawable.logo_r), "Reelog", Modifier.padding(bottom = 22.dp).size(78.dp, 86.dp).shadow(0.dp))
-        Text("Reelog", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = .2.sp, modifier = Modifier.offset(y = (-10).dp).padding(bottom = 8.dp))
-        Text("Tu cine y tus series,\nen un solo sitio", color = Color.White, fontSize = 31.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-.6).sp, lineHeight = 34.sp,
+        Image(painterResource(R.drawable.logo), null, Modifier.size(148.dp))
+        Image(painterResource(R.drawable.rotulo), "LogEmAll", Modifier.padding(top = 2.dp, bottom = 22.dp).size(139.dp, 34.dp))
+        Text("Todo lo que ves,\njuegas y lees", color = Color.White, fontSize = 31.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-.6).sp, lineHeight = 34.sp,
             textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 12.dp))
-        Text("Lleva la cuenta de lo que ves, descubre dónde verlo y no te pierdas ni un episodio.", color = TXT, fontSize = 15.5.sp, lineHeight = 23.sp, textAlign = TextAlign.Center)
+        Text("Series, pelis, anime, juegos y libros en un solo sitio. Lleva la cuenta y no te pierdas ni un estreno.", color = TXT, fontSize = 15.5.sp, lineHeight = 23.sp, textAlign = TextAlign.Center)
     }
     Column(Modifier.padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         ObFeat(Ic.tv, K_EP, "Sigue tus series", "Episodio a episodio, con aviso cuando salen nuevos")
@@ -299,7 +299,7 @@ private fun ObAuthForm(signup: Boolean) {
     var email by remember { mutableStateOf("") }; var pw by remember { mutableStateOf("") }
     var st by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     if (signup) ObHead(Ic.mail, K_SOON, "Crea tu cuenta", "Solo necesitas tu correo y una contraseña. Es gratis y sin anuncios.")
-    else ObHead(Ic.person, K_WATCHED, "Inicia sesión", "Entra con el correo y la contraseña de tu cuenta de Reelog.")
+    else ObHead(Ic.person, K_WATCHED, "Inicia sesión", "Entra con el correo y la contraseña de tu cuenta de LogEmAll.")
     Column {
         Field(email, { email = it }, "Correo", email = true)
         Field(pw, { pw = it }, if (signup) "Contraseña (mínimo 6 caracteres)" else "Contraseña", password = true)
@@ -391,5 +391,5 @@ private fun StepListo() {
             Store.notifAsked = true; Store.save(); Native.setNotif(!nst.first); nst = Native.notifState()
         }
     }
-    ObMain("Empezar a usar Reelog") { Onb.close(); Ui.show("¡Todo listo! Busca una serie o película para empezar") }
+    ObMain("Empezar a usar LogEmAll") { Onb.close(); Ui.show("¡Todo listo! Busca una serie o película para empezar") }
 }

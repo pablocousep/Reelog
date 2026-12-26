@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#2A2A28</color>
+    <!-- Fondos de los dos iconos (tools/logo/logo.mjs) -->
+    <color name="icono_crema">#F6F1E7</color>
+    <color name="icono_negro">#0B0B0D</color>
 </resources>

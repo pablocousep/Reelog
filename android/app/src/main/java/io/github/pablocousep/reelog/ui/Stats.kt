@@ -45,6 +45,7 @@ import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import coil3.toBitmap
+import io.github.pablocousep.reelog.R
 import io.github.pablocousep.reelog.data.Bus
 import io.github.pablocousep.reelog.data.Dates
 import io.github.pablocousep.reelog.data.MESES
@@ -57,7 +58,7 @@ import java.io.File
 import java.util.Calendar
 
 /* =========================================================================
-   Estadísticas (openStats de la web) y «Tu año en Reelog» (openYear)
+   Estadísticas (openStats de la web) y «Tu año en LogEmAll» (openYear)
    ========================================================================= */
 
 private val SMOOTH = CubicBezierEasing(.22f, 1f, .36f, 1f)
@@ -133,12 +134,12 @@ fun StatsSheet() {
     Store.epv.forEach { (k, o) -> o.values.forEach { v -> if (v.mvp.isNotEmpty()) (v.mvp to k).let { mvp[it] = (mvp[it] ?: 0) + 1 } } }
     val mtop = mvp.entries.sortedByDescending { it.value }.take(5)
 
-    // .yrbtn: acceso a «Tu año en Reelog»
+    // .yrbtn: acceso a «Tu año en LogEmAll»
     Row(Modifier.fillMaxWidth().padding(bottom = 14.dp).clip(RoundedCornerShape(18.dp))
         .background(Brush.linearGradient(listOf(Color(0xFF5E2A7A), Color(0xFF1D3A6B)), Offset(0f, 0f), Offset(1000f, 400f)))
         .press({ Ui.sheet = Sheet.Year(null) }, .97f).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Ic.spark, null, tint = Color.White, modifier = Modifier.size(20.dp))
-        Text("Tu año en Reelog", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(start = 12.dp))
+        Text("Tu año en LogEmAll", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(start = 12.dp))
         Icon(Ic.chev, null, tint = Color.White, modifier = Modifier.size(20.dp))
     }
     // .stats: 6 casillas en 3 columnas
@@ -247,7 +248,7 @@ fun YearSheet(y0: String?) {
     // .yrhead: título grande y chips de años
     Box(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(start = 2.dp, end = 44.dp, top = 6.dp, bottom = 14.dp)) {
-            Text("Tu año en Reelog", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-.3).sp, modifier = Modifier.padding(bottom = 10.dp))
+            Text("Tu año en LogEmAll", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-.3).sp, modifier = Modifier.padding(bottom = 10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { ys.forEach { z -> Chip(z, z == y) { y = z } } }
         }
         Box(Modifier.align(Alignment.TopEnd)) { SheetClose() }
@@ -332,7 +333,7 @@ fun YearSheet(y0: String?) {
         Ui.show("Creando imagen…")
         scope.launch {
             val bmp = try { yearImage(ctx, d) } catch (e: Exception) { null }
-            if (bmp == null) Ui.show("No se pudo crear la imagen") else { ShareImg.bmp = bmp; ShareImg.name = "reelog-${d.y}.png"; Ui.sheet = Sheet.ShareImage("Tu año en Reelog") }
+            if (bmp == null) Ui.show("No se pudo crear la imagen") else { ShareImg.bmp = bmp; ShareImg.name = "logemall-${d.y}.png"; Ui.sheet = Sheet.ShareImage("Tu año en LogEmAll") }
         }
     }
 }
@@ -363,13 +364,9 @@ suspend fun yearImage(ctx: Context, d: YearData): Bitmap = withContext(Dispatche
     val bg = Paint().apply { shader = LinearGradient(0f, 0f, W, H, intArrayOf(0xFF2A1033.toInt(), 0xFF101018.toInt(), 0xFF0B2030.toInt()), floatArrayOf(0f, .5f, 1f), Shader.TileMode.CLAMP) }
     x.drawRect(0f, 0f, W, H, bg)
     fun pt(c: Int, size: Float, w: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = c; textSize = size; typeface = weightFace(w) }
-    // Logo: el icono de la app
-    try {
-        val ic = ctx.packageManager.getApplicationIcon(ctx.packageName)
-        val lb = Bitmap.createBitmap(82, 82, Bitmap.Config.ARGB_8888); ic.setBounds(0, 0, 82, 82); ic.draw(Canvas(lb))
-        x.save(); x.clipPath(Path().apply { addRoundRect(RectF(80f, 96f, 162f, 178f), 20f, 20f, Path.Direction.CW) }); x.drawBitmap(lb, 80f, 96f, null); x.restore()
-    } catch (e: Exception) { }
-    x.drawText("Reelog", 184f, 152f, pt(0xFFFFFFFF.toInt(), 44f, 800))
+    // Logo: la L y el rótulo
+    ctx.getDrawable(R.drawable.logo)?.run { setBounds(66, 82, 176, 192); draw(x) }
+    ctx.getDrawable(R.drawable.rotulo)?.run { setBounds(190, 104, 190 + 266, 104 + 65); draw(x) }
     x.drawText("Mi ${d.y} en pantalla", 80f, 300f, pt(0xFFC7C7CC.toInt(), 40f, 700))
     x.drawText("${d.hours}", 72f, 520f, pt(0xFFFFFFFF.toInt(), 220f, 900))
     x.drawText("horas", 80f, 600f, pt(0xFFFFFFFF.toInt(), 64f, 800))
@@ -394,7 +391,8 @@ suspend fun yearImage(ctx: Context, d: YearData): Bitmap = withContext(Dispatche
     }
     if (d.genres.isNotEmpty()) {
         x.drawText("GÉNEROS", 80f, y, pt(0xFF8E8E93.toInt(), 34f, 700))
-        x.drawText(d.genres.joinToString(" · "), 80f, y + 70f, pt(0xFFFFFFFF.toInt(), 52f, 800))
+        val pg = pt(0xFFFFFFFF.toInt(), 52f, 800)
+        wrap(pg, d.genres.joinToString(" · "), W - 160f).take(3).forEachIndexed { i, l -> x.drawText(l.removeSuffix(" ·"), 80f, y + 70f + i * 62f, pg) }
     }
     x.drawText("reelog.netlify.app", 80f, H - 90f, pt(0xFF6E6E73.toInt(), 30f, 600))
     bmp
@@ -411,12 +409,12 @@ fun shareImage(ctx: Context, b: Bitmap, name: String) {
     ctx.startActivity(Intent.createChooser(i, "Compartir").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
-/** Guarda en Imágenes/Reelog; devuelve null si ha ido bien o el mensaje de error */
+/** Guarda en Imágenes/LogEmAll; devuelve null si ha ido bien o el mensaje de error */
 fun saveImage(ctx: Context, b: Bitmap, name: String): String? = try {
     if (Build.VERSION.SDK_INT >= 29) {
         val v = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, name); put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Reelog")
+            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/LogEmAll")
         }
         val uri = ctx.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v) ?: error("sin destino")
         ctx.contentResolver.openOutputStream(uri)!!.use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -435,7 +433,7 @@ fun ShareImageSheet(title: String) {
     Image(b.asImageBitmap(), null, contentScale = ContentScale.FillWidth, modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp).clip(RoundedCornerShape(14.dp)))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Btn("Compartir", Modifier.weight(1f), ghost = true) { try { shareImage(ctx, b, ShareImg.name) } catch (e: Exception) { st = "No se pudo compartir" } }
-        Btn("Guardar imagen", Modifier.weight(1f)) { st = saveImage(ctx, b, ShareImg.name) ?: "Guardada en Imágenes › Reelog" }
+        Btn("Guardar imagen", Modifier.weight(1f)) { st = saveImage(ctx, b, ShareImg.name) ?: "Guardada en Imágenes › LogEmAll" }
     }
     if (st != null) Text(st!!, color = if (st!!.startsWith("No")) C.accent else C.green, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp))
 }

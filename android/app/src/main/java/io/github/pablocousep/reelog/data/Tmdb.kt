@@ -123,7 +123,7 @@ object Tmdb {
     suspend fun loadRemote() = coroutineScope {
         val (gm, gt) = listOf(async { api("/genre/movie/list") }, async { api("/genre/tv/list") }).awaitAll()
         mlist = gm.optJSONArray("genres").objects().map { it.optInt("id") to it.str("name") }
-        tlist = gt.optJSONArray("genres").objects().map { it.optInt("id") to it.str("name") }
+        tlist = gt.optJSONArray("genres").objects().map { it.optInt("id") to genreEs(it.str("name")) }
         genresMovie = mlist.toMap(); genresTv = tlist.toMap()
         val r = listOf(async { api("/trending/all/week") }, async { api("/movie/popular") }, async { api("/tv/popular") }, async { api("/movie/upcoming", mapOf("region" to "ES")) }).awaitAll()
         // Anime (si falla, Cine sigue funcionando)
@@ -157,7 +157,7 @@ object Tmdb {
                 m.prov = d.optJSONObject("watch/providers")?.optJSONObject("results")?.optJSONObject(REGION)
                 Platforms.setPV(m.key, m.prov)
                 m.imdb = d.optJSONObject("external_ids")?.strOrNull("imdb_id") ?: d.strOrNull("imdb_id") ?: m.imdb
-                d.optJSONArray("genres").objects().takeIf { it.isNotEmpty() }?.let { g -> m.genres = g.map { it.str("name") } }
+                d.optJSONArray("genres").objects().takeIf { it.isNotEmpty() }?.let { g -> m.genres = g.map { genreEs(it.str("name")) } }
                 if (d.has("original_language")) m.anime = isAnime(d)
                 d.strOrNull("overview")?.let { m.overview = it }
                 val credits = d.optJSONObject("credits")
@@ -186,7 +186,7 @@ object Tmdb {
                 m.full = true
                 if (m.key in Store.remembered) Store.persist()
                 Bus.bump()
-            } catch (e: Exception) { android.util.Log.w("Reelog", "ensureFull ${m.key}", e) }
+            } catch (e: Exception) { android.util.Log.w("LogEmAll", "ensureFull ${m.key}", e) }
         }
         return m
     }

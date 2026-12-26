@@ -1,4 +1,4 @@
-"""Reempaqueta el APK de Reelog con un index.html nuevo y lo firma (APK Signature Scheme v2).
+"""Reempaqueta el APK de LogEmAll con un index.html nuevo y lo firma (APK Signature Scheme v2).
 
 Uso: python3 repack.py APK_BASE INDEX_HTML KEYSTORE PASSWORD SALIDA [ruta/en/apk=archivo ...]
 """

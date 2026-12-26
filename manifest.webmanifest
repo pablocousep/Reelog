@@ -1,8 +1,8 @@
 {
-  "name": "Reelog",
-  "short_name": "Reelog",
+  "name": "LogEmAll",
+  "short_name": "LogEmAll",
   "version": "1.0",
-  "description": "Seguimiento de películas y series",
+  "description": "Seguimiento de series, películas, anime, juegos y libros",
   "lang": "es",
   "start_url": "./",
   "scope": "./",

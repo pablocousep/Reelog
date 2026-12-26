@@ -47,7 +47,7 @@ object GoogleSignIn {
             // cerró la ventana de cuentas: nada que hacer
         } catch (e: NoCredentialException) {
             // Sin Google en el móvil (sin servicios de Google Play): último recurso, la página de Google
-            Native.openUrl(Cloud.googleUrl()); Ui.show("Termina de entrar en el navegador y vuelve a Reelog")
+            Native.openUrl(Cloud.googleUrl()); Ui.show("Termina de entrar en el navegador y vuelve a LogEmAll")
         } catch (e: Exception) {
             Ui.show("No se pudo abrir Google: ${e.message ?: e.javaClass.simpleName}")
         } finally { busy = false }

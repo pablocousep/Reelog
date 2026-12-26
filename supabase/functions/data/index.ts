@@ -1,4 +1,4 @@
-// Reelog · datos
+// LogEmAll · datos
 // Por aquí pasa todo lo que enseñan la web y la app de otros servicios. La primera vez se pide fuera, se enseña y se guarda en
 // public.media (y de ahí, al catálogo: ver supabase/catalogo.sql). Desde entonces sale lo nuestro, pero antes de contestar se compara
 // con lo del proveedor: si ha cambiado algo (notas, episodios, fechas…) va lo nuevo y se actualiza lo guardado. Si el proveedor falla

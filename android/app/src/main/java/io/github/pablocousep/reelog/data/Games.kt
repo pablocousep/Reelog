@@ -15,7 +15,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 
-/** Secciones de Reelog: cada tipo de contenido va por separado (búsqueda, biblioteca, inicio…) */
+/** Secciones de LogEmAll: cada tipo de contenido va por separado (búsqueda, biblioteca, inicio…) */
 object Sec {
     const val CINE = "cine"; const val ANIME = "anime"; const val GAMES = "games"; const val BOOKS = "books"
     val ALL = listOf(CINE, ANIME, GAMES, BOOKS)

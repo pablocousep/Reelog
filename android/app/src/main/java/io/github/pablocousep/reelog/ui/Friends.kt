@@ -209,7 +209,7 @@ fun FriendsBody() {
             }
         } }
     }
-    if (Social.friends.isEmpty()) Text("Aún no tienes amigos en Reelog.\nBúscalos arriba por su @usuario o invítalos con tu enlace.", color = C.dim, fontSize = 15.sp, lineHeight = 22.sp, textAlign = TextAlign.Center,
+    if (Social.friends.isEmpty()) Text("Aún no tienes amigos en LogEmAll.\nBúscalos arriba por su @usuario o invítalos con tu enlace.", color = C.dim, fontSize = 15.sp, lineHeight = 22.sp, textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(start = 30.dp, end = 30.dp, top = 26.dp, bottom = 10.dp))
     else Spacer(Modifier.height(8.dp))
 }
@@ -427,7 +427,7 @@ fun SetupForm(edit: Boolean, onDone: (() -> Unit)? = null) {
             Icon(Ic.people, null, tint = Color.White, modifier = Modifier.size(28.dp))
         }
         Text(if (edit) "Tu perfil" else "Elige tu nombre de usuario", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
-        Text(if (edit) "Así te ven tus amigos." else "Así te encontrarán tus amigos en Reelog. Solo verán tu actividad las personas que aceptes.",
+        Text(if (edit) "Así te ven tus amigos." else "Así te encontrarán tus amigos en LogEmAll. Solo verán tu actividad las personas que aceptes.",
             color = C.dim, fontSize = 14.sp, lineHeight = 21.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 16.dp))
     }
     AtField(u, { u = it.lowercase().replace(Regex("[^a-z0-9_.]"), "").take(20) }, "usuario")
@@ -476,7 +476,7 @@ fun FriendsListSheet() {
     H3("Amigos")
     if (Social.friends.isNotEmpty()) Group(Modifier.padding(bottom = 10.dp), inSheet = true, inset = 70.dp) {
         Social.friends.forEach { f -> SoRow(f, "@${f.str("username")}", onClick = { Ui.openProfile(f.str("user_id")) }) }
-    } else SoHelp("Aún no tienes amigos en Reelog.")
+    } else SoHelp("Aún no tienes amigos en LogEmAll.")
     Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
         IconTextBtn("Buscar amigos", Ic.search, Modifier.weight(1f)) { openFriendSearch() }
         IconTextBtn("Invitar", Ic.userPlus, Modifier.weight(1f), ghost = true) { shareInvite() }
@@ -498,7 +498,7 @@ fun SheetHead(t: String) = Text(t.uppercase(), color = C.faint, fontSize = 12.sp
 /** Invitar: menú de compartir de Android con el enlace */
 fun shareInvite() {
     val url = Social.inviteUrl()
-    Native.shareText("Sígueme en Reelog, mi diario de películas y series: $url")
+    Native.shareText("Sígueme en LogEmAll, donde apunto lo que veo, juego y leo: $url")
 }
 
 /* ---------------- Perfiles: el tuyo (al tocar tu foto) se ve igual que lo ven tus amigos ---------------- */
@@ -617,6 +617,8 @@ private val PFT = listOf(Triple("grid", "Vistas", Ic.grid), Triple("act", "Activ
 @Composable
 fun ProfilePages() {
     val top = Ui.pf.lastOrNull(); val depth = Ui.pf.size
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    LaunchedEffect(depth) { if (depth > 0) focus.clearFocus() }   // al llegar desde la búsqueda, el teclado se quita
     val shown = remember { arrayOfNulls<String>(1) }   // el último, para que se siga viendo mientras sale
     if (top != null) shown[0] = top
     // Cada página recuerda hasta dónde bajaste, para encontrarla igual al volver a ella

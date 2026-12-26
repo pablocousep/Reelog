@@ -11,20 +11,16 @@
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
-        android:label="Reelog"
+        android:label="LogEmAll"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
 
         <activity
-            android:name=".MainActivity"
+            android:name=".AppActivity"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
             android:exported="true"
             android:launchMode="singleTask"
             android:screenOrientation="portrait">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
             <!-- Vuelta del inicio de sesión con Google -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -33,6 +29,31 @@
                 <data android:scheme="reelog" android:host="auth" />
             </intent-filter>
         </activity>
+
+        <!-- Los dos iconos entre los que se elige en Ajustes (AppIcon.kt); solo hay uno activado.
+             El primero conserva el nombre «.MainActivity» de la pantalla de siempre: si cambiara, al actualizar
+             desaparecería el icono de la pantalla de inicio de quien ya tiene la app. -->
+        <activity-alias
+            android:name=".MainActivity"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:targetActivity=".AppActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconoNegro"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_negro"
+            android:targetActivity=".AppActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Widgets: «A continuación» (con ✓), «Siguiente episodio» y «Próximamente» -->
         <receiver
@@ -71,7 +92,7 @@
         <!-- ✓ de los widgets: marca el episodio sin abrir la app -->
         <receiver android:name=".WidgetAction" android:exported="false" />
 
-        <!-- Imágenes para compartir (Tu año en Reelog) -->
+        <!-- Imágenes para compartir (Tu año en LogEmAll) -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

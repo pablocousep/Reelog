@@ -1,12 +1,12 @@
-# Reelog: tareas pendientes desde el navegador
+# LogEmAll (antes Reelog): tareas pendientes desde el navegador
 
 Usa este archivo como prompt en un chat local de Claude Code (app de escritorio) que tenga acceso al navegador (Claude in Chrome o el navegador de la app).
 
 ## Contexto
 
-Reelog es una app para llevar la cuenta de películas y series: web + APK de Android (WebView).
+LogEmAll (se llamaba Reelog hasta diciembre de 2026) es una app para llevar la cuenta de películas, series, anime, juegos y libros: web + app nativa de Android. Lo de abajo es de noviembre de 2026, con el nombre de entonces.
 
-- **Código:** repositorio privado de GitHub `pablocousep/Reelog` (antes `cinevault`), rama `main`.
+- **Código:** repositorio privado de GitHub `pablocousep/LogEmAll` (antes `Reelog` y `cinevault`), rama `main`.
 - **Web:** https://reelog.netlify.app, publicada en Netlify desde la carpeta `dist` (ver `netlify.toml`).
 - **Base de datos y cuentas:** Supabase, proyecto `dyxuvlfmzaoeezchatlv` (https://dyxuvlfmzaoeezchatlv.supabase.co). Inicio de sesión con correo y con Google.
 - **Google Cloud:** proyecto nuevo «Reelog» (cliente OAuth para el inicio de sesión con Google). El proyecto antiguo «Cinevault» (`cinevault-514418`) ya no se usa.

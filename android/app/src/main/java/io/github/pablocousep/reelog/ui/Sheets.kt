@@ -39,10 +39,11 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.pablocousep.reelog.BuildConfig
+import io.github.pablocousep.reelog.R
 import io.github.pablocousep.reelog.data.*
 import java.util.Calendar
 
-/** Lo que la interfaz necesita del sistema (lo rellena MainActivity) */
+/** Lo que la interfaz necesita del sistema (lo rellena AppActivity) */
 object Native {
     var notifState: () -> Triple<Boolean, Boolean, String> = { Triple(false, false, "") }   // activadas, permitidas, error
     var setNotif: (Boolean) -> Unit = {}
@@ -57,6 +58,8 @@ object Native {
     var shareText: (String) -> Unit = {}
     var pickPhoto: () -> Unit = {}
     var googleSignIn: () -> Unit = {}
+    var appIcon: () -> String = { "crema" }   // crema | negro
+    var setAppIcon: (String) -> Unit = {}
     var updater: io.github.pablocousep.reelog.Updater? = null
 }
 
@@ -71,6 +74,7 @@ fun SheetBody(s: Sheet) {
             Sheet.BFilters -> BFiltersSheet()
             is Sheet.Pg -> PgSheet(s.k)
             Sheet.Data -> DataSheet()
+            Sheet.AppIcon -> AppIconSheet()
             Sheet.Account -> AccountSheet()
             Sheet.NewPassword -> NewPasswordSheet()
             Sheet.MyProv -> MyProvSheet()
@@ -146,6 +150,7 @@ private fun SettingsSheet() {
         else if (Ui.sec == Sec.GAMES) Row0(Ic.pad, "Mis plataformas", sub = Store.myGPlat.size.let { if (it > 0) "$it plataforma${if (it > 1) "s" else ""}" else "Consolas, Steam, Epic…" }) { Ui.sheet = Sheet.GPlats }
         else Row0(Ic.play, "Mis plataformas", sub = Store.myProv.size.let { if (it > 0) "$it plataforma${if (it > 1) "s" else ""}" else "Elige las que pagas" }) { Ui.sheet = Sheet.MyProv }
         Row0(Ic.layout, "Personalizar Inicio") { Ui.sheet = Sheet.HomeEdit }
+        Row0(Ic.phone, "Icono de la app", sub = if (Native.appIcon() == "negro") "Negro" else "Crema") { Ui.sheet = Sheet.AppIcon }
     }
     Group(gap) {
         Row0(Ic.shield, "Escudo anti-spoilers", sub = "Difumina lo que aún no has visto", trail = { Toggle(Store.spoil) }) { Store.spoil = !Store.spoil; Store.save() }
@@ -168,9 +173,33 @@ private fun SettingsSheet() {
         Text("Condiciones de uso", color = Color(0xFFA1A1A6), fontSize = 11.5.sp, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline, modifier = Modifier.clickable { Native.openUrl(Cloud.SITE + "condiciones.html") })
     }
     Row(Modifier.padding(top = 6.dp)) {
-        Text("Reelog versión ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", color = C.faint, fontSize = 11.5.sp)
+        Text("LogEmAll versión ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", color = C.faint, fontSize = 11.5.sp)
         if (upd != null && io.github.pablocousep.reelog.Updater.enabled()) Text("  ·  Buscar actualizaciones", color = C.blue, fontSize = 12.sp, modifier = Modifier.clickable { Ui.show("Buscando actualizaciones…"); upd.asked = true; upd.check(true) })
     }
+}
+
+/** Elegir el icono de la app: crema o negro */
+@Composable
+private fun AppIconSheet() {
+    H3("Icono de la app")
+    var sel by remember { mutableStateOf(Native.appIcon()) }
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        listOf(Triple("crema", "Crema", R.mipmap.ic_launcher_foreground to Color(0xFFF6F1E7)), Triple("negro", "Negro", R.mipmap.ic_launcher_negro_foreground to Color(0xFF0B0B0D))).forEach { (id, name, art) ->
+            val on = sel == id; val sh = RoundedCornerShape(24.dp)
+            Column(Modifier.weight(1f).press({ if (!on) { sel = id; Native.setAppIcon(id); Bus.bump() } }).clip(sh).background(C.sheetRow).border(2.dp, if (on) Color.White else Color(0x14FFFFFF), sh).padding(vertical = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                // Lo visible de un icono adaptable es el centro: 72 de sus 108 dp
+                Box(Modifier.size(88.dp).clip(RoundedCornerShape(22.dp)).background(art.second).border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(22.dp)), contentAlignment = Alignment.Center) {
+                    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(art.first), null, Modifier.requiredSize(132.dp))
+                }
+                Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (on) Icon(Ic.check, "Elegido", tint = Color.White, modifier = Modifier.size(15.dp))
+                    Text(name, color = if (on) Color.White else C.dim, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+    Text("Verás el icono nuevo al salir de la app. Si desaparece de tu pantalla de inicio, vuelve a ponerlo desde el menú de aplicaciones.", color = C.faint, fontSize = 12.5.sp, lineHeight = 17.sp)
 }
 
 @Composable

@@ -298,7 +298,7 @@ private fun NbBtn(ic: ImageVector, ok: Boolean = false, onClick: () -> Unit) {
     }
 }
 
-/** Aviso de actualización, como el .updbar de la web: descargando → «Nueva versión de Reelog · Instalar». */
+/** Aviso de actualización, como el .updbar de la web: descargando → «Nueva versión de LogEmAll · Instalar». */
 @Composable
 private fun UpdateBar(mod: Modifier) {
     val upd = Native.updater ?: return
@@ -321,7 +321,7 @@ private fun UpdateBar(mod: Modifier) {
             }
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 when (u.state) {
-                    "ready" -> { Text("Nueva versión de Reelog", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold); Text("Lista para instalar", color = C.dim, fontSize = 13.sp) }
+                    "ready" -> { Text("Nueva versión de LogEmAll", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold); Text("Lista para instalar", color = C.dim, fontSize = 13.sp) }
                     "installing" -> { Text("Instalando…", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold); Text("Confirma en la ventana de Android", color = C.dim, fontSize = 13.sp) }
                     else -> {
                         Text("Descargando la nueva versión", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)

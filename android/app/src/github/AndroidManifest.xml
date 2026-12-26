@@ -2,4 +2,8 @@
 <!-- Solo en el APK de GitHub: permiso para instalar la versión nueva que descarga el actualizador -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <application>
+        <!-- Respuesta del instalador de Android; sin exportar para que otras apps no puedan usarlo -->
+        <receiver android:name=".UpdateStatus" android:exported="false" />
+    </application>
 </manifest>
