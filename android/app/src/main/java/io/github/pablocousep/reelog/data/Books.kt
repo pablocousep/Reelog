@@ -127,7 +127,7 @@ object Books {
         val s = text.trim()
         if (s.length < 2) { results = emptyList(); return }
         searching = true
-        try { val l = list(get(mapOf("op" to "search", "q" to s))); if (q.trim() == s) { results = l; err = "" } }
+        try { val l = list(Search.list("books", s) { get(mapOf("op" to "search", "q" to s)) }); if (q.trim() == s) { results = l; err = "" } }
         catch (e: Exception) { if (q.trim() == s) err = "red" } finally { if (q.trim() == s) searching = false }
     }
 

@@ -38,7 +38,7 @@ android {
         github {
             dimension 'store'
             buildConfigField 'boolean', 'SELF_UPDATE', 'true'
-            buildConfigField 'String', 'UPDATE_BASE', '"https://github.com/pablocousep/reelog-releases/releases/"'
+            buildConfigField 'String', 'UPDATE_BASE', '"https://github.com/pablocousep/Reelog/releases/"'
         }
         play {
             dimension 'store'

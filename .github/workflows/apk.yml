@@ -61,19 +61,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # Una sola release «Reelog 1.0»: cada compilación sustituye a la anterior
+          # La app instalada se actualiza sola desde aquí: mira version.json y descarga reelog.apk (el repositorio es público)
           gh release delete v1.0 --cleanup-tag -y || true
-          gh release create v1.0 reelog.apk reelog.aab \
+          gh release create v1.0 reelog.apk reelog.aab version.json --latest \
             --title "Reelog 1.0" \
             --notes "reelog.apk: para instalar en el móvil (hay que permitir «instalar apps desconocidas»). reelog.aab: para subir a Google Play."
-
-      # Repositorio público solo con el APK: de ahí lo descarga el actualizador de la app (este repositorio es privado).
-      # Primero el APK y después version.json, así nunca se anuncia una versión que aún no está subida.
-      - name: Publicar para el actualizador
-        env:
-          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
-        run: |
-          if [ -z "$GH_TOKEN" ]; then echo "Falta el secreto RELEASES_TOKEN: no se publica para el actualizador"; exit 0; fi
-          R=pablocousep/reelog-releases
-          gh release view v1.0 -R $R >/dev/null 2>&1 || gh release create v1.0 -R $R --title "Reelog 1.0" --notes "APK de Reelog para Android. La app se actualiza sola desde aquí." --latest
-          gh release upload v1.0 reelog.apk -R $R --clobber
-          gh release upload v1.0 version.json -R $R --clobber

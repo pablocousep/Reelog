@@ -23,7 +23,7 @@ const json = (d: unknown, status = 200, maxAge = 0) =>
 const H = 3600 * 1000;
 /** Versión del formato: al cambiarla, lo guardado con el formato anterior se vuelve a pedir */
 const VER = 1;
-const TTL: Record<string, number> = { home: 12 * H, search: 24 * H, browse: 24 * H, item: 30 * 24 * H };
+const TTL: Record<string, number> = { home: 12 * H, search: 24 * H, browse: 24 * H, item: 24 * H };
 
 /* ---------------- Catálogo propio (public.media). Si la base de datos no responde, se sigue sin guardar ---------------- */
 
@@ -37,6 +37,24 @@ async function cached(key: string, maxAge: number): Promise<any | null> {
 }
 async function keep(key: string, kind: string, source: string, data: unknown) {
   try { await db.from("media").upsert({ key, kind, source, data, fetched_at: new Date().toISOString() }); } catch { /* sin guardar */ }
+}
+/** Una ficha que ya tenemos se compara con la del proveedor antes de enseñarla: si contesta en 2,5 s va la suya; si no, la nuestra,
+ *  y la nueva se guarda después de contestar */
+async function latest(old: any, fresh: Promise<any>, save: (d: any) => Promise<void>): Promise<any> {
+  const p = fresh.then(async (d) => {
+    if (!d) return null;
+    // Lo que esta vez no ha llegado (la sinopsis en español, los parecidos, la portada) no se pierde
+    if (isSpanish(old.overview ?? "") && !isSpanish(d.overview ?? "")) Object.assign(d, { overview: old.overview, ovSrc: old.ovSrc, ovUrl: old.ovUrl });
+    if (!d.similar?.length && old.similar?.length) d.similar = old.similar;
+    if (!d.poster && old.poster) d.poster = old.poster;
+    await save(d);
+    return d;
+  }).catch((e) => { console.error("ficha", e?.message ?? e); return null; });
+  let t: ReturnType<typeof setTimeout> | undefined;
+  const d = await Promise.race([p, new Promise<null>((r) => { t = setTimeout(() => r(null), 2500); })]);
+  clearTimeout(t);
+  if (!d) (globalThis as any).EdgeRuntime?.waitUntil?.(p);
+  return d ?? old;
 }
 
 /* ---------------- Utilidades ---------------- */
@@ -261,7 +279,7 @@ async function mangadexEs(id: number, titles: string[]): Promise<{ text: string;
 
 /* ---------------- Fichas completas ---------------- */
 
-async function bookFull(id: string) {
+async function bookFull(id: string, mine?: any): Promise<any> {
   const [w, s] = await Promise.all([
     getJson(`https://openlibrary.org/works/OL${id}W.json`),
     olSearch(`key:/works/OL${id}W`, { limit: 1 }).catch(() => []),
@@ -282,7 +300,7 @@ async function bookFull(id: string) {
   else {
     const wk = await wikiByProp("P648", `OL${id}W`) ?? await wikiSearch(base.title, base.author);
     if (wk) ov = { text: wk.text, src: "wikipedia", url: wk.url };
-    else if (desc) { const tr = await deeplEs(desc); ov = tr ? { text: tr, src: "deepl", url: "" } : { text: desc, src: "openlibrary", url: "" }; }
+    else if (desc) { const tr = mine?.ovSrc === "deepl" ? mine.overview : await deeplEs(desc); ov = tr ? { text: tr, src: "deepl", url: "" } : { text: desc, src: "openlibrary", url: "" }; }
   }
   let similar: any[] = [];
   if (authorKey) {
@@ -294,7 +312,7 @@ async function bookFull(id: string) {
     similar, links: { openlibrary: `https://openlibrary.org/works/OL${id}W` },
   };
 }
-async function mangaFull(id: number) {
+async function mangaFull(id: number, mine?: any) {
   const d = await anilist(`query($id:Int){Media(id:$id,type:MANGA){${AL_SLIM} description(asHtml:false) siteUrl
     externalLinks{site url type language} recommendations(perPage:12,sort:RATING_DESC){nodes{mediaRecommendation{${AL_SLIM}}}}}}`, { id });
   const m = d?.Media;
@@ -308,7 +326,7 @@ async function mangaFull(id: number) {
   else {
     const wk = await wikiByProp("P8731", String(id));
     if (wk) ov = { text: wk.text, src: "wikipedia", url: wk.url };
-    else if (en) { const tr = await deeplEs(en); ov = tr ? { text: tr, src: "deepl", url: "" } : { text: en, src: "anilist", url: "" }; }
+    else if (en) { const tr = mine?.ovSrc === "deepl" ? mine.overview : await deeplEs(en); ov = tr ? { text: tr, src: "deepl", url: "" } : { text: en, src: "anilist", url: "" }; }
   }
   // Dónde leerlo: las webs oficiales que enlaza AniList (en español o sin idioma)
   const read = (m.externalLinks ?? []).filter((l: any) => l?.url && /^https:\/\//.test(l.url) && (l.type === "STREAMING" || /official/i.test(l.site ?? "")) &&
@@ -402,11 +420,14 @@ Deno.serve(async (req) => {
       if (!m) return json({ error: "id" }, 400);
       const have = await cached(id, TTL.item);
       if (have?.full && have.v === VER) return json(have, 200, 3600);
+      const src = (it: any) => keep(id, m[1] === "b" ? "book" : "manga", m[1] === "b" ? "openlibrary" : "anilist", it);
+      const mine = await cached(id, Infinity);
+      if (mine?.full && mine.v === VER) return json(await latest(mine, m[1] === "b" ? bookFull(m[2], mine) : mangaFull(+m[2], mine), async (it: any) => { if (it.key === id) await src(it); }), 200, 600);
       let stale = false;
       const it = await (m[1] === "b" ? bookFull(m[2]) : mangaFull(+m[2]))
         .catch(async (e) => { const old = await cached(id, Infinity); if (old) { stale = true; return old; } throw e; });
       if (!it) return json({ error: "no_existe" }, 404);
-      if (!stale && it.key === id) await keep(id, m[1] === "b" ? "book" : "manga", m[1] === "b" ? "openlibrary" : "anilist", it);
+      if (!stale && it.key === id) await src(it);
       return json(it, 200, 3600);
     }
     if (!["home", "search", "browse"].includes(op)) return json({ error: "op" }, 400);

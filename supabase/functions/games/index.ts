@@ -26,7 +26,7 @@ const H = 3600 * 1000;
 const VER = 3;
 /** Versión de las listas: al cambiar cómo se eligen u ordenan, las guardadas se vuelven a pedir */
 const LV = 2;
-const TTL: Record<string, number> = { popular: 12 * H, upcoming: 12 * H, top: 24 * H, featured: 12 * H, search: 24 * H, game: 30 * 24 * H };
+const TTL: Record<string, number> = { popular: 12 * H, upcoming: 12 * H, top: 24 * H, featured: 12 * H, search: 24 * H, game: 12 * H };
 
 /* ---------------- Catálogo propio (public.media) ---------------- */
 
@@ -38,6 +38,24 @@ async function cached(key: string, maxAge: number): Promise<any | null> {
 }
 async function keep(key: string, kind: string, data: unknown) {
   await db.from("media").upsert({ key, kind, source: "igdb", data, fetched_at: new Date().toISOString() });
+}
+/** Una ficha que ya tenemos se compara con la del proveedor antes de enseñarla: si contesta en 2,5 s va la suya; si no, la nuestra,
+ *  y la nueva se guarda después de contestar */
+async function latest(old: any, fresh: Promise<any>, save: (d: any) => Promise<void>): Promise<any> {
+  const p = fresh.then(async (d) => {
+    if (!d) return null;
+    // Lo que esta vez no ha llegado (la sinopsis en español, los parecidos, la portada) no se pierde
+    if (isSpanish(old.overview ?? "") && !isSpanish(d.overview ?? "")) Object.assign(d, { overview: old.overview, ovSrc: old.ovSrc, ovUrl: old.ovUrl });
+    if (!d.similar?.length && old.similar?.length) d.similar = old.similar;
+    if (!d.poster && old.poster) d.poster = old.poster;
+    await save(d);
+    return d;
+  }).catch((e) => { console.error("ficha", e?.message ?? e); return null; });
+  let t: ReturnType<typeof setTimeout> | undefined;
+  const d = await Promise.race([p, new Promise<null>((r) => { t = setTimeout(() => r(null), 2500); })]);
+  clearTimeout(t);
+  if (!d) (globalThis as any).EdgeRuntime?.waitUntil?.(p);
+  return d ?? old;
 }
 
 /* ---------------- IGDB ---------------- */
@@ -203,13 +221,13 @@ async function deeplEs(text: string): Promise<string> {
   } catch { return ""; }
 }
 /** Sinopsis en español y de dónde sale: wikipedia | steam | deepl | igdb (inglés) */
-async function overviewEs(g: any, steamUrl?: string): Promise<{ text: string; src: string; url: string }> {
+async function overviewEs(g: any, steamUrl?: string, mine?: any): Promise<{ text: string; src: string; url: string }> {
   const en = g.summary ?? g.storyline ?? "";
   const w = g.slug ? await wikiEs(g.slug, g.websites ?? []) : null;
   if (w) return { text: w.text, src: "wikipedia", url: w.url };
   const st = await steamEs(steamUrl);
   if (st) return { text: st, src: "steam", url: steamUrl ?? "" };
-  const tr = await deeplEs(en);
+  const tr = mine?.ovSrc === "deepl" ? mine.overview : await deeplEs(en);   // lo ya traducido no se vuelve a traducir
   if (tr) return { text: tr, src: "deepl", url: "" };
   return { text: en, src: "igdb", url: "" };
 }
@@ -228,13 +246,13 @@ function slim(g: any) {
 const SLIM = "name,cover.image_id,first_release_date,total_rating,total_rating_count,genres.name,themes.name,platforms.abbreviation,platforms.name,hypes," +
   "game_modes.name,websites.type,external_games.external_game_source,involved_companies.publisher,involved_companies.company.name";
 
-async function full(id: number) {
+async function full(id: number, mine?: any) {
   const [g] = await igdb("games", `fields ${SLIM},slug,summary,storyline,artworks.image_id,screenshots.image_id,websites.url,external_games.url,` +
     `involved_companies.developer,videos.video_id,videos.name,` +
     `similar_games.${SLIM.split(",").join(",similar_games.")},franchises.name,collections.name,url; where id = ${id};`);
   if (!g) return null;
   const links = stores(g, plats(g)).links;
-  const ovP = overviewEs(g, links.steam);   // a la vez que la duración
+  const ovP = overviewEs(g, links.steam, mine);   // a la vez que la duración
   let ttb: any = null, votes = 0;
   try {
     const [t] = await igdb("game_time_to_beats", `fields hastily,normally,completely,count; where game_id = ${id};`);
@@ -362,6 +380,8 @@ Deno.serve(async (req) => {
       const have = await cached(key, TTL.game);
       if (have?.full && have.v === VER) return json(have, 200, 3600);
       if (!CID || !SECRET) return have ? json(have) : json({ error: "sin_claves" }, 503);
+      const mine = await cached(key, Infinity);
+      if (mine?.full && mine.v === VER) return json(await latest(mine, full(id, mine), (g) => keep(key, "game", g)), 200, 600);
       let stale = false;   // si IGDB falla se sirve la copia antigua, sin darla por recién descargada
       const g = await full(id).catch(async (e) => { const old = await cached(key, Infinity); if (old) { stale = true; return old; } throw e; });
       if (!g) return json({ error: "no_existe" }, 404);

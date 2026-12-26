@@ -86,7 +86,7 @@ object Explore {
         val qq = q.trim(); val a = anime
         val mine = { l: List<Title> -> l.filter { (it.anime == true) == a } }   // cada sección, lo suyo
         if (qq.isNotEmpty()) {
-            val d = Tmdb.api(if (f.type == "all") "/search/multi" else "/search/${f.type}", mapOf("query" to qq, "page" to page, "include_adult" to "false"))
+            val d = Search.tmdb(f.type, qq, page) { Tmdb.direct(if (f.type == "all") "/search/multi" else "/search/${f.type}", mapOf("query" to qq, "page" to page, "include_adult" to "false")) }
             val all = Tmdb.mapAll(d, if (f.type == "all") null else f.type).filter(::passes)
             other += all.count { it.poster != null && (it.anime == true) != a }
             return mine(all) to d.optInt("total_pages", 1)

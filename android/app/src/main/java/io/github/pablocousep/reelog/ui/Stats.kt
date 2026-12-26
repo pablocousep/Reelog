@@ -347,7 +347,7 @@ private fun SheetClose() = Box(Modifier.size(34.dp).press({ Ui.sheet = null }, .
 object ShareImg { var bmp: Bitmap? = null; var name = "reelog.png" }
 
 internal suspend fun loadBmp(ctx: Context, url: String?): Bitmap? = if (url == null) null else try {
-    val r = SingletonImageLoader.get(ctx).execute(ImageRequest.Builder(ctx).data(url).allowHardware(false).build())
+    val r = SingletonImageLoader.get(ctx).execute(ImageRequest.Builder(ctx).data(io.github.pablocousep.reelog.data.Pics.of(url)).allowHardware(false).build())
     (r as? SuccessResult)?.image?.toBitmap()
 } catch (e: Exception) { null }
 

@@ -62,7 +62,9 @@ object Tmdb {
     private val seasons = ConcurrentHashMap<String, List<Ep>>()
     private val fullLocks = ConcurrentHashMap<String, Mutex>()
 
-    suspend fun api(path: String, params: Map<String, Any> = emptyMap()): JSONObject = withContext(Dispatchers.IO) {
+    /** Todo lo de TMDB pasa por nuestro servidor, que lo guarda y lo compara con lo último antes de contestar. Si no responde, se pregunta a TMDB */
+    suspend fun api(path: String, params: Map<String, Any> = emptyMap()): JSONObject = Search.api(path, params) { direct(path, params) }
+    suspend fun direct(path: String, params: Map<String, Any> = emptyMap()): JSONObject = withContext(Dispatchers.IO) {
         val b = (API + path).toHttpUrl().newBuilder().addQueryParameter("language", (params["language"] ?: "es-ES").toString())
         params.forEach { (k, v) -> if (k != "language") b.addQueryParameter(k, v.toString()) }
         val key = Store.apiKey
@@ -387,9 +389,12 @@ object Imdb {
         }
         m.imdb = id
         val q = Kv.obj(QFILE).let { if (it.str("d") == Dates.today()) it else JSONObject().put("d", Dates.today()).put("n", 0) }
-        if (q.optBoolean("stop") || q.optInt("n") >= DAILY) { off = true; return }
-        q.put("n", q.optInt("n") + 1); Kv.write(QFILE, q.toString())
-        val d = try {
+        val ours = Search.imdb(id)
+        if (ours == null) {
+            if (q.optBoolean("stop") || q.optInt("n") >= DAILY) { off = true; return }
+            q.put("n", q.optInt("n") + 1); Kv.write(QFILE, q.toString())
+        }
+        val d = ours ?: try {
             withContext(Dispatchers.IO) {
                 Net.http.newCall(Request.Builder().url("https://www.omdbapi.com/?i=$id&apikey=$KEY").build()).execute().use { JSONObject(it.body!!.string()) }
             }

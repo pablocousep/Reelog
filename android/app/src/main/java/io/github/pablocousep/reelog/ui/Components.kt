@@ -26,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -103,7 +104,12 @@ fun Modifier.press(onClick: () -> Unit, scaleTo: Float = .94f): Modifier {
 @Composable
 fun Img(url: String?, modifier: Modifier = Modifier, scale: ContentScale = ContentScale.Crop) {
     io.github.pablocousep.reelog.data.Bus.rev.intValue
-    if (url != null) AsyncImage(model = url, contentDescription = null, contentScale = scale, modifier = modifier)
+    if (url == null) return
+    var plain by remember(url) { mutableStateOf(false) }   // si falla nuestra copia, la del proveedor
+    val src = if (plain) url else io.github.pablocousep.reelog.data.Pics.of(url)
+    AsyncImage(model = src, contentDescription = null, contentScale = scale, modifier = modifier,
+        onSuccess = { if (src == url) io.github.pablocousep.reelog.data.Pics.shown(url) },
+        onError = { if (src != url) { io.github.pablocousep.reelog.data.Pics.drop(url); plain = true } })
 }
 
 /** Hueco sin carátula: icono discreto */

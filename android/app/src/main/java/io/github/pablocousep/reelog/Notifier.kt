@@ -86,6 +86,7 @@ object Notifier {
         val p = prefs(c)
         if (!p.getBoolean("enabled", false)) return 0
         var shown = 0
+        io.github.pablocousep.reelog.data.Kv.dir = c.filesDir
         try {
             val follow = JSONObject(p.getString("follow", "{}")!!)
             val key = follow.optString("key", "")
@@ -105,7 +106,9 @@ object Notifier {
                 val old = snaps.optJSONObject(k)
                 val pend = wantProv && it.optInt("w", 0) == 1
                 val d = try {
-                    get("https://api.themoviedb.org/3/" + (if (tv) "tv/" else "movie/") + k.substring(1) + "?language=es-ES" + (if (pend) "&append_to_response=watch/providers" else ""), key)
+                    val path = (if (tv) "/tv/" else "/movie/") + k.substring(1)
+                    try { io.github.pablocousep.reelog.data.Search.get("api", mapOf("path" to path) + (if (pend) mapOf("append_to_response" to "watch/providers") else emptyMap())) as JSONObject }
+                    catch (e: Exception) { get("https://api.themoviedb.org/3$path?language=es-ES" + (if (pend) "&append_to_response=watch/providers" else ""), key) }
                 } catch (e: Exception) {
                     if (old != null) next.put(k, old)   // sin red o error puntual: se conserva lo que había
                     continue

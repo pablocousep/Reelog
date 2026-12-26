@@ -208,7 +208,7 @@ private val NAV = RoundedCornerShape(36.dp)
 val SECS = listOf(Triple(io.github.pablocousep.reelog.data.Sec.CINE, "Cine y series", Ic.clap), Triple(io.github.pablocousep.reelog.data.Sec.ANIME, "Anime", Ic.torii),
     Triple(io.github.pablocousep.reelog.data.Sec.GAMES, "Videojuegos", Ic.pad), Triple(io.github.pablocousep.reelog.data.Sec.BOOKS, "Libros", Ic.book))
 
-/** Burbuja junto a la barra (.secbub de la web): enseña las otras secciones (con cuatro, más pequeñas) y abre su menú */
+/** Burbuja junto a la barra (.secbub de la web): enseña las otras secciones, en triángulo o en cuadrado, y abre su menú */
 @Composable
 private fun SecBubble() {
     val others = SECS.filter { it.first != Ui.sec }
@@ -222,13 +222,16 @@ private fun SecBubble() {
         Box(Modifier.fillMaxSize().shadow(30.dp, NAV, ambientColor = Color.Black, spotColor = Color.Black)
             .glass(NAV, tint = Color(0x6B1E1E22), blur = 20.dp, sat = 1.4f, bright = .82f, hi = .22f)
             .background(Brush.verticalGradient(0f to Color(0x21FFFFFF), .34f to Color(0x08FFFFFF), .62f to Color.Transparent)), contentAlignment = Alignment.Center) {
-            val three = others.size > 2
-            Row(horizontalArrangement = Arrangement.spacedBy(if (three) 3.dp else 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                others.forEach { (id, _, ic) ->
-                    Icon(ic, null, tint = SEC_COLOR[id]!!, modifier = Modifier.size(if (three) 18.dp else 23.dp).graphicsLayer {
-                        val v = t.value; alpha = v.coerceIn(0f, 1f); rotationZ = -120f * (1f - v); scaleX = .3f + .7f * v; scaleY = scaleX
-                    })
-                }
+            // Dónde va cada icono, desde el centro. Tres: en triángulo (arriba, a la derecha y abajo). Cuatro: en cuadrado
+            val at = when (others.size) {
+                3 -> listOf(-7f to -12.5f, 14.5f to 0f, -7f to 12.5f)
+                4 -> listOf(-12.5f to -12.5f, 12.5f to -12.5f, -12.5f to 12.5f, 12.5f to 12.5f)
+                else -> others.indices.map { (it - (others.size - 1) / 2f) * 28f to 0f }
+            }
+            others.forEachIndexed { i, (id, _, ic) ->
+                Icon(ic, null, tint = SEC_COLOR[id]!!, modifier = Modifier.offset(at[i].first.dp, at[i].second.dp).size(if (others.size > 2) 20.dp else 23.dp).graphicsLayer {
+                    val v = t.value; alpha = v.coerceIn(0f, 1f); rotationZ = -120f * (1f - v); scaleX = .3f + .7f * v; scaleY = scaleX
+                })
             }
         }
     }

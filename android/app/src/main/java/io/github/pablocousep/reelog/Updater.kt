@@ -21,7 +21,7 @@ data class UpdState(val state: String = "none", val remote: Long = 0, val progre
 
 /**
  * Actualizador del APK de GitHub (en la versión de Google Play está desactivado: BuildConfig.SELF_UPDATE).
- * Mira version.json en las releases públicas de pablocousep/reelog-releases; si hay un versionCode mayor,
+ * Mira version.json en las releases públicas de pablocousep/Reelog; si hay un versionCode mayor,
  * descarga el APK en segundo plano, comprueba que es Reelog y de esa versión, y avisa a la interfaz.
  * Con la descarga lista aparece un aviso con «Instalar». Android solo acepta un APK firmado con la misma clave.
  * Auto-actualización: si Reelog instaló la versión actual (a partir de la primera actualización desde la app),
