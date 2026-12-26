@@ -35,7 +35,7 @@ import io.github.pablocousep.reelog.data.*
 import kotlinx.coroutines.delay
 
 /** Color de cada sección (burbuja junto a la barra, botones activos, pestaña) */
-val SEC_COLOR = mapOf(Sec.CINE to Color(0xFFFF453A), Sec.ANIME to Color(0xFFBF5AF2), Sec.GAMES to Color(0xFF30D158))
+val SEC_COLOR = mapOf(Sec.CINE to Color(0xFFFF453A), Sec.ANIME to Color(0xFFBF5AF2), Sec.GAMES to Color(0xFF30D158), Sec.BOOKS to Color(0xFFFF9F0A))
 private val PILL = RoundedCornerShape(21.dp)
 
 /* ======================= INICIO de Videojuegos ======================= */
@@ -209,19 +209,19 @@ fun GameActions(m: Title) {
 }
 
 @Composable
-private fun StateBtn(mod: Modifier, ic: ImageVector, label: String, on: Boolean, onClick: () -> Unit) {
+internal fun StateBtn(mod: Modifier, ic: ImageVector, label: String, on: Boolean, onTint: Color = Color(0xFF1E9E48), onClick: () -> Unit) {
     val sh = RoundedCornerShape(20.dp)
     val bg by animateColorAsState(if (on) Color.White else Color(0x14FFFFFF), tween(300), label = "gb")
     val fg by animateColorAsState(if (on) Color.Black else Color.White, tween(300), label = "gf")
     Column(mod.height(66.dp).press(onClick, .95f).clip(sh).background(bg).border(1.dp, if (on) Color.White else Color(0x24FFFFFF), sh).topLight(if (on) 0f else .16f, sh),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Icon(ic, null, tint = if (on) Color(0xFF1E9E48) else fg, modifier = Modifier.size(21.dp))
+        Icon(ic, null, tint = if (on) onTint else fg, modifier = Modifier.size(21.dp))
         Text(label, color = fg, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp, start = 4.dp, end = 4.dp))
     }
 }
 
 @Composable
-private fun QuickG(mod: Modifier, ic: ImageVector, label: String, on: Boolean, col: Color = Color.White, onClick: () -> Unit) {
+internal fun QuickG(mod: Modifier, ic: ImageVector, label: String, on: Boolean, col: Color = Color.White, onClick: () -> Unit) {
     Column(mod.press(onClick, .88f), horizontalAlignment = Alignment.CenterHorizontally) {
         val bg by animateColorAsState(if (on) Color.White else Color(0x14FFFFFF), tween(300), label = "qg")
         Box(Modifier.size(58.dp).clip(CircleShape).background(bg).border(1.dp, if (on) Color.White else Color(0x21FFFFFF), CircleShape).topLight(if (on) 0f else .16f, CircleShape), contentAlignment = Alignment.Center) {

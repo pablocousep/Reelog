@@ -37,7 +37,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun TopBar(mid: @Composable RowScope.() -> Unit = { SearchPill() }, right: @Composable RowScope.() -> Unit = {
-    if (Ui.sec != io.github.pablocousep.reelog.data.Sec.GAMES) IconBtn(Ic.chart, { Ui.sheet = Sheet.Stats })
+    if (Ui.sec != io.github.pablocousep.reelog.data.Sec.GAMES && Ui.sec != io.github.pablocousep.reelog.data.Sec.BOOKS) IconBtn(Ic.chart, { Ui.sheet = Sheet.Stats })
     IconBtn(Ic.gear, { Ui.sheet = Sheet.Settings })
 }) {
     io.github.pablocousep.reelog.data.Bus.rev.intValue
@@ -157,13 +157,13 @@ private fun LazyListScope.homeBlocks(live: Boolean) {
 
 /** Banner grande del destacado (también el del juego del momento en Videojuegos) */
 @Composable
-fun Hero(h: io.github.pablocousep.reelog.data.Title) {
+fun Hero(h: io.github.pablocousep.reelog.data.Title, tag: String = "DESTACADO DE LA SEMANA") {
     io.github.pablocousep.reelog.data.Bus.rev.intValue
     Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 8.dp).fillMaxWidth().aspectRatio(16f / 10f).press({ Ui.open(h.key) }, .98f).clip(RoundedCornerShape(24.dp)).background(grad(h.key))) {
         Img(h.backdrop, Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.3f to Color.Transparent, 1f to Color(0xE0000000))))
         Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
-            Text("DESTACADO DE LA SEMANA", color = C.dim, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+            Text(tag, color = C.dim, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
             Text(h.title, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 26.4.sp, letterSpacing = (-.4).sp, modifier = Modifier.padding(top = 4.dp, bottom = 5.dp))
             val r = io.github.pablocousep.reelog.data.Imdb.of(h.key)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -217,7 +217,7 @@ private fun LazyListScope.exploreItems() {
     }
 }
 
-fun secName(s: String) = when (s) { io.github.pablocousep.reelog.data.Sec.ANIME -> "Anime"; io.github.pablocousep.reelog.data.Sec.GAMES -> "Videojuegos"; else -> "Cine y series" }
+fun secName(s: String) = when (s) { io.github.pablocousep.reelog.data.Sec.ANIME -> "Anime"; io.github.pablocousep.reelog.data.Sec.GAMES -> "Videojuegos"; io.github.pablocousep.reelog.data.Sec.BOOKS -> "Libros"; else -> "Cine y series" }
 
 /** «Ver en Anime» / «Ver en Cine y series»: lleva la búsqueda a la otra sección */
 @Composable

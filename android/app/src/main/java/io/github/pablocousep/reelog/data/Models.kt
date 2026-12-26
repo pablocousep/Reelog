@@ -45,6 +45,10 @@ class Title(val key: String) {
     var stores: List<String> = emptyList()     // tiendas y launchers (steam, epic, riot…)
     var endless = false                        // sin final (Valorant, Fortnite…)
     var anime: Boolean? = null                 // animación japonesa (sección Anime); null = aún no se sabe
+    // Libros (b123 de Open Library, c123 de AniList): autor y extensión
+    var author = ""
+    var pages = 0; var chapters = 0; var volumes = 0
+    var status = ""                            // «En publicación», «Finalizado»…
 
     // Solo en memoria (no se guarda)
     @Volatile var full = false
@@ -59,9 +63,13 @@ class Title(val key: String) {
     var ttb: Triple<Int, Int, Int>? = null      // horas: rápido, normal, completo
     var links: Map<String, String> = emptyMap() // tienda → enlace (juegos)
     var ovUrl = ""                              // de dónde sale la sinopsis, si hay que citarlo (Wikipedia)
+    var ovSrc = ""                              // wikipedia | mangadex | deepl | openlibrary | anilist (libros)
+    var simT = ""                               // título de los parecidos («Más de Carlos Ruiz Zafón»)
+    var read: List<ReadLink> = emptyList()      // dónde leerlo (webs oficiales)
 
     val isSerie get() = type == "serie"
     val isGame get() = key.startsWith("g")
+    val isBook get() = Books.isKey(key)
 
     /** Lo que se guarda en S.items (KEEP de la web) */
     fun slim(): JSONObject = JSONObject().apply {
@@ -85,12 +93,17 @@ class Title(val key: String) {
         if (stores.isNotEmpty()) put("stores", jarr(stores))
         if (endless) put("endless", true)
         anime?.let { put("anime", it) }
+        if (author.isNotEmpty()) put("author", author)
+        if (pages > 0) put("pages", pages)
+        if (chapters > 0) put("chapters", chapters)
+        if (volumes > 0) put("volumes", volumes)
+        if (status.isNotEmpty()) put("status", status)
     }
 
     /** Copia los datos guardados (S.items o la nube) en esta ficha */
     fun absorb(o: JSONObject) {
         tmdb = o.optInt("tmdb", tmdb)
-        mt = o.str("mt", mt).ifEmpty { if (key.startsWith("m")) "movie" else if (key.startsWith("t")) "tv" else if (key.startsWith("g")) "game" else "" }
+        mt = o.str("mt", mt).ifEmpty { if (key.startsWith("m")) "movie" else if (key.startsWith("t")) "tv" else if (key.startsWith("g")) "game" else if (Books.isKey(key)) "book" else "" }
         imdb = o.strOrNull("imdb") ?: imdb
         title = o.str("title", title); year = o.str("year", year)
         date = o.str("date", date); type = o.str("type", type)
@@ -109,6 +122,9 @@ class Title(val key: String) {
         o.optJSONArray("stores")?.let { stores = it.strings() }
         if (o.has("endless")) endless = o.optBoolean("endless")
         if (o.has("anime") && !o.isNull("anime")) anime = o.optBoolean("anime")
+        author = o.str("author", author)
+        pages = o.optInt("pages", pages); chapters = o.optInt("chapters", chapters); volumes = o.optInt("volumes", volumes)
+        status = o.str("status", status)
     }
 }
 

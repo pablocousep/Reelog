@@ -49,11 +49,11 @@ object Social {
         return when (r.str("status")) { "accepted" -> "friend"; "blocked" -> "blocked"; else -> if (r.str("requester") == me) "sent" else "received" }
     }
 
-    /** Fichas que vienen de la biblioteca de un amigo: solo claves de TMDB o IGDB e imágenes de TMDB o IGDB */
+    /** Fichas que vienen de la biblioteca de un amigo: solo claves de TMDB, IGDB, Open Library o AniList y sus imágenes */
     private fun adopt(k: String, m: JSONObject?) {
-        if (m == null || !Regex("^[mtg]\\d+$").matches(k) || m.str("key") != k || Store.cache[k] != null) return
+        if (m == null || !Regex("^[mtgbc]\\d+$").matches(k) || m.str("key") != k || Store.cache[k] != null) return
         val c = JSONObject(m.toString())
-        listOf("poster", "backdrop").forEach { f -> c.str(f).let { u -> if (!u.startsWith("https://image.tmdb.org/") && !u.startsWith("https://images.igdb.com/")) c.put(f, JSONObject.NULL) } }
+        listOf("poster", "backdrop").forEach { f -> c.str(f).let { u -> if (!listOf("https://image.tmdb.org/", "https://images.igdb.com/", "https://covers.openlibrary.org/", "https://s4.anilist.co/").any { u.startsWith(it) }) c.put(f, JSONObject.NULL) } }
         c.put("title", c.str("title").take(200))
         Store.cache[k] = Title(k).apply { absorb(c) }
     }

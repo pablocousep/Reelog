@@ -1304,7 +1304,9 @@
   .secbub.two{color:#fff}
   .secbub .sbis{display:flex;gap:6px;align-items:center;justify-content:center}
   .secbub .sbis i{display:flex}.secbub .sbis svg{width:23px;height:23px}
-  .secbub .sbis i.cine{color:#ff453a}.secbub .sbis i.anime{color:#bf5af2}.secbub .sbis i.games{color:#30d158}
+  .secbub .sbis i.cine{color:#ff453a}.secbub .sbis i.anime{color:#bf5af2}.secbub .sbis i.games{color:#30d158}.secbub .sbis i.books{color:#ff9f0a}
+  /* Con cuatro secciones caben las otras tres, más pequeñas */
+  .secbub.three .sbis{gap:3px}.secbub.three .sbis svg{width:18px;height:18px}
   .secbub[aria-expanded="true"]{transform:scale(.92)}
   .secmenu{position:fixed;z-index:60;display:flex;flex-direction:column;gap:6px;padding:7px;border-radius:24px;min-width:200px;
     background:rgba(30,30,34,.72);-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);
@@ -1316,7 +1318,7 @@
   @media (hover:hover){.smi:hover{background:rgba(255,255,255,.08)}}
   .smi i{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--sc) 20%,transparent);color:var(--sc)}
   .smi i svg{width:23px;height:23px}
-  .smi.cine{--sc:#ff453a}.smi.anime{--sc:#bf5af2}.smi.games{--sc:#30d158}
+  .smi.cine{--sc:#ff453a}.smi.anime{--sc:#bf5af2}.smi.games{--sc:#30d158}.smi.books{--sc:#ff9f0a}
   #exHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
   .exother{display:inline-flex;align-items:center;gap:6px;margin:0;flex:none;padding:7px 13px;font-size:13px}
   .exother svg{width:15px;height:15px}.exother.anime svg{color:#bf5af2}.exother.cine svg{color:#ff453a}
@@ -1358,7 +1360,8 @@
   .pfcards{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:16px 0 4px}
   .pfc{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:14px 14px 12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08);min-width:0}
   .pfc svg{width:20px;height:20px;display:block}
-  .pfc.mv svg{color:#ff453a}.pfc.sr svg{color:#0a84ff}.pfc.gm svg{color:#30d158}.pfc.hr svg{color:#ffd60a}
+  .pfc.mv svg{color:#ff453a}.pfc.sr svg{color:#0a84ff}.pfc.gm svg{color:#30d158}.pfc.hr svg{color:#ffd60a}.pfc.bk svg{color:#ff9f0a}
+  .pfc.wide{grid-column:1/-1}
   .pfc b{display:block;font-size:27px;font-weight:800;letter-spacing:-.5px;line-height:1.15;margin-top:8px}
   .pfc span{display:block;font-size:13px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   /* Pestañas con iconos y la cuadrícula de carátulas a todo el ancho de la hoja */
@@ -1480,6 +1483,18 @@
   .poster.gdone .mark{color:#30d158}
   .gpb{position:absolute;left:7px;bottom:7px;z-index:3;width:28px;height:28px;border-radius:50%;background:#30d158;color:#000;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.5)}
   .gpb svg{width:16px;height:16px}
+  .gpb.bk{background:#ff9f0a}
+  /* Libros: progreso de lectura */
+  .gs.bk.on svg{color:#e08600}
+  .bstep{display:flex;align-items:center;gap:10px;margin-top:12px}
+  .bstep .snext{width:auto;min-width:52px;padding:0 12px;font:inherit;font-size:14px;font-weight:700;color:var(--text);cursor:pointer}
+  .bpnum{flex:1;min-width:0;height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:var(--text);font:inherit;cursor:pointer;display:flex;align-items:baseline;justify-content:center;gap:6px}
+  .bpnum b{font-size:19px}.bpnum span{font-size:12.5px;color:var(--text-dim)}
+  .bprog{margin-top:6px}.bprog i{background:#ff9f0a}
+  .bpblock .prog i{background:#ff9f0a}
+  .gsrc.nl{text-decoration:none}
+  .bmore{display:flex;justify-content:center;padding:14px 0 4px}
+  #pgIn{text-align:center;font-size:20px;font-weight:700}
   .gcredit{font-size:11.5px;color:var(--text-faint);padding:16px}
   .snext.gplay svg{width:16px;height:16px}
   .gacts{display:flex;gap:8px;margin:6px 0 18px}
@@ -1558,6 +1573,7 @@
   <div class="view" id="view-activity"></div>
   <div class="view" id="view-library"></div>
   <div class="view" id="view-games"></div>
+  <div class="view" id="view-books"></div>
   <div class="view" id="view-profile"></div>
 
   <div class="overlay" id="overlay"></div>
@@ -1670,6 +1686,13 @@
   <div class="sheet" id="ssheet"><div class="grab"></div><h3>Estadísticas</h3><div id="sbody"></div></div>
 
   <!-- Nueva lista -->
+  <div class="sheet" id="pgsheet">
+    <div class="grab"></div>
+    <h3 id="pgT">¿Por dónde vas?</h3>
+    <p class="sohelp" id="pgSub" style="text-align:left;padding:0 0 10px"></p>
+    <input id="pgIn" type="number" inputmode="numeric" min="0" max="99999" autocomplete="off">
+    <div class="row"><button class="btn" id="btnPgSave">Guardar</button></div>
+  </div>
   <div class="sheet" id="nsheet">
     <div class="grab"></div>
     <h3>Nueva lista</h3>
@@ -1835,13 +1858,13 @@ try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);
  if(k&&k.startsWith("cinevault_")){const n="reelog_"+k.slice(10);if(localStorage.getItem(n)==null)localStorage.setItem(n,localStorage.getItem(k));localStorage.removeItem(k);}}}catch(e){}
 const SKEY="reelog_v3";let S;
 /* Sección elegida: cine y series o videojuegos (cada una con su búsqueda, inicio y biblioteca) */
-let SEC=(()=>{try{const v=localStorage.getItem("reelog_sec");return v==="games"||v==="anime"?v:"cine";}catch(e){return "cine";}})();
+let SEC=(()=>{try{const v=localStorage.getItem("reelog_sec");return v==="games"||v==="anime"||v==="books"?v:"cine";}catch(e){return "cine";}})();
 try{S=JSON.parse(localStorage.getItem(SKEY))||{};}catch(e){S={};}
 function normalize(){
  S.watchlist=S.watchlist||[];S.watched=S.watched||[];S.favorites=S.favorites||[];
  S.ratings=S.ratings||{};S.activity=S.activity||[];S.items=S.items||{};S.eps=S.eps||{};S.apiKey=S.apiKey||"";
  S.lists=Array.isArray(S.lists)?S.lists:[];
- S.games=S.games&&typeof S.games==="object"&&!Array.isArray(S.games)?S.games:{};   // juegos: {g123:{st:"playing"|"dropped",p:"PS5"}}
+ S.games=S.games&&typeof S.games==="object"&&!Array.isArray(S.games)?S.games:{};   // juegos y libros: {g123:{st:"playing"|"dropped",p:"PS5"}}, {b123:{st:"playing",pg:120}}
  /* La Colección ya no existe: si tenía títulos, se convierten en la lista «Colección» */
  if(Array.isArray(S.collection)&&S.collection.length){const L=S.lists.find(l=>l.name==="Colección");
   if(L)S.collection.forEach(k=>{if(!L.items.includes(k))L.items.push(k);});
@@ -1932,7 +1955,7 @@ async function loadRemote(){
  MODE="live";
 }
 const item=k=>CACHE[k]||S.items[k];
-const KEEP=["key","tmdb","mt","imdb","title","year","date","type","rating","genres","anime","overview","runtime","rtMin","epRun","poster","backdrop","seasons","epTotal","lastAired","nextAir","platforms","dev","stores","endless"];
+const KEEP=["key","tmdb","mt","imdb","title","year","date","type","rating","genres","anime","overview","runtime","rtMin","epRun","poster","backdrop","seasons","epTotal","lastAired","nextAir","platforms","dev","stores","endless","author","pages","chapters","volumes","status"];
 function slim(m){const o={};KEEP.forEach(f=>{if(m[f]!==undefined)o[f]=m[f];});return o;}
 function remember(k){const m=item(k);if(m)S.items[k]=slim(m);}
 /* Lo que guardaste antes de existir la sección Anime no sabe si es anime: se pregunta a TMDB una vez, y solo por lo que es de animación */
@@ -1956,6 +1979,7 @@ async function animeScan(){
 /* Ficha completa: duración, reparto, tráiler, similares, temporadas */
 function ensureFull(m){
  if(isG(m.key))return gFull(m);
+ if(isB(m.key))return bFull(m);
  if(m._full)return Promise.resolve(m);
  if(m._p)return m._p;
  if(!m.tmdb){ // demo
@@ -2020,7 +2044,7 @@ function askWhen(o){
   $("wTitle").textContent=o.title;$("wSub").textContent=o.sub||"";
   const okAir=!!o.airMany||!!(o.airDate&&o.airDate<=TODAY);
   const hora=new Date().toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
-  $("wOpts").innerHTML=`<div class="lib-row" data-when="now"><div class="lic">${I.clock}</div><div class="lname">${o.game?"Terminado hoy":"Visto hoy"}</div><div class="lcount">${hora}</div></div>
+  $("wOpts").innerHTML=`<div class="lib-row" data-when="now"><div class="lic">${I.clock}</div><div class="lname">${o.done||(o.game?"Terminado hoy":"Visto hoy")}</div><div class="lcount">${hora}</div></div>
    ${o.game?"":`<div class="lib-row ${okAir?"":"disabled"}" data-when="air"><div class="lic">${I.cal}</div><div class="lname">Visto en fecha de estreno</div><div class="lcount">${o.airMany?"cada episodio":o.airDate?(o.airDate>TODAY?"aún no":esc(shortDate(o.airDate))):"sin fecha"}</div></div>`}
    <div class="lib-row" data-when="pick"><div class="lic">${I.calEdit}</div><div class="lname">Seleccionar fecha</div><div class="lchev">${I.chev}</div></div>`;
   $("wOpts").style.display="";$("wPick").style.display="none";
@@ -2123,7 +2147,7 @@ function countUp(el){const to=parseFloat(el.dataset.to);if(isNaN(to)){el.textCon
 const LOADED=new Set();
 const img=u=>u?(LOADED.has(u)?`<img src="${esc(u)}" alt="" class="ld" decoding="async" onerror="this.remove()">`:`<img src="${esc(u)}" alt="" decoding="async" onload="this.classList.add('ld');LOADED.add(this.src)" onerror="this.remove()">`):"";
 /* Hueco sin carátula: icono discreto en vez del título escrito */
-const pph=m=>`<div class="pph">${m&&isG(m.key)?I.pad:m&&m.type==="serie"?I.tv:I.clap}</div>`;
+const pph=m=>`<div class="pph">${m&&isG(m.key)?I.pad:m&&isB(m.key)?I.book:m&&m.type==="serie"?I.tv:I.clap}</div>`;
 function preloadAll(urls,ms){
  const list=[...new Set(urls.filter(u=>u&&!LOADED.has(u)))];if(!list.length)return Promise.resolve();
  return Promise.race([Promise.all(list.map(u=>new Promise(r=>{const i=new Image();i.onload=()=>{LOADED.add(u);r();};i.onerror=r;i.src=u;}))),new Promise(r=>setTimeout(r,ms||3000))]);
@@ -2236,15 +2260,15 @@ if(matchMedia("(hover:hover) and (pointer:fine)").matches){
 
 /* ---- Componentes ---- */
 function card(m,i){
- const k=m.key,wl=has(S.watchlist,k),wd=has(S.watched,k),g=isG(k),gs=g?gState(k):"";
+ const k=m.key,wl=has(S.watchlist,k),wd=has(S.watched,k),g=isG(k),b=isB(k),gs=g||b?gState(k):"";
  const sub=g?[m.year,gpSort(m.platforms).sort((a,b)=>gpMine(m,b)-gpMine(m,a)).slice(0,2).map(gpName).join(" · ")].filter(Boolean).join(" · "):"";
  return `<div class="card" data-open="${k}" style="--i:${i||0}">
   <div class="poster ${wd?"watched":""} ${g&&wd?"gdone":""}" data-key="${k}">
    ${pph(m)}${img(m.poster)}
-   ${g&&gs&&gs!=="pending"?"":`<div class="add ${wl?"on":""}" data-add="${k}">${wl?I.check:I.plus}</div>`}
-   <div class="mark">${g?I.trophy:I.check}</div>${g&&gs==="playing"?`<div class="gpb">${I.pad}</div>`:""}${g?"":pvBadge(k)}
+   ${(g||b)&&gs&&gs!=="pending"?"":`<div class="add ${wl?"on":""}" data-add="${k}">${wl?I.check:I.plus}</div>`}
+   <div class="mark">${g?I.trophy:I.check}</div>${g&&gs==="playing"?`<div class="gpb">${I.pad}</div>`:b&&gs==="playing"?`<div class="gpb bk">${I.book}</div>`:""}${g||b?"":pvBadge(k)}
   </div>
-  <div class="cmeta"><div class="ct">${esc(m.title)}</div><div class="cy">${g?esc(sub):`${esc(m.year)} · ${cap(m.type)}`}</div></div>
+  <div class="cmeta"><div class="ct">${esc(m.title)}</div><div class="cy">${g?esc(sub):b?esc([m.year,cap(m.type)].filter(Boolean).join(" · ")):`${esc(m.year)} · ${cap(m.type)}`}</div></div>
  </div>`;
 }
 const cards=(a,off)=>a.map((m,i)=>card(m,i+(off||0))).join("");
@@ -2344,7 +2368,7 @@ function ago(t){const x=(Date.now()-t)/1000;if(x<90)return"ahora";if(x<3600)retu
 const avatarHTML=()=>`<div class="avatar" data-myprofile role="button" aria-label="Tu perfil">${S.photo?`<img src="${S.photo}" alt="">`:I.person}</div>`;
 function paintAvatar(el){if(el)el.innerHTML=S.photo?`<img src="${S.photo}" alt="">`:I.person;}
 function topbar(mid,right){
- return `<div class="topbar">${avatarHTML()}${mid||`<div class="searchpill" data-search>${I.search}<span>Buscar</span></div>`}${right||(SEC==="games"?`<div class="iconbtn" data-settings aria-label="Ajustes">${I.gear}</div>`:`<div class="iconbtn" data-stats aria-label="Estadísticas">${I.chart}</div><div class="iconbtn" data-settings aria-label="Ajustes">${I.gear}</div>`)}</div>`;
+ return `<div class="topbar">${avatarHTML()}${mid||`<div class="searchpill" data-search>${I.search}<span>Buscar</span></div>`}${right||(SEC==="games"||SEC==="books"?`<div class="iconbtn" data-settings aria-label="Ajustes">${I.gear}</div>`:`<div class="iconbtn" data-stats aria-label="Estadísticas">${I.chart}</div><div class="iconbtn" data-settings aria-label="Ajustes">${I.gear}</div>`)}</div>`;
 }
 
 /* ---- INICIO ---- */
@@ -2371,6 +2395,7 @@ let homeMode="rails";
 function paintClear(){const x=document.querySelector("#view-home .sbx");if(x)x.classList.toggle("on",exploring());}
 function renderHome(loading){
  if(SEC==="games")return renderGHome();
+ if(SEC==="books")return renderBHome();
  $("view-home").innerHTML=`${topbar(`<div class="sb">${I.search}<input id="si" type="search" placeholder="Buscar…" value="${esc(q)}" autocomplete="off"><button class="sbx" data-clearsearch aria-label="Borrar búsqueda">${I.x}</button></div>`,
   `<div class="iconbtn fbtn" data-filters aria-label="Filtros">${I.sliders}<span id="fbadge"></span></div><div class="iconbtn" data-news aria-label="Novedades">${I.bell}<span class="nbdot ${unreadNews()?"on":""}" id="newsDot"></span></div><div class="iconbtn" data-settings aria-label="Ajustes">${I.gear}</div>`)}
  <div id="homeMain"></div>`;
@@ -2673,7 +2698,7 @@ const VERB={ep:["ep","Viste",I.tv],watched:["watched","Vista",I.checks],rated:["
 function actsHTML(acts,its,ratings){
  const days=[];acts.forEach(a=>{const l=dayLabel(a.t),g=days.find(d=>d.l===l);g?g.a.push(a):days.push({l,a:[a]});});
  let h="",i=0;
- days.forEach(d=>{h+=`<div class="ghead">${esc(d.l)}</div><div class="lib-group">${d.a.map(a=>{const m=its(a.k),g=isG(a.k);let [vc,vl,vi]=(g&&VERB_G[a.verb])||VERB[a.verb]||["list","Actualizada",I.list];
+ days.forEach(d=>{h+=`<div class="ghead">${esc(d.l)}</div><div class="lib-group">${d.a.map(a=>{const m=its(a.k),g=isG(a.k)||isB(a.k);let [vc,vl,vi]=(isB(a.k)&&VERB_B[a.verb])||(g&&VERB_G[a.verb])||VERB[a.verb]||["list","Actualizada",I.list];
   if(a.verb==="playing")vl="Empezado";   // la misma fila sirve para tu perfil y el de un amigo
   const what=a.verb==="ep"?`Episodio ${esc(a.x)}`:a.verb==="list"?`${g?"Añadido":"Añadida"} a «${esc(a.x)}»`:a.verb==="rated"&&ratings[a.k]?`${g?"Valorado":"Puntuada"} <em class="a2s">${"★".repeat(ratings[a.k])}</em>`:vl;
   const hr=new Date(a.t).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
@@ -2726,17 +2751,18 @@ function slideSwap(id,d,render){
 let libList=null;
 function renderLibrary(){
  if(libList)return renderList(libList);
- const g=SEC==="games",ins=a=>a.filter(inSec).length,mine=S.lists.filter(L=>listSec(L)===SEC);
+ const g=SEC==="games",bk=SEC==="books",ins=a=>a.filter(inSec).length,mine=S.lists.filter(L=>listSec(L)===SEC);
  const row=(attr,ic,name,n,i)=>`<div class="lib-row" ${attr} style="--i:${i}"><div class="lic">${ic}</div><div class="lname">${esc(name)}</div><div class="lcount">${n}</div><div class="lchev">${I.chev}</div></div>`;
  const lists=mine.map((L,i)=>row(`data-ulist="${L.id}"`,listCover(L),L.name,L.items.length,5+i).replace('class="lic"','class="lic lcov"')).join("");
  $("view-library").innerHTML=`${topbar()}
  <div class="pagetitle">Biblioteca</div>
  ${g?`<div class="lib-group">${row('data-list="playing"',I.pad,"Jugando",gamesIn("playing").length,0)}${row('data-list="watched"',I.trophy,"Terminados",ins(S.watched),1)}${row('data-list="watchlist"',I.bookmark,"Pendientes de jugar",ins(S.watchlist),2)}${row('data-list="dropped"',I.x,"Abandonados",gamesIn("dropped").length,3)}</div>`
+  :bk?`<div class="lib-group">${row('data-list="playing"',I.book,"Leyendo",booksIn("playing").length,0)}${row('data-list="watched"',I.checks,"Leídos",ins(S.watched),1)}${row('data-list="watchlist"',I.bookmark,"Quiero leer",ins(S.watchlist),2)}${row('data-list="dropped"',I.x,"Abandonados",booksIn("dropped").length,3)}</div>`
   :`<div class="lib-group">${row('data-list="watched"',I.checks,"Visto",ins(S.watched),0)}${row('data-list="watchlist"',I.bookmark,"Pendiente de ver",ins(S.watchlist),1)}</div>`}
  <div class="lib-group">${row('data-list="favorites"',I.heartF,"Favoritos",ins(S.favorites),3)}${row('data-list="ratings"',I.star,"Valoraciones",ins(Object.keys(S.ratings)),4)}</div>
- ${g?"":`<div class="lib-group">${row('data-list="diary"',I.book,"Diario",S.diary.filter(x=>inSec(x.k)).length,5)}${row('data-yropen',I.spark,"Tu año en Reelog","",6)}</div>`}
+ ${g||bk?"":`<div class="lib-group">${row('data-list="diary"',I.book,"Diario",S.diary.filter(x=>inSec(x.k)).length,5)}${row('data-yropen',I.spark,"Tu año en Reelog","",6)}</div>`}
  <div class="hdr"><h2>Mis listas</h2><div class="iconbtn" data-newlist aria-label="Nueva lista">${I.plus}</div></div>
- ${mine.length?`<div class="lib-group">${lists}</div>`:`<div class="hint">${g?"Crea una lista para agrupar tus juegos.":SEC==="anime"?"Crea una lista para agrupar tus animes.":"Crea una lista para agrupar tus películas y series."}<button class="pillbtn" data-newlist>Nueva lista</button></div>`}`;
+ ${mine.length?`<div class="lib-group">${lists}</div>`:`<div class="hint">${g?"Crea una lista para agrupar tus juegos.":bk?"Crea una lista para agrupar tus libros y mangas.":SEC==="anime"?"Crea una lista para agrupar tus animes.":"Crea una lista para agrupar tus películas y series."}<button class="pillbtn" data-newlist>Nueva lista</button></div>`}`;
 }
 function renderList(which){
  libList=which;let title,keys,msg,menu="";
@@ -2747,11 +2773,11 @@ function renderList(which){
   title=L.name;keys=L.items;msg="Esta lista está vacía.<br>Añade títulos desde su ficha con «Añadir a una lista».";
   menu=`<div class="iconbtn" data-listmenu="${L.id}" aria-label="Editar lista">${I.dots}</div>`;
  }else{
-  const g=SEC==="games",gk=st=>gamesIn(st).map(m=>m.key);
-  const map={watched:[g?"Terminados":"Visto",S.watched,g?"Aún no has terminado ningún juego.":"Aún no has marcado nada como visto."],
-   watchlist:[g?"Pendientes de jugar":"Pendiente de ver",S.watchlist,"No tienes nada pendiente.<br>Pulsa «+» en cualquier título para guardarlo aquí."],
-   playing:["Jugando",g?gk("playing"):[],"No estás jugando a nada ahora mismo."],
-   dropped:["Abandonados",g?gk("dropped"):[],"No has abandonado ningún juego."],
+  const g=SEC==="games",bk=SEC==="books",gk=st=>(bk?booksIn(st):gamesIn(st)).map(m=>m.key);
+  const map={watched:[g?"Terminados":bk?"Leídos":"Visto",S.watched,g?"Aún no has terminado ningún juego.":bk?"Aún no has terminado ningún libro.":"Aún no has marcado nada como visto."],
+   watchlist:[g?"Pendientes de jugar":bk?"Quiero leer":"Pendiente de ver",S.watchlist,"No tienes nada pendiente.<br>Pulsa «+» en cualquier título para guardarlo aquí."],
+   playing:[bk?"Leyendo":"Jugando",g||bk?gk("playing"):[],bk?"No estás leyendo nada ahora mismo.":"No estás jugando a nada ahora mismo."],
+   dropped:["Abandonados",g||bk?gk("dropped"):[],bk?"No has abandonado ningún libro.":"No has abandonado ningún juego."],
    favorites:["Favoritos",S.favorites,"Aún no tienes favoritos."],
    ratings:["Valoraciones",Object.keys(S.ratings),"Aún no has puntuado nada."]};
   if(!map[which]){libList=null;return renderLibrary();}
@@ -2762,14 +2788,14 @@ function renderList(which){
  let items=U?listItems(U):keys.map(item).filter(Boolean).reverse();
  let wlBar="";
  const gw=SEC==="games";
- if(which==="watchlist"&&(gw?myGP().length:myProv().length)&&items.length){const av=items.filter(m=>gw?gPlayable(m):onMine(m.key));
+ if(which==="watchlist"&&SEC!=="books"&&(gw?myGP().length:myProv().length)&&items.length){const av=items.filter(m=>gw?gPlayable(m):onMine(m.key));
   wlBar=`<div class="segmented ${wlFilter==="mine"?"b":""}"><div class="ind"></div><button class="${wlFilter!=="mine"?"active":""}" data-wlf="all">Todo</button><button class="${wlFilter==="mine"?"active":""}" data-wlf="mine">En mis plataformas · ${av.length}</button></div>`;
   if(wlFilter==="mine"){items=av;msg=gw?"Ninguno de tus pendientes se puede jugar en tus plataformas.":"Nada de tus pendientes está ahora en tus plataformas.";}}
  const modes=U&&items.length?`<div class="segmented three ${lmode==="sort"?"b":lmode==="tier"?"c":""}"><div class="ind"></div>
   <button class="${lmode==="grid"?"active":""}" data-lmode="grid">Cuadrícula</button>
   <button class="${lmode==="sort"?"active":""}" data-lmode="sort">Ordenar</button>
   <button class="${lmode==="tier"?"active":""}" data-lmode="tier">Tier list</button></div>`:"";
- const body=!items.length?emptyState({pool:SEC==="games"?GM.popular:DATA.trending,ic:I.bookmark,t:"Nada por aquí todavía",p:msg}):U&&lmode==="sort"?sortHTML(U,items):U&&lmode==="tier"?tierHTML(U,items):`<div class="grid">${cards(items)}</div>`;
+ const body=!items.length?emptyState({pool:SEC==="games"?GM.popular:SEC==="books"?bPool():DATA.trending,ic:I.bookmark,t:"Nada por aquí todavía",p:msg}):U&&lmode==="sort"?sortHTML(U,items):U&&lmode==="tier"?tierHTML(U,items):`<div class="grid">${cards(items)}</div>`;
  $("view-library").innerHTML=`
  <div class="topbar"><div class="iconbtn" data-back-lib aria-label="Volver">${I.back}</div><div class="ltitle">${esc(title)}</div>${menu}</div>
  ${modes}${wlBar}
@@ -2815,6 +2841,7 @@ $("btnLsDel").onclick=()=>{
 let openKey=null,dirty=false,curSeason=1,curEp=1;
 function actionsHTML(k){
  if(isG(k))return gActionsHTML(k);
+ if(isB(k))return bActionsHTML(k);
  const wl=has(S.watchlist,k),wd=has(S.watched,k),fav=has(S.favorites,k),r=S.ratings[k]||0;
  const nl=S.lists.filter(L=>L.items.includes(k)).length;
  return `<div class="primacts">
@@ -2829,13 +2856,14 @@ function actionsHTML(k){
   </div>`;
 }
 function renderDList(k){const e=$("dAct");if(e)e.innerHTML=actionsHTML(k);}
-const subHTML=m=>{if(isG(m.key))return gSubHTML(m);const r=imdbOf(m.key),wait=!r&&!IR[m.key]&&!omdbOff&&MODE==="live";   // solo la nota de IMDb
+const subHTML=m=>{if(isG(m.key))return gSubHTML(m);if(isB(m.key))return bSubHTML(m);const r=imdbOf(m.key),wait=!r&&!IR[m.key]&&!omdbOff&&MODE==="live";   // solo la nota de IMDb
  return `${r?`<span class="imdbchip"><b>IMDb</b>${r}</span>`:wait?`<span class="imdbchip wait"><b>IMDb</b>…</span>`:""}<span>${esc(m.year)}</span><span>${cap(m.type)}</span>${m.runtime?`<span>${esc(m.runtime)}</span>`:""}`;};
 const starsHTML=k=>[1,2,3,4,5].map(n=>`<span data-star="${n}" style="--i:${n-1}" class="${n<=(S.ratings[k]||0)?"lit":""}">★</span>`).join("");
 function epProgHTML(m){const w=watchedCount(m.key),a=airedCount(m);
  return `<div class="ephead"><h4 style="margin:0">Episodios</h4><span>${w} de ${a} vistos</span></div><div class="prog"><i style="width:${a?Math.min(100,Math.round(w/a*100)):0}%"></i></div>${epvSummary(m)}`;}
 function bodyHTML(m){
  if(isG(m.key))return gBodyHTML(m);
+ if(isB(m.key))return bBodyHTML(m);
  const k=m.key;let h="";
  h+=`<div class="meta-row">${(m.genres||[]).map(g=>`<span class="mtag">${esc(g)}</span>`).join("")}${m.type==="película"&&m.date&&m.date>TODAY?`<span class="mtag">Estreno: ${esc(shortDate(m.date))}</span>`:""}</div>`;
  if(m.trailer)h+=`<a class="trailer" href="https://www.youtube.com/watch?v=${m.trailer}" data-trailer="${esc(m.trailer)}" data-title="${esc(m.title)}" target="_blank" rel="noopener">${trOn()&&TR.key===openKey?I.x+"Cerrar tráiler":I.play+"Ver tráiler"}</a>`;
@@ -2941,7 +2969,7 @@ function openDetail(k,from){
  if(typeof trDockPrep==="function"){trDockPrep();trTrailerBtn();}   // si su tráiler está sonando, vuelve al banner
  ov.scrollTop=0;ov.classList.add("open");ov.classList.remove("enter");void ov.offsetWidth;ov.classList.add("enter");
  animOpen(from,k,wasOpen);
- if(isG(k)&&!m._full)gFull(m).then(()=>{if(openKey===k){if(m._full)gBackdrop(m);else fillDetail(m);}});   // juego: imagen grande y ficha completa
+ if((isG(k)||isB(k))&&!m._full)(isG(k)?gFull:bFull)(m).then(()=>{if(openKey===k){if(m._full)gBackdrop(m);else fillDetail(m);}});   // juego o libro: imagen grande y ficha completa
  (m._full?Promise.resolve():ensureFull(m)).then(()=>wantImdb(k,true));
  if(!m._full)ensureFull(m).then(()=>{if(openKey===k&&m._full){const n2=nextEp(m);curSeason=n2?n2.s:(m.seasons&&m.seasons.length?m.seasons[0].n:1);curEp=n2?n2.e:1;fillDetail(m);}});
 }
@@ -3061,7 +3089,7 @@ async function markSeriesWatched(m){
 function doRate(k,n){
  if(!k)return;
  if(S.ratings[k]===n)delete S.ratings[k];else S.ratings[k]=n;
- if(S.ratings[k]){if(!has(S.watched,k)&&!(isG(k)&&/^(playing|dropped)$/.test(gState(k)))){S.watched.push(k);S.watchedAt[k]=S.watchedAt[k]||nowStamp();const i=S.watchlist.indexOf(k);if(i>=0)S.watchlist.splice(i,1);}logAct(k,"rated");}
+ if(S.ratings[k]){if(!has(S.watched,k)&&!((isG(k)||isB(k))&&/^(playing|dropped)$/.test(gState(k)))){S.watched.push(k);S.watchedAt[k]=S.watchedAt[k]||nowStamp();const i=S.watchlist.indexOf(k);if(i>=0)S.watchlist.splice(i,1);}logAct(k,"rated");}
  remember(k);save();dirty=true;toast(S.ratings[k]?`Puntuación: ${n} de 5`:"Puntuación eliminada");
  $("rst").innerHTML=starsHTML(k);$("rst").querySelectorAll(".lit").forEach(s=>s.classList.add("pop"));
  $("btnRateDel").style.display=S.ratings[k]?"":"none";
@@ -3139,15 +3167,18 @@ async function markNext(k){
 function addPending(k){const a=toggle(S.watchlist,k);let moved=false;
  if(a){logAct(k,"added");delete S.games[k];const i=S.watched.indexOf(k);if(i>=0){S.watched.splice(i,1);delete S.watchedAt[k];moved=true;}}
  if(isG(k))return {a,msg:a?"Añadido a pendientes":"Quitado de pendientes"};
+ if(isB(k))return {a,msg:a?"Añadido a Quiero leer":"Quitado de Quiero leer"};
  return {a,msg:a?(moved?"Movida de vistas a pendientes":"Añadida a pendientes"):"Quitada de pendientes"};}
 function syncPosters(k){document.querySelectorAll(`.poster[data-key="${k}"]`).forEach(p=>{p.classList.toggle("watched",has(S.watched,k));p.classList.toggle("gdone",isG(k)&&has(S.watched,k));});}
 function quickAdd(k){
- if(isG(k)){const s=gState(k);if(s&&s!=="pending"){openDetail(k);return;}}   // ya está en tu biblioteca: a su ficha
+ if(isG(k)||isB(k)){const s=gState(k);if(s&&s!=="pending"){openDetail(k);return;}}   // ya está en tu biblioteca: a su ficha
  const {a,msg}=addPending(k);remember(k);save();toast(msg);syncPosters(k);
  document.querySelectorAll(`.poster[data-key="${k}"] .add`).forEach(b=>{b.classList.toggle("on",a);b.innerHTML=a?I.check:I.plus;b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");});
  if(openKey){dirty=true;if(openKey===k)$("dAct").innerHTML=actionsHTML(k);return;}
  if(cur==="home"&&SEC==="games"&&$("gMine")){const sec=$("gMine");if(!sec.contains(document.querySelector(`.poster[data-key="${k}"] .add.pop`)))setBody(sec,gMineHTML(),true);}
  if(cur==="games")setTimeout(refresh,350);
+ if(cur==="home"&&SEC==="books"&&$("bMine")){const sec=$("bMine");if(!sec.contains(document.querySelector(`.poster[data-key="${k}"] .add.pop`)))setBody(sec,bMineHTML(),true);}
+ if(cur==="books")setTimeout(refresh,350);
  if(cur==="home"&&$("homeWl")){const sec=$("homeWl");if(!sec.contains(document.querySelector(`.poster[data-key="${k}"] .add.pop`)))sec.innerHTML=wlRail();}
  if(cur==="library")setTimeout(refresh,350);
 }
@@ -3213,7 +3244,7 @@ $("btnConnect").onclick=async()=>{
  $("btnConnect").disabled=false;
 };
 $("btnFDone").onclick=closeSheets;
-$("btnFReset").onclick=()=>{if(SEC==="games"){GF={...GF0};gfApply();return;}F={...F0};renderFilters();fillHome();};
+$("btnFReset").onclick=()=>{if(SEC==="games"){GF={...GF0};gfApply();return;}if(SEC==="books"){BF={...BF0};bfApply();return;}F={...F0};renderFilters();fillHome();};
 
 const INAPP=/; wv\)/.test(navigator.userAgent);   // dentro del APK (WebView de Android)
 if(INAPP)document.documentElement.classList.add("inapp");
@@ -3244,7 +3275,7 @@ $("btnImport").onclick=()=>{
  S.collection=strs(d.collection)?d.collection:[];   // copias antiguas: normalize() la convierte en lista
  S.watchedAt=d.watchedAt&&typeof d.watchedAt==="object"?d.watchedAt:{};
  S.lists=Array.isArray(d.lists)?d.lists.filter(L=>L&&typeof L.id==="string"&&typeof L.name==="string"&&strs(L.items)).map(L=>({id:L.id,name:L.name.slice(0,60),items:L.items,
-  tiers:L.tiers&&typeof L.tiers==="object"?L.tiers:{},manual:!!L.manual,sec:L.sec==="games"?"games":undefined,cover:typeof L.cover==="string"&&/^(data:image\/jpeg;base64,|[mt]\d+$)/.test(L.cover)?L.cover:undefined})):[];
+  tiers:L.tiers&&typeof L.tiers==="object"?L.tiers:{},manual:!!L.manual,sec:["games","anime","books"].includes(L.sec)?L.sec:undefined,cover:typeof L.cover==="string"&&/^(data:image\/jpeg;base64,|[mtgbc]\d+$)/.test(L.cover)?L.cover:undefined})):[];
  S.games=d.games&&typeof d.games==="object"&&!Array.isArray(d.games)?d.games:{};
  S.epv=d.epv&&typeof d.epv==="object"?d.epv:{};S.diary=Array.isArray(d.diary)?d.diary.filter(x=>x&&typeof x.k==="string"&&typeof x.id==="string"):undefined;if(d.prefs&&typeof d.prefs==="object")S.prefs=d.prefs;if(Array.isArray(d.home))S.home=d.home;
  normalize();Object.values(S.items).forEach(m=>{if(m&&m.key&&!CACHE[m.key])CACHE[m.key]=m;});save();
@@ -3261,11 +3292,11 @@ function gUnfinish(k){
  S.games[k]=Object.assign({},S.games[k],{st:"playing"});
  S.activity.forEach(a=>{if(a.k===k&&a.verb==="watched")a.verb="playing";});
 }
-const isA=k=>{const m=typeof k==="string"&&k.charAt(0)!=="g"&&item(k);return !!(m&&m.anime);};
-function secOf(k){return isG(k)?"games":isA(k)?"anime":"cine";}
+const isA=k=>{const m=typeof k==="string"&&/^[mt]/.test(k)&&item(k);return !!(m&&m.anime);};
+function secOf(k){return isG(k)?"games":isB(k)?"books":isA(k)?"anime":"cine";}
 const inSec=k=>secOf(k)===SEC;
 /* Sección de una lista: se guarda al crearla; las antiguas son de cine salvo que solo tengan juegos */
-function listSec(L){return L.sec==="games"||L.sec==="anime"?L.sec:L.sec?"cine":(L.items.length&&L.items.every(isG)?"games":"cine");}
+function listSec(L){return L.sec==="games"||L.sec==="anime"||L.sec==="books"?L.sec:L.sec?"cine":(L.items.length&&L.items.every(isG)?"games":"cine");}
 /* Estado de un juego: pending (pendiente), playing, done (terminado = visto), dropped o "" */
 function gState(k){return has(S.watched,k)?"done":has(S.watchlist,k)?"pending":(S.games[k]&&S.games[k].st)||"";}
 function gPlat(k){return (S.games[k]&&S.games[k].p)||"";}
@@ -3304,29 +3335,32 @@ const andList=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" y "+a[a.length
 /* Juegos sin final (Valorant, Fortnite…): no se terminan; se tienen pendientes, se juegan o se dejan */
 function gEnd(m){return !!(m&&m.endless);}
 const safeHttp=u=>typeof u==="string"&&/^https?:\/\//i.test(u)?u:"";
-function gamesIn(st){
- const ks=st==="pending"?S.watchlist.filter(isG):st==="done"?S.watched.filter(isG):Object.keys(S.games).filter(k=>S.games[k]&&S.games[k].st===st);
- return ks.map(item).filter(Boolean);
+/* Juegos o libros con ese estado */
+function stIn(st,f){
+ const ks=st==="pending"?S.watchlist:st==="done"?S.watched:Object.keys(S.games).filter(k=>S.games[k]&&S.games[k].st===st);
+ return ks.filter(f).map(item).filter(Boolean);
 }
+const gamesIn=st=>stIn(st,isG),booksIn=st=>stIn(st,isB);
 /* Cambia el estado (el mismo estado otra vez lo quita). Devuelve el aviso */
 function setGState(k,st,stamp){
- const to=gState(k)===st?"":st,p=gPlat(k),m=item(k);
+ const to=gState(k)===st?"":st,p=gPlat(k),m=item(k),pg=S.games[k]&&S.games[k].pg;
  const i=S.watchlist.indexOf(k);if(i>=0)S.watchlist.splice(i,1);
  if(to!=="done"&&has(S.watched,k)){S.watched.splice(S.watched.indexOf(k),1);delete S.watchedAt[k];S.diary=S.diary.filter(x=>x.k!==k);}
  delete S.games[k];
  if(to==="pending"){S.watchlist.push(k);logAct(k,"added");}
- if(to==="playing"||to==="dropped"){S.games[k]={st:to};logAct(k,to);}
+ if(to==="playing"||to==="dropped"){S.games[k]={st:to};if(pg)S.games[k].pg=pg;logAct(k,to);}   // el libro que dejas guarda por dónde ibas
  if(to==="done"){if(!has(S.watched,k))S.watched.push(k);S.watchedAt[k]=stamp||nowStamp();logAct(k,"watched");if(!diaryOf(k).length)diaryAdd(k,S.watchedAt[k],{r:S.ratings[k]||0});}
  if(p&&to)setGPlat(k,p);
  if(to==="playing"&&!p&&m){const own=(m.platforms||[]).filter(x=>gpMine(m,x));if(own.length===1)setGPlat(k,own[0]);}   // si solo puedes jugarlo en un sitio, queda elegido
  remember(k);
+ if(isB(k))return {pending:"Añadido a Quiero leer",playing:"Leyendo",done:"Marcado como leído",dropped:"Marcado como abandonado"}[to]||"Quitado de tu biblioteca";
  return {pending:"Añadido a pendientes",playing:"Jugando",done:"Marcado como terminado",dropped:"Marcado como abandonado"}[to]||"Quitado de tu biblioteca";
 }
 async function gameAct(k,st){
  const m=item(k);if(!m||!st)return;let msg;
  if(st==="done"&&gEnd(m))return;   // un juego sin final no se termina
  if(st==="done"&&gState(k)!=="done"){
-  const c=await askWhen({title:"¿Cuándo lo terminaste?",sub:m.title,game:true});if(!c)return;
+  const c=await askWhen({title:isB(k)?"¿Cuándo lo terminaste de leer?":"¿Cuándo lo terminaste?",sub:m.title,game:true,done:isB(k)?"Leído hoy":""});if(!c)return;
   msg=setGState(k,"done",stampOf(c,null));
  }else msg=setGState(k,st);
  save();toast(msg);dirty=true;
@@ -3438,11 +3472,11 @@ function gBackdrop(m){
 }
 
 /* ---- Burbuja junto a la barra: lleva a la otra sección (Videojuegos o Cine y series) ---- */
-const SECS=[["cine","Cine y series",()=>I.clap],["anime","Anime",()=>I.torii],["games","Videojuegos",()=>I.pad]];
+const SECS=[["cine","Cine y series",()=>I.clap],["anime","Anime",()=>I.torii],["games","Videojuegos",()=>I.pad],["books","Libros",()=>I.book]];
 function paintSecBub(flip){
  const b=$("secbub");if(!b)return;
  const o=SECS.filter(x=>x[0]!==SEC);
- b.className="secbub two"+(flip?" flip":"");b.removeAttribute("data-sec");b.dataset.secmenu="";
+ b.className="secbub two"+(o.length>2?" three":"")+(flip?" flip":"");b.removeAttribute("data-sec");b.dataset.secmenu="";
  b.setAttribute("aria-label","Cambiar a "+o.map(x=>x[1]).join(" o "));b.title="Cambiar de sección";b.setAttribute("aria-haspopup","menu");
  b.innerHTML=`<span class="sbis">${o.map(([k,,ic])=>`<i class="${k}">${ic()}</i>`).join("")}</span><span class="nl">Secciones</span>`;
 }
@@ -3463,7 +3497,7 @@ function pickSec(s){
  if(!SECS.some(x=>x[0]===s)||s===SEC)return;
  SEC=s;try{localStorage.setItem("reelog_sec",s);}catch(e){}
  try{navigator.vibrate&&navigator.vibrate(10);}catch(e){}
- TABS=s==="games"?TABS_G:TABS_C;libList=null;useData();
+ TABS=s==="games"?TABS_G:s==="books"?TABS_B:TABS_C;libList=null;useData();
  const v=TABS.some(t=>t[0]===cur)?cur:"home";
  buildNav();paintNewsBadge();paintSecBub(true);
  const ind=$("ind");ind.style.transition="none";
@@ -3627,10 +3661,276 @@ function openGPlats(){
 const VERB_G={watched:["watched","Terminado",I.trophy],playing:["playing","Empezaste a jugar",I.pad],dropped:["dropped","Abandonado",I.x],
  rated:["rated","Valorado",I.star],fav:["fav","Favorito",I.heartF],added:["list","Añadido a pendientes",I.bookmark],list:["list","Añadido a una lista",I.list]};
 
+/* ---- LIBROS: libros (Open Library) y manga, manhwa, manhua y novelas ligeras (AniList), a través de nuestra función de Supabase, que guarda cada ficha ---- */
+function isB(k){return typeof k==="string"&&/^[bc]\d/.test(k);}
+const BTYPES=["libro","cómic","manga","manhwa","manhua","novela ligera"];
+const bNoun=m=>{const t=(m&&m.type)||"libro";return t==="novela ligera"?"una novela ligera":"un "+t;};
+const BK={home:null,hero:[],results:[],q:"",searching:false,loading:false,err:"",at:0,failAt:0,tok:0,br:[],brP:0,brEnd:false,brBusy:false,brTok:0};
+let bTimer=0;
+/* Filtros del Inicio de Libros: tipo (también en la fila de arriba) y género. Se guardan en este dispositivo */
+const BF0={t:"all",g:""};
+const BF_T=[["all","Todo"],["libro","Libros"],["manga","Manga"],["manhwa","Manhwa"],["manhua","Manhua"],["novela","Novelas ligeras"]];
+/* Géneros: los de libros vienen de Open Library y los de manga de AniList; cada tipo enseña los suyos */
+const BG_OL=["Fantasía","Ciencia ficción","Romance","Misterio","Thriller","Terror","Aventura","Comedia","Sobrenatural","Deportes","Histórica","Juvenil","Clásicos","Biografía","Historia","Autoayuda","Poesía","Filosofía"];
+const BG_AL=["Fantasía","Ciencia ficción","Romance","Misterio","Thriller","Terror","Aventura","Acción","Comedia","Drama","Psicológico","Sobrenatural","Deportes","Recuentos de la vida"];
+const BF_GEN=[...new Set([...BG_AL,...BG_OL])];
+const bGenOk=(g,t)=>!g||(t==="all"?BF_GEN.includes(g):t==="libro"?BG_OL.includes(g):BG_AL.includes(g));
+let BF=(()=>{try{const o=JSON.parse(localStorage.getItem("reelog_bf")||"null");if(o&&typeof o==="object"){const t=BF_T.some(x=>x[0]===o.t)?o.t:"all",g=typeof o.g==="string"&&bGenOk(o.g,t)?o.g:"";return {t,g};}}catch(e){}return {...BF0};})();
+const bfcount=()=>(BF.t!=="all")+(BF.g!=="");
+const bTypeOk=(m,t)=>t==="all"||(t==="libro"?m.type==="libro"||m.type==="cómic":t==="novela"?m.type==="novela ligera":m.type===t);
+const bF=l=>l.filter(m=>bTypeOk(m,BF.t)&&(!BF.g||(m.genres||[]).includes(BF.g)));
+/* Al tocar el título de una fila del Inicio se abre todo lo de ese tipo */
+const BRAIL={books:["libro",""],manga:["manga",""],manhwa:["manhwa",""],manhua:["manhua",""],novel:["novela",""],classics:["libro","Clásicos"]};
+const bImg=u=>typeof u==="string"&&/^https:\/\/(covers\.openlibrary\.org|s4\.anilist\.co)\//.test(u)?u:null;
+async function bget(p){
+ const u=new URL(SB_URL+"/functions/v1/books");Object.entries(p).forEach(([k,v])=>u.searchParams.set(k,v));
+ const r=await fetch(u,{headers:{apikey:SB_KEY}});
+ if(!r.ok)throw new Error("HTTP "+r.status);
+ return await r.json();
+}
+/* Pasa una ficha del servidor al catálogo en memoria (sin pisar la ficha completa con una resumida) */
+function bAbsorb(o){
+ if(!o||typeof o.key!=="string"||!/^[bc]\d{1,10}$/.test(o.key))return null;
+ const k=o.key,t=CACHE[k]||(CACHE[k]=S.items[k]?Object.assign({},S.items[k]):{key:k}),n=x=>Math.max(0,Math.min(1e5,Math.round(+x||0)));
+ Object.assign(t,{key:k,mt:"book",type:BTYPES.includes(o.type)?o.type:(t.type||"libro"),title:String(o.title||t.title||"Sin título").slice(0,200),year:String(o.year||t.year||""),
+  rating:o.rating!=null?(+o.rating||0):(t.rating||0),votes:o.votes||t.votes||0,author:String(o.author||t.author||"").slice(0,120)});
+ const po=bImg(o.poster);if(po)t.poster=po;
+ const bd=bImg(o.backdrop);if(bd&&!t.backdrop)t.backdrop=bd;
+ ["pages","chapters","volumes"].forEach(f=>{if(o[f])t[f]=n(o[f]);});
+ if(typeof o.status==="string")t.status=o.status.slice(0,40);
+ if(Array.isArray(o.genres)&&(o.genres.length||!t.genres||!t.genres.length))t.genres=o.genres.filter(x=>typeof x==="string").slice(0,6);
+ if(o.full){
+  t.overview=String(o.overview||"");t.ovSrc=String(o.ovSrc||"");t.ovUrl=o.ovSrc==="wikipedia"?safeHttp(o.ovUrl):"";
+  t.pub=String(o.publisher||"").slice(0,80);t.simT=String(o.simT||"").slice(0,80);
+  t.similar=(o.similar||[]).map(bAbsorb).filter(Boolean).map(x=>x.key);
+  t.read=(Array.isArray(o.read)?o.read:[]).map(x=>x&&{site:String(x.site||"").slice(0,40),url:/^https:\/\//.test(x.url||"")?x.url:""}).filter(x=>x&&x.url&&x.site);
+  t.links={};if(o.links&&typeof o.links==="object")["openlibrary","anilist"].forEach(x=>{const u=safeHttp(o.links[x]);if(u)t.links[x]=u;});
+  t._full=true;
+ }
+ return t;
+}
+const bList=a=>(Array.isArray(a)?a:[]).map(bAbsorb).filter(Boolean);
+const bPool=()=>BK.home&&BK.home[0]?BK.home[0].l:[];
+/* Inicio de Libros: destacado y filas (se refresca cada 6 h) */
+async function loadBHome(force){
+ if(BK.loading||(!force&&BK.home&&Date.now()-BK.at<6*36e5)||(!force&&BK.err&&Date.now()-BK.failAt<60000))return;
+ BK.loading=true;
+ try{const d=await bget({op:"home"});
+  BK.home=(Array.isArray(d.rails)?d.rails:[]).map(x=>({id:String(x.id||""),t:String(x.t||""),l:bList(x.l)})).filter(x=>x.l.length);
+  BK.hero=bList(d.hero).filter(x=>x.backdrop);BK.err="";BK.at=Date.now();}
+ catch(e){BK.err="red";BK.failAt=Date.now();}
+ BK.loading=false;
+ if(openKey){dirty=true;return;}
+ if(cur==="home"&&SEC==="books")fillBHome(true);
+ if(cur==="books")fillBooks(true);
+}
+async function bSearch(s){
+ s=s.trim();const tk=++BK.tok;
+ if(s.length<2){BK.results=[];BK.searching=false;fillBHome(true);return;}
+ BK.searching=true;
+ try{const l=bList(await bget({op:"search",q:s}));if(tk===BK.tok){BK.results=l;BK.err="";}}
+ catch(e){if(tk===BK.tok)BK.err="red";}
+ if(tk===BK.tok){BK.searching=false;if(cur==="home"&&SEC==="books")fillBHome(true);}
+}
+/* Con filtros: todo lo de ese tipo y género, página a página */
+function bReset(){BK.brTok++;BK.br=[];BK.brP=0;BK.brEnd=false;BK.brBusy=false;}
+function bBrowse(){
+ if(BK.brBusy||BK.brEnd)return;
+ const tk=BK.brTok;BK.brBusy=true;
+ bget({op:"browse",t:BF.t,g:BF.g,p:BK.brP+1}).then(d=>{if(tk!==BK.brTok)return;
+   const seen=new Set(BK.br.map(m=>m.key)),add=bList(d).filter(m=>!seen.has(m.key));
+   BK.br.push(...add);BK.brP++;if(!add.length||BK.brP>=20)BK.brEnd=true;BK.err="";})
+  .catch(()=>{if(tk===BK.brTok){BK.err="red";BK.brEnd=true;}})
+  .finally(()=>{if(tk!==BK.brTok)return;BK.brBusy=false;if(cur==="home"&&SEC==="books"&&!BK.q.trim())fillBHome(true);});
+}
+function bFull(m){
+ if(m._full)return Promise.resolve(m);if(m._p)return m._p;
+ if(!CACHE[m.key])CACHE[m.key]=m;
+ m._p=bget({op:"item",id:m.key}).then(o=>{bAbsorb(o);BK.err="";m._p=null;if(S.items[m.key]){S.items[m.key]=slim(m);save();}return m;})
+  .catch(()=>{m._p=null;BK.err="red";return m;});
+ return m._p;
+}
+/* ---- Progreso de lectura: páginas (libros), capítulos (manga) o volúmenes (novelas ligeras sin capítulos) ---- */
+const bUnit=m=>m.type==="libro"||m.type==="cómic"?"p":m.type==="novela ligera"&&!m.chapters?"v":"c";
+const bTotal=m=>{const u=bUnit(m);return (u==="p"?m.pages:u==="v"?m.volumes:m.chapters)||0;};
+const bPg=k=>(S.games[k]&&+S.games[k].pg)||0;
+const BW={p:["Página","Pág.","páginas"],c:["Capítulo","Cap.","capítulos"],v:["Volumen","Vol.","volúmenes"]};
+function bProgTxt(m){const w=BW[bUnit(m)],p=bPg(m.key),t=bTotal(m);return p?(t?`${w[1]} ${p} de ${t}`:`${w[0]} ${p}`):"Sin empezar";}
+const bPct=m=>{const t=bTotal(m);return t?Math.min(100,Math.round(bPg(m.key)/t*100)):0;};
+function setBPg(k,n){
+ const m=item(k);if(!m)return;const t=bTotal(m);
+ n=Math.max(0,Math.round(+n||0));if(t)n=Math.min(n,t);
+ if(gState(k)!=="playing")setGState(k,"playing");   // apuntar por dónde vas es empezar a leerlo
+ const o=Object.assign({},S.games[k]||{},{st:"playing"});if(n)o.pg=n;else delete o.pg;S.games[k]=o;
+ remember(k);save();dirty=true;
+ if(t&&n>=t){bPaint(k);gameAct(k,"done");return;}   // al llegar al final: ¿cuándo lo terminaste?
+ toast(bProgTxt(m));bPaint(k);
+}
+function bPaint(k){
+ if(openKey===k&&$("dAct")){$("dAct").innerHTML=actionsHTML(k);fillDetail(item(k));}
+ else if(!openKey)refresh();
+}
+const bAdd=(k,d)=>{const m=item(k);if(!m)return;setBPg(k,bPg(k)+d*(bUnit(m)==="p"?10:1));};
+/* Desde la lista: un capítulo o volumen más; en un libro se escribe la página */
+function bStep(k){const m=item(k);if(!m)return;if(bUnit(m)==="p")openPg(k);else bAdd(k,1);}
+let PGK=null;
+function openPg(k){
+ const m=item(k);if(!m)return;PGK=k;const u=bUnit(m),t=bTotal(m);
+ $("pgT").textContent=u==="p"?"¿Por qué página vas?":u==="v"?"¿Por qué volumen vas?":"¿Por qué capítulo vas?";
+ $("pgSub").textContent=m.title+(t?` · ${t} ${BW[u][2]}`:"");
+ const i=$("pgIn");i.value=bPg(k)||"";i.max=t||99999;
+ openSh("pgsheet");setTimeout(()=>{try{i.focus();i.select();}catch(e){}},380);
+}
+$("btnPgSave").onclick=()=>{const k=PGK;closeSheets();if(k)setBPg(k,$("pgIn").value);};
+$("pgIn").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("btnPgSave").click();}});
+
+/* ---- INICIO de Libros ---- */
+const bfBadgeHTML=()=>bfcount()?`<span class="fbadge" id="bfbadge">${bfcount()}</span>`:`<span id="bfbadge"></span>`;
+function renderBHome(){
+ $("view-home").innerHTML=`${topbar(`<div class="sb">${I.search}<input id="si" type="search" placeholder="Buscar libros y manga…" value="${esc(BK.q)}" autocomplete="off"><button class="sbx ${BK.q.trim()?"on":""}" data-bclear aria-label="Borrar búsqueda">${I.x}</button></div>`,
+  `<div class="iconbtn fbtn" data-bfilters aria-label="Filtros">${I.sliders}${bfBadgeHTML()}</div><div class="iconbtn" data-settings aria-label="Ajustes">${I.gear}</div>`)}
+ <div class="chips" id="bChips">${bChipsHTML()}</div><div id="bMain"></div>`;
+ $("si").addEventListener("input",e=>{
+  BK.q=e.target.value;const x=document.querySelector("#view-home .sbx");if(x)x.classList.toggle("on",!!BK.q.trim());
+  clearTimeout(bTimer);
+  if(BK.q.trim()){BK.searching=true;fillBHome(true);bTimer=setTimeout(()=>bSearch(BK.q),380);}
+  else{BK.tok++;BK.results=[];BK.searching=false;fillBHome();}
+ });
+ fillBHome();loadBHome();
+}
+const bChipsHTML=()=>BF_T.map(([v,l])=>`<div class="chip ${BF.t===v?"active":""}" data-bf="t" data-v="${v}">${l}</div>`).join("")+
+ (BF.g?`<div class="chip active" data-bf="g" data-v="" aria-label="Quitar el género">${esc(BF.g)} ✕</div>`:"");
+function renderBFilters(){
+ const grp=(t,f,opts)=>`<h5>${t}</h5><div class="fchips">${opts.map(([v,l])=>`<div class="chip ${BF[f]===v?"active":""}" data-bf="${f}" data-v="${esc(v)}">${esc(l)}</div>`).join("")}</div>`;
+ $("fbody").innerHTML=grp("Tipo","t",BF_T)+grp("Género","g",[["","Todos"],...BF_GEN.filter(g=>bGenOk(g,BF.t)).map(g=>[g,g])]);
+}
+function setBFilter(f,v){if(f!=="t"&&f!=="g")return;BF[f]=v;if(!bGenOk(BF.g,BF.t))BF.g="";bfApply();}
+function bfApply(){
+ try{localStorage.setItem("reelog_bf",JSON.stringify(BF));}catch(e){}
+ if($("fsheet").classList.contains("open"))renderBFilters();
+ const b=$("bfbadge");if(b)b.outerHTML=bfBadgeHTML();
+ const c=$("bChips");if(c)c.innerHTML=bChipsHTML();
+ bReset();if(cur==="home"&&SEC==="books"){fillBHome(true);if(!BK.q.trim())window.scrollTo(0,0);}
+}
+function bHeroHTML(){
+ const h=BK.hero.find(x=>bF([x]).length);if(!h)return "";
+ return `<div class="hero" data-open="${h.key}" style="background:${grad(h.key)}">${img(h.backdrop)}<div class="scrim"></div>
+  <div class="hb"><div class="tag">Tendencia de la semana</div><h3>${esc(h.title)}</h3><div class="hm">${heroMeta(h)}</div></div></div>`;
+}
+function bMineHTML(){
+ const rd=bF(booksIn("playing")),pend=bF(booksIn("pending")).reverse();
+ return (rd.length?`<div class="section"><h2 data-goto="books">Leyendo ahora ${I.chev}</h2><div class="rail">${cards(rd)}</div></div>`:"")+
+  (pend.length?`<div class="section"><h2 data-pend>Quiero leer ${I.chev}</h2><div class="rail">${cards(pend)}</div></div>`:"");
+}
+function bErrHTML(){
+ return `<div class="empty"><div class="ico">${I.info}</div><p><b style="color:#fff;font-size:16px">Sin conexión</b><br><br>No se han podido cargar los libros.</p>
+  <div style="display:flex;gap:9px;margin-top:20px;justify-content:center"><button class="btn" data-bretry>Reintentar</button></div></div>`;
+}
+const bCredit=()=>`<p class="gcredit">Datos: Open Library, AniList y MangaDex</p>`;
+const bfTitle=()=>[(BF_T.find(x=>x[0]===BF.t)||[0,"Todo"])[1],BF.g].filter((x,i)=>x&&(i||x!=="Todo"||!BF.g)).join(" · ");
+function fillBHome(quiet){
+ const main=$("bMain");if(!main)return;
+ const s=BK.q.trim();let h="";
+ if(s){
+  if(BK.searching&&!BK.results.length)h=`<div class="spin"></div>`;
+  else if(BK.err&&!BK.results.length)h=bErrHTML();
+  else if(!BK.results.length)h=miniEmpty(I.search,`Sin resultados para «${esc(s)}».`);
+  else{const r=bF(BK.results);
+   h=r.length?`<div class="subhead"><span>${r.length} ${r.length===1?"resultado":"resultados"}${r.length<BK.results.length?" con estos filtros":""}</span></div><div class="grid">${cards(r)}</div>`
+    :miniEmpty(I.search,`Nada de «${esc(s)}» con estos filtros.`);}
+  setBody(main,h,quiet);return;
+ }
+ if(bfcount()){
+  if(!BK.br.length&&!BK.brEnd)bBrowse();
+  h=`<div id="bMine">${bMineHTML()}</div>`+(BK.br.length?`<div class="section"><h2>${esc(bfTitle())}</h2></div><div class="grid">${cards(BK.br)}</div>${BK.brEnd?"":BK.brBusy?`<div class="spin"></div>`:`<div class="bmore"><button class="pillbtn" data-bmore>Ver más</button></div>`}`
+   :BK.brBusy||!BK.brEnd?`<div class="spin"></div>`:BK.err?bErrHTML():miniEmpty(I.sliders,"Nada con estos filtros."));
+  setBody(main,h+bCredit(),quiet);return;
+ }
+ h=bHeroHTML()+`<div id="bMine">${bMineHTML()}</div>`;
+ if(!BK.home){setBody(main,h+(BK.err&&!BK.loading?bErrHTML():`<div class="spin"></div>`),quiet);return;}
+ BK.home.forEach(x=>{h+=`<div class="section"><h2${BRAIL[x.id]?` data-brail="${x.id}"`:""}>${esc(x.t)}${BRAIL[x.id]?" "+I.chev:""}</h2><div class="rail">${cards(x.l)}</div></div>`;});
+ setBody(main,h+bCredit(),quiet);
+}
+
+/* ---- LIBROS (pestaña): lo que lees, lo que quieres leer y lo leído ---- */
+function renderBooks(){
+ $("view-books").innerHTML=`${topbar()}<div class="pagetitle">Libros</div><div id="booBody"></div>`;
+ fillBooks();
+}
+function fillBooks(quiet){setBody($("booBody"),myBooksHTML(),quiet);}
+function bRow(m,i){
+ const k=m.key,st=gState(k),t=bTotal(m);
+ const sub=st==="playing"?bProgTxt(m)+(t&&bPg(k)?` · ${bPct(m)} %`:""):[(m.author||"").split(",")[0],cap(m.type)].filter(Boolean).join(" · ");
+ const btn=st==="playing"?`<div class="snext" data-bstep="${k}" aria-label="${bUnit(m)==="p"?"Apuntar la página":"Uno más"}">${I.plus}</div>`
+  :st==="pending"?`<div class="snext gplay" data-gnext="${k}" data-st="playing" aria-label="Empezar a leer">${I.play}</div>`:"";
+ return `<div class="srow" data-open="${k}" style="--i:${i}">${thumb(m)}
+  <div class="sinfo"><div class="st">${esc(m.title)}</div><div class="ss">${esc(sub)}</div>${st==="playing"&&t?`<div class="prog bprog"><i style="width:${bPct(m)}%"></i></div>`:`<div class="sp">${esc((m.genres||[]).slice(0,2).join(" · "))}</div>`}</div>${btn}</div>`;
+}
+function myBooksHTML(){
+ const rd=booksIn("playing"),pend=booksIn("pending").reverse(),drop=booksIn("dropped");
+ const done=booksIn("done").sort((a,b)=>String(S.watchedAt[b.key]||"").localeCompare(String(S.watchedAt[a.key]||"")));
+ if(!rd.length&&!pend.length&&!done.length&&!drop.length)return emptyState({pool:bPool(),ic:I.book,t:"Aún no tienes libros",
+  p:"Busca un libro o un manga y márcalo como «Quiero leer», «Leyendo» o «Leído». Aquí verás por dónde vas.",cta:esBtn("data-search","Explorar libros")});
+ let h="",i=0;
+ if(rd.length)h+=`<div class="subhead"><span>Leyendo · ${rd.length}</span><span>Toca + para avanzar</span></div><div class="srows">${rd.map(m=>bRow(m,i++)).join("")}</div>`;
+ if(pend.length)h+=`<div class="ghead">Quiero leer · ${pend.length}</div><div class="srows">${pend.map(m=>bRow(m,i++)).join("")}</div>`;
+ if(done.length)h+=`<div class="ghead">Leídos · ${done.length}</div><div class="lib-group">${done.slice(0,15).map(m=>gActRow(m,i++,
+  S.watchedAt[m.key]?`Leído el ${esc(shortW(S.watchedAt[m.key]))}`:"Leído",S.ratings[m.key]?`★ ${S.ratings[m.key]}`:"")).join("")}</div>`;
+ if(drop.length)h+=`<div class="ghead">Abandonados · ${drop.length}</div><div class="lib-group">${drop.map(m=>gActRow(m,i++,esc(bPg(m.key)?bProgTxt(m):cap(m.type)),"")).join("")}</div>`;
+ return h;
+}
+
+/* ---- FICHA del libro ---- */
+function bSubHTML(m){
+ return `${m.rating>0?`<span class="grate">${I.star}${(+m.rating).toFixed(1)}</span>`:""}${[m.year,cap(m.type||"libro"),(m.author||"").split(",")[0].trim()].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join("")}`;
+}
+function bActionsHTML(k){
+ const st=gState(k),fav=has(S.favorites,k),r=S.ratings[k]||0,nl=S.lists.filter(L=>L.items.includes(k)).length;
+ const b=(s,ic,l)=>`<button data-gst="${s}" class="gs bk ${st===s?"on":""}">${ic}<span>${esc(l)}</span></button>`;
+ return `<div class="gacts">${b("pending",st==="pending"?I.check:I.bookmark,"Quiero leer")}${b("playing",I.book,"Leyendo")}${b("done",I.checks,st==="done"&&S.watchedAt[k]?shortW(S.watchedAt[k]):"Leído")}</div>
+  <div class="quickacts">
+   <button data-act="fav" class="qa fav ${fav?"on":""}"><i>${I.heartF}</i><span>Favorito</span></button>
+   <button data-addlist class="qa ${nl?"on":""}"><i>${I.list}</i><span>${nl?(nl===1?"En 1 lista":`En ${nl} listas`):"Listas"}</span></button>
+   <button data-rate class="qa qrate ${r?"on":""}"><i>${I.star}</i><span>${r?`${r} de 5`:"Valorar"}</span></button>
+   <button data-gst="dropped" class="qa ${st==="dropped"?"on":""}"><i>${I.x}</i><span>${st==="dropped"?"Abandonado":"Abandonar"}</span></button>
+  </div>`;
+}
+function bProgHTML(m){
+ const k=m.key,p=bPg(k),t=bTotal(m),u=bUnit(m),step=u==="p"?10:1;
+ return `<div class="dblock bpblock"><div class="ephead"><h4 style="margin:0">Tu progreso</h4><span>${t&&p?`${bPct(m)} %`:""}</span></div>
+  ${t?`<div class="prog"><i style="width:${bPct(m)}%"></i></div>`:""}
+  <div class="bstep"><button class="snext" data-bminus="${k}" aria-label="${step} menos" ${p?"":"disabled"}>−${step}</button>
+   <button class="bpnum" data-bpedit="${k}" aria-label="Cambiar"><b>${p}</b><span>${t?`de ${t} ${BW[u][2]}`:BW[u][2]}</span></button>
+   <button class="snext" data-bplus="${k}" aria-label="${step} más">+${step}</button></div></div>`;
+}
+function bSrcHTML(m){
+ if(m.ovSrc==="wikipedia"&&m.ovUrl)return `<a class="gsrc" href="${esc(m.ovUrl)}" target="_blank" rel="noopener">Fuente: Wikipedia</a>`;
+ if(m.ovSrc==="mangadex")return `<span class="gsrc nl">Sinopsis: MangaDex</span>`;
+ if(m.ovSrc==="deepl")return `<span class="gsrc nl">Traducción automática</span>`;
+ return "";
+}
+function bBodyHTML(m){
+ let h=`<div class="meta-row">${m.status?`<span class="mtag">${esc(m.status)}</span>`:""}${(m.genres||[]).map(g=>`<span class="mtag">${esc(g)}</span>`).join("")}</div>`;
+ if(gState(m.key)==="playing")h+=bProgHTML(m);
+ h+=`<div class="dblock"><h4>Sinopsis</h4>${!m._full&&!m.overview&&!BK.err?`<div class="spin"></div>`:`<p>${esc(m.overview)||"Sin sinopsis disponible."}</p>${bSrcHTML(m)}`}</div>`;
+ if((m.read||[]).length)h+=`<div class="dblock"><h4>Dónde leerlo</h4><div class="gstores">${m.read.map(x=>`<a class="gsto" href="${esc(x.url)}" target="_blank" rel="noopener"><i style="background:#ff9f0a">${I.book}</i>${esc(x.site)}${I.chev}</a>`).join("")}</div></div>`;
+ const u=bUnit(m),len=u==="p"?(m.pages?`${Number(m.pages).toLocaleString("es-ES")} páginas`:""):[m.volumes?`${m.volumes} ${m.volumes===1?"volumen":"volúmenes"}`:"",m.chapters?`${m.chapters} capítulos`:""].filter(Boolean).join(" · ");
+ const info=[[m.type==="libro"?"Autor":"Autores",m.author],["Editorial",m.pub],["Extensión",len],["Publicación",m.year]].filter(x=>x[1]);
+ const lk=[["openlibrary","Open Library"],["anilist","AniList"]].filter(([x])=>m.links&&m.links[x]);
+ if(info.length||lk.length)h+=`<div class="dblock"><h4>Ficha</h4>${info.length?`<div class="gfi">${info.map(([l,v])=>`<div><span>${l}</span><b>${esc(v)}</b></div>`).join("")}</div>`:""}
+  ${lk.length?`<div class="gstores">${lk.map(([x,n])=>`<a class="gsto" href="${esc(m.links[x])}" target="_blank" rel="noopener">Ver en ${n}${I.chev}</a>`).join("")}</div>`:""}</div>`;
+ const sim=(m.similar||[]).map(item).filter(Boolean);
+ if(sim.length)h+=`<div class="dblock flush"><h4>${esc(m.simT||"Similares")}</h4><div class="rail">${cards(sim)}</div></div>`;
+ return h;
+}
+const VERB_B={watched:["watched","Leído",I.checks],playing:["playing","Empezaste a leer",I.book],dropped:["dropped","Abandonado",I.x],
+ rated:["rated","Valorado",I.star],fav:["fav","Favorito",I.heartF],added:["list","Añadido a Quiero leer",I.bookmark],list:["list","Añadido a una lista",I.list]};
+
 const TABS_C=[["home","Inicio",I.home],["progress","Series",I.tv],["movies","Películas",I.clap],["activity","Actividad",I.people],["library","Biblioteca",I.lib]];
 const TABS_G=[["home","Inicio",I.home],["games","Juegos",I.pad],["activity","Actividad",I.people],["library","Biblioteca",I.lib]];
-let TABS=SEC==="games"?TABS_G:TABS_C;
-const RENDER={home:()=>renderHome(),progress:renderProgress,movies:renderMovies,activity:renderActivity,library:renderLibrary,games:()=>renderGames(),profile:()=>{if(!PF.edit)renderProfile();}};
+const TABS_B=[["home","Inicio",I.home],["books","Libros",I.book],["activity","Actividad",I.people],["library","Biblioteca",I.lib]];
+let TABS=SEC==="games"?TABS_G:SEC==="books"?TABS_B:TABS_C;
+const RENDER={home:()=>renderHome(),progress:renderProgress,movies:renderMovies,activity:renderActivity,library:renderLibrary,games:()=>renderGames(),books:()=>renderBooks(),profile:()=>{if(!PF.edit)renderProfile();}};
 let cur="home";
 /* Perfil como una página más (como en Instagram): se abre sobre la sección en la que estabas, que sigue marcada en la barra; «atrás» vuelve al perfil anterior o a esa sección, donde la dejaste */
 var PF={from:"activity",y:0,stack:[],edit:false};   // edit: tu perfil en modo edición (los campos en el propio perfil)
@@ -3662,7 +3962,7 @@ function show(v,force){
  syncNav();RENDER[v]();if(!r)animateIn(el);window.scrollTo(0,0);
 }
 function endLeave(x){clearTimeout(x._lv);x.classList.remove("leaving","to-l","to-r");x.style.top=x.style.left=x.style.width="";}
-function refresh(){if(cur==="home")return SEC==="games"?fillGHome(true):refreshHome();calm($("view-"+cur));RENDER[cur]();}
+function refresh(){if(cur==="home")return SEC==="games"?fillGHome(true):SEC==="books"?fillBHome(true):refreshHome();calm($("view-"+cur));RENDER[cur]();}
 
 document.addEventListener("click",e=>{
  const t=e.target;let n;
@@ -3674,6 +3974,16 @@ document.addEventListener("click",e=>{
  if(t.closest("[data-secmenu]")){secMenu();return;}
  if(n=t.closest("[data-gst]")){gameAct(openKey,n.dataset.gst);return;}
  if(n=t.closest("[data-gnext]")){gameAct(n.dataset.gnext,n.dataset.st);return;}
+ if(n=t.closest("[data-bstep]")){bStep(n.dataset.bstep);return;}
+ if(n=t.closest("[data-bplus]")){bAdd(n.dataset.bplus,1);return;}
+ if(n=t.closest("[data-bminus]")){bAdd(n.dataset.bminus,-1);return;}
+ if(n=t.closest("[data-bpedit]")){openPg(n.dataset.bpedit);return;}
+ if(n=t.closest("[data-bf]")){setBFilter(n.dataset.bf,n.dataset.v);return;}
+ if(n=t.closest("[data-brail]")){const x=BRAIL[n.dataset.brail];if(x){BF={t:x[0],g:x[1]};bfApply();}return;}
+ if(n=t.closest("[data-bfilters]")){renderBFilters();openSh("fsheet");return;}
+ if(n=t.closest("[data-bclear]")){BK.tok++;BK.q="";BK.results=[];BK.searching=false;const i=$("si");if(i)i.value="";n.classList.remove("on");fillBHome();return;}
+ if(n=t.closest("[data-bretry]")){BK.err="";loadBHome(true);if(bfcount())bReset();if(BK.q.trim())bSearch(BK.q);fillBHome();return;}
+ if(n=t.closest("[data-bmore]")){bBrowse();fillBHome(true);return;}
  if(n=t.closest("[data-gtab]")){if(n.dataset.gtab===gTab)return;gTab=n.dataset.gtab;tabSwitch(n,"gamBody",fillGames);if(gTab==="b")loadGHome();return;}
  if(n=t.closest("[data-gclear]")){GM.tok++;GM.q="";GM.results=[];GM.searching=false;const i=$("si");if(i)i.value="";n.classList.remove("on");fillGHome();return;}
  if(n=t.closest("[data-gretry]")){GM.err="";fillGHome();loadGHome(true);if(GM.q.trim())gSearch(GM.q);return;}
@@ -4088,10 +4398,10 @@ $("coverFile").addEventListener("change",async e=>{
 
 /* ---- Estadísticas (todas gratis) ---- */
 function openStats(){
- const w=S.watched.filter(k=>!isG(k)).map(item).filter(Boolean);
+ const w=S.watched.filter(k=>!isG(k)&&!isB(k)).map(item).filter(Boolean);
  const mv=w.filter(m=>m.type==="película"),sr=w.filter(m=>m.type==="serie").length;
  const epN=Object.keys(S.eps).reduce((a,k)=>a+watchedCount(k),0);
- const rs=Object.entries(S.ratings).filter(e=>!isG(e[0])).map(e=>e[1]),avg=rs.length?rs.reduce((a,b)=>a+b,0)/rs.length:NaN;
+ const rs=Object.entries(S.ratings).filter(e=>!isG(e[0])&&!isB(e[0])).map(e=>e[1]),avg=rs.length?rs.reduce((a,b)=>a+b,0)/rs.length:NaN;
  const mvMin=mv.reduce((a,m)=>a+(m.rtMin||parseRt(m.runtime)||100),0);
  const epMin=Object.keys(S.eps).reduce((a,k)=>{const m=item(k);return a+watchedCount(k)*((m&&m.epRun)||40);},0);
  const hours=(mvMin+epMin)/60;
@@ -4663,8 +4973,8 @@ const friendOf=id=>SOC.friends.find(f=>f.user_id===id);
 
 /* Fichas que vienen de la biblioteca de un amigo: solo claves de TMDB e imágenes de TMDB */
 function friendItem(k,m){
- if(!m||typeof m!=="object"||!/^[mtg]\d+$/.test(k)||m.key!==k)return null;
- const tm=u=>typeof u==="string"&&(u.startsWith("https://image.tmdb.org/")||u.startsWith("https://images.igdb.com/"))?u:null;
+ if(!m||typeof m!=="object"||!/^[mtgbc]\d+$/.test(k)||m.key!==k)return null;
+ const tm=u=>typeof u==="string"&&(u.startsWith("https://image.tmdb.org/")||u.startsWith("https://images.igdb.com/")||u.startsWith("https://covers.openlibrary.org/")||u.startsWith("https://s4.anilist.co/"))?u:null;
  return {...m,title:String(m.title||"").slice(0,200),poster:tm(m.poster),backdrop:tm(m.backdrop)};
 }
 async function socLoad(force){
@@ -4779,7 +5089,8 @@ function friendsHTML(){
 /* Lo que hacen tus amigos, como publicaciones: una por amigo, título y día, lo más reciente arriba */
 const FVERB={watched:"vio",rated:"puntuó",ep:"vio",fav:"marcó como favorita",added:"quiere ver",list:"añadió"};
 const FVERB_G={watched:"terminó",playing:"empezó a jugar a",dropped:"abandonó",rated:"puntuó",fav:"marcó como favorito",added:"quiere jugar a",list:"añadió"};
-const fverbs=k=>isG(k)?FVERB_G:FVERB;
+const FVERB_B={watched:"terminó de leer",playing:"empezó a leer",dropped:"abandonó",rated:"puntuó",fav:"marcó como favorito",added:"quiere leer",list:"añadió"};
+const fverbs=k=>isG(k)?FVERB_G:isB(k)?FVERB_B:FVERB;
 const FPRI=["watched","playing","dropped","ep","rated","fav","list","added"];
 function feedPosts(){
  const by=new Map();
@@ -4793,6 +5104,7 @@ function feedPosts(){
 /* Lo que hizo, sin el título (va en la imagen): «vio una película», «vio 3 episodios», «terminó un juego» */
 function postVerb(p){
  const g=isG(p.k),w=p.k[0]==="t"?"una serie":"una película",L=p.lst?`«${esc(p.lst)}»`:"una lista";
+ if(isB(p.k)){const n=bNoun(item(p.k));return {watched:`terminó de leer ${n}`,playing:`empezó a leer ${n}`,dropped:`abandonó ${n}`,rated:`valoró ${n}`,fav:`marcó como favorito ${n}`,list:`añadió ${n} a ${L}`,added:`quiere leer ${n}`}[p.v];}
  if(g)return {watched:"terminó un juego",playing:"empezó a jugar",dropped:"abandonó un juego",rated:"valoró un juego",fav:"marcó un juego como favorito",list:`añadió un juego a ${L}`,added:"quiere jugar"}[p.v];
  if(p.v==="ep")return p.eps.length===1?"vio un episodio":`vio ${p.eps.length} episodios`;
  return {watched:`vio ${w}`,rated:`puntuó ${w}`,fav:`marcó como favorita ${w}`,list:`añadió ${w} a ${L}`,added:`quiere ver ${w}`}[p.v];
@@ -4802,16 +5114,16 @@ function postHTML(p,i){
  const r=p.v!=="added"&&(d.ratings||{})[k];
  const note=(p.v==="watched"||p.v==="rated")&&((d.diary||[]).filter(x=>x.k===k&&x.note).sort((a,b)=>String(b.d).localeCompare(String(a.d)))[0]||{}).note;
  const xs=p.eps.slice().sort((a,b)=>a.t-b.t).map(a=>a.x).filter(Boolean);
- const meta=[g?"Juego":k[0]==="t"?"Serie":"Película",xs.length?(xs.length>1?`${xs[0]} – ${xs[xs.length-1]}`:xs[0]):m.year||""].filter(Boolean).join(" · ");
+ const meta=[g?"Juego":isB(k)?cap(m.type||"libro"):k[0]==="t"?"Serie":"Película",xs.length?(xs.length>1?`${xs[0]} – ${xs[xs.length-1]}`:xs[0]):m.year||""].filter(Boolean).join(" · ");
  /* Si ya lo tienes, el botón lo dice (y abre la ficha) en vez de moverlo a pendientes */
- const mine=has(S.watched,k)||(g?["playing","dropped"].includes(gState(k)):Object.keys(S.eps[k]||{}).length>0),saved=!mine&&has(S.watchlist,k);
+ const mine=has(S.watched,k)||(g||isB(k)?["playing","dropped"].includes(gState(k)):Object.keys(S.eps[k]||{}).length>0),saved=!mine&&has(S.watchlist,k);
  const who=esc(pname(f));
  return `<article class="post" style="--i:${Math.min(i,8)}">
   <div class="ph"><div class="phf" data-sofriend="${f.user_id}">${sface(f)}</div><div class="phb"><p><b data-sofriend="${f.user_id}">${who}</b><i>${ago(p.t)}</i></p><span>${postVerb(p)}</span></div></div>
   <div class="pm ${m.backdrop?"":"nobd"}" data-open="${k}">${m.backdrop?img(m.backdrop):`<div class="pmblur">${img(m.poster)}</div>`}
    <div class="pmo"><div class="aposter pmp">${pph(m)}${img(m.poster)}</div><div class="pmt"><b>${esc(m.title)}</b><span>${esc(meta)}</span></div></div></div>
   <div class="pacts"><button class="pbtn ${mine?"seen":""}" data-psave="${k}" aria-label="${mine?"Ya lo tienes: abrir la ficha":saved?"Quitar de pendientes":"Guardar en pendientes"}">${mine?I.check:saved?I.bookmark:I.bookmarkO}</button>
-   ${g?"":`<button class="pbtn" data-sorec="${k}" aria-label="Recomendar a un amigo">${I.send}</button>`}
+   ${g||isB(k)?"":`<button class="pbtn" data-sorec="${k}" aria-label="Recomendar a un amigo">${I.send}</button>`}
    ${r?`<em class="pstars">${"★".repeat(r)}</em>`:""}</div>
   ${note?`<p class="pcap"><b data-sofriend="${f.user_id}">${who}</b>${esc(note)}</p>`:""}
  </article>`;
@@ -4921,8 +5233,8 @@ function renderProfile(){if(SOC.open)paintFriendProfile(SOC.open);}
 function pfCounts(d){
  const its=k=>item(k)||(d.items||{})[k],w=(d.watched||[]).filter(its);
  const sr=new Set(w.filter(k=>k[0]==="t"));Object.keys(d.eps||{}).forEach(k=>{if(k[0]==="t")sr.add(k);});
- const gm=new Set(w.filter(isG));Object.entries(d.games||{}).forEach(([k,v])=>{if(v&&(v.st==="playing"||v.st==="dropped"))gm.add(k);});
- return {mv:w.filter(k=>k[0]==="m").length,sr:sr.size,gm:gm.size};
+ const gm=new Set(w.filter(isG)),bk=new Set(w.filter(isB));Object.entries(d.games||{}).forEach(([k,v])=>{if(v&&(v.st==="playing"||v.st==="dropped"))(isB(k)?bk:gm).add(k);});
+ return {mv:w.filter(k=>k[0]==="m").length,sr:sr.size,gm:gm.size,bk:bk.size};
 }
 /* Horas delante de la pantalla: duración de las películas vistas y de los episodios (si falta, una media) */
 function pfHours(d){
@@ -4957,7 +5269,7 @@ function pfHead(p,me,d,fr){
  }
  }
  if(d){const c=pfCounts(d),hr=pfHours(d),cd=(ic,cls,n,l)=>`<div class="pfc ${cls}">${ic}<b>${n}</b><span>${l}</span></div>`;
-  h+=`<div class="pfcards">${cd(I.clap,"mv",nf(c.mv),c.mv===1?"película":"películas")}${cd(I.tv,"sr",nf(c.sr),c.sr===1?"serie":"series")}${cd(I.pad,"gm",nf(c.gm),c.gm===1?"juego":"juegos")}${cd(I.clock,"hr",nf(hr)+" h","delante de la pantalla")}</div>`;}
+  h+=`<div class="pfcards">${cd(I.clap,"mv",nf(c.mv),c.mv===1?"película":"películas")}${cd(I.tv,"sr",nf(c.sr),c.sr===1?"serie":"series")}${cd(I.pad,"gm",nf(c.gm),c.gm===1?"juego":"juegos")}${c.bk?cd(I.book,"bk",nf(c.bk),c.bk===1?"libro":"libros"):""}${cd(I.clock,c.bk?"hr wide":"hr",nf(hr)+" h","delante de la pantalla")}</div>`;}
  return h;
 }
 function paintFriendProfile(id){
@@ -4980,7 +5292,7 @@ function pfTab(id){
   const when=k=>String((d.watchedAt||{})[k]||""),w=(d.watched||[]).filter(its).sort((a,b)=>when(b).localeCompare(when(a)));
   const playing=Object.keys(d.games||{}).filter(k=>(d.games[k]||{}).st==="playing"&&its(k)),watching=Object.keys(d.eps||{}).filter(its);
   const ks=[...new Set([...playing,...w,...watching])].slice(0,90);
-  if(!ks.length)return `<p class="sohelp">${me?"Lo que veas y juegues aparecerá aquí.":"Aún no ha visto nada."}</p>`;
+  if(!ks.length)return `<p class="sohelp">${me?"Lo que veas, juegues o leas aparecerá aquí.":"Aún no ha visto nada."}</p>`;
   return `<div class="pfgrid">${ks.map((k,i)=>{const m=its(k),r=(d.ratings||{})[k];return `<div class="pfg" data-open="${m.key}" style="--i:${Math.min(i,14)}">${pph(m)}${img(m.poster)}${r?`<span class="pfgr">★ ${r}</span>`:""}</div>`;}).join("")}</div>`;
  }
  if(SOC.pt==="fav"){
@@ -5315,7 +5627,7 @@ async function openMyProv(){
   <div class="mpgrid">${l.map(p=>`<button class="mp ${sel.has(p.id)?"on":""}" data-mp="${p.id}">${p.logo?`<img src="${esc(p.logo)}" alt="">`:`<i>${esc(p.name.charAt(0))}</i>`}<span>${esc(p.name)}</span><b>${I.check}</b></button>`).join("")}</div>
   <div class="row" style="margin-top:14px"><button class="btn" data-mpsave>Guardar</button></div>`;
 }
-function paintMyProvRow(){const r=$("btnMyProv");if(!r)return;const g=SEC==="games",n=g?myGP().length:myProv().length;
+function paintMyProvRow(){const r=$("btnMyProv");if(!r)return;r.style.display=SEC==="books"?"none":"";const g=SEC==="games",n=g?myGP().length:myProv().length;
  $("myProvSub").textContent=n?`${n} plataforma${n>1?"s":""}`:g?"Consolas, Steam, Epic…":"Elige las que pagas";}
 
 /* ---------------- 3. Diario y re-visionados ---------------- */

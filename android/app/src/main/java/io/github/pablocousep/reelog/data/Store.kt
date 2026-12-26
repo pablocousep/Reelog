@@ -250,6 +250,7 @@ object Store {
         if (a) { logAct(k, "added"); games.remove(k); if (watched.remove(k)) { watchedAt.remove(k); moved = true } }
         remember(k)
         if (k.startsWith("g")) return a to (if (a) "Añadido a pendientes" else "Quitado de pendientes")
+        if (Books.isKey(k)) return a to (if (a) "Añadido a Quiero leer" else "Quitado de Quiero leer")
         return a to (if (a) (if (moved) "Movida de vistas a pendientes" else "Añadida a pendientes") else "Quitada de pendientes")
     }
 
@@ -282,7 +283,7 @@ object Store {
     fun diaryAdd(k: String, d: String, r: Int = 0) { diary.add(Diary(if (diaryOf(k).isNotEmpty()) dyId() else "v-$k", k, d, r, "", JSONObject())) }
 
     /** Sección de una lista: la guarda al crearla; las antiguas son de cine salvo que solo tengan juegos */
-    fun listSec(l: UList): String = l.extra.optString("sec").ifEmpty { if (l.items.isNotEmpty() && l.items.all { it.startsWith("g") }) Sec.GAMES else Sec.CINE }
+    fun listSec(l: UList): String = l.extra.optString("sec").takeIf { it in Sec.ALL }.orEmpty().ifEmpty { if (l.items.isNotEmpty() && l.items.all { it.startsWith("g") }) Sec.GAMES else Sec.CINE }
     /** Las series que sigues de una sección (Cine y series o Anime) */
     fun followedIn(sec: String): List<Title> = followed().filter { Sec.of(it.key) == sec }
     fun newList(name: String, add: String?, sec: String = Sec.of(add)): UList {
@@ -315,7 +316,7 @@ object Store {
     /** Cambia el estado de un juego (el mismo estado otra vez lo quita). Devuelve el aviso */
     fun setGameState(k: String, st: String, stamp: String = Dates.nowStamp()): String {
         val cur = gameState(k); val to = if (cur == st) "" else st
-        val p = gamePlat(k); val m = item(k)
+        val p = gamePlat(k); val m = item(k); val pg = games[k]?.optInt("pg") ?: 0
         watchlist.remove(k)
         if (to != "done" && k in watched) { watched.remove(k); watchedAt.remove(k); diary.removeAll { it.k == k } }
         games.remove(k)
@@ -325,16 +326,21 @@ object Store {
             "dropped" -> { games[k] = JSONObject().put("st", "dropped"); logAct(k, "dropped") }
             "done" -> { if (k !in watched) watched.add(k); watchedAt[k] = stamp; logAct(k, "watched"); if (diaryOf(k).isEmpty()) diaryAdd(k, stamp, ratings[k] ?: 0) }
         }
+        if (pg > 0 && (to == "playing" || to == "dropped")) games[k]?.put("pg", pg)   // el libro que dejas guarda por dónde ibas
         if (p.isNotEmpty() && to.isNotEmpty()) setGamePlat(k, p)
         if (to == "playing" && p.isEmpty() && m != null) m.platforms.filter { GPlat.mine(m, it) }.singleOrNull()?.let { setGamePlat(k, it) }   // si solo puedes jugarlo en un sitio, queda elegido
         remember(k)
+        if (Books.isKey(k)) return when (to) { "pending" -> "Añadido a Quiero leer"; "playing" -> "Leyendo"; "done" -> "Marcado como leído"; "dropped" -> "Marcado como abandonado"; else -> "Quitado de tu biblioteca" }
         return when (to) { "pending" -> "Añadido a pendientes"; "playing" -> "Jugando"; "done" -> "Marcado como terminado"; "dropped" -> "Marcado como abandonado"; else -> "Quitado de tu biblioteca" }
     }
-    fun gamesIn(st: String): List<Title> = when (st) {
-        "pending" -> watchlist.filter { it.startsWith("g") }
-        "done" -> watched.filter { it.startsWith("g") }
+    /** Juegos o libros con ese estado */
+    private fun stIn(st: String, f: (String) -> Boolean): List<Title> = when (st) {
+        "pending" -> watchlist.toList()
+        "done" -> watched.toList()
         else -> games.filter { it.value.optString("st") == st }.keys.toList()
-    }.mapNotNull { item(it) }
+    }.filter(f).mapNotNull { item(it) }
+    fun gamesIn(st: String) = stIn(st) { it.startsWith("g") }
+    fun booksIn(st: String) = stIn(st) { Books.isKey(it) }
 
     fun saveVote(k: String, s: Int, e: Int, r: Int, mvp: String) {
         if (r == 0 && mvp.isEmpty()) return

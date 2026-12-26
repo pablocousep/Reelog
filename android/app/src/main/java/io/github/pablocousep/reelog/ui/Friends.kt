@@ -276,6 +276,9 @@ fun SoResults() {
 /* ---------------- Feed: lo que hacen tus amigos, como publicaciones ---------------- */
 
 private val FOK = setOf("watched", "rated", "ep", "fav", "added", "list"); private val FOK_G = setOf("watched", "playing", "dropped", "rated", "fav", "added", "list")
+private fun isBk(k: String) = io.github.pablocousep.reelog.data.Books.isKey(k)
+/** «un libro», «un manga», «una novela ligera» */
+private fun bookNoun(m: Title?) = (m?.type?.ifEmpty { null } ?: "libro").let { if (it == "novela ligera") "una novela ligera" else "un $it" }
 private val FPRI = listOf("watched", "playing", "dropped", "ep", "rated", "fav", "list", "added")
 
 /** Una publicación: todo lo que hizo un amigo con un título en un día */
@@ -285,7 +288,7 @@ fun feedPosts(): List<Post> {
     val by = LinkedHashMap<String, Post>()
     Social.friends.forEach { f -> Social.data(f).optJSONArray("activity").objects().forEach { a ->
         val k = a.str("k"); val verb = a.str("verb")
-        if (k.isEmpty() || verb !in (if (k.startsWith("g")) FOK_G else FOK) || Store.item(k) == null) return@forEach
+        if (k.isEmpty() || verb !in (if (k.startsWith("g") || isBk(k)) FOK_G else FOK) || Store.item(k) == null) return@forEach
         val t = a.optLong("t"); val id = f.str("user_id") + "|" + k + "|" + Dates.dayLabel(t)
         val p = by.getOrPut(id) { Post(f, k, id) }
         p.t = maxOf(p.t, t); p.vs.add(verb)
@@ -298,6 +301,8 @@ fun feedPosts(): List<Post> {
 /** Lo que hizo, sin el título (va en la imagen): «vio una película», «vio 3 episodios», «terminó un juego» */
 private fun postVerb(p: Post): String {
     val l = if (p.lst.isNotEmpty()) "«${p.lst}»" else "una lista"
+    if (isBk(p.k)) { val n = bookNoun(Store.item(p.k)); return when (p.v) { "watched" -> "terminó de leer $n"; "playing" -> "empezó a leer $n"; "dropped" -> "abandonó $n"; "rated" -> "valoró $n"
+        "fav" -> "marcó como favorito $n"; "list" -> "añadió $n a $l"; else -> "quiere leer $n" } }
     if (p.k.startsWith("g")) return when (p.v) { "watched" -> "terminó un juego"; "playing" -> "empezó a jugar"; "dropped" -> "abandonó un juego"; "rated" -> "valoró un juego"
         "fav" -> "marcó un juego como favorito"; "list" -> "añadió un juego a $l"; else -> "quiere jugar" }
     if (p.v == "ep") return if (p.eps.size == 1) "vio un episodio" else "vio ${p.eps.size} episodios"
@@ -319,11 +324,11 @@ fun FeedEmpty() {
 fun PostCard(p: Post) {
     Bus.rev.intValue
     val m = Store.item(p.k) ?: return
-    val g = m.isGame; val d = Social.data(p.f); val uid = p.f.str("user_id"); val who = Social.pname(p.f)
+    val g = m.isGame || m.isBook; val d = Social.data(p.f); val uid = p.f.str("user_id"); val who = Social.pname(p.f)
     val r = if (p.v != "added") d.optJSONObject("ratings")?.optInt(p.k, 0) ?: 0 else 0
     val note = if (p.v == "watched" || p.v == "rated") d.optJSONArray("diary").objects().filter { it.str("k") == p.k && it.str("note").isNotEmpty() }.maxByOrNull { it.str("d") }?.str("note") else null
     val xs = p.eps.sortedBy { it.first }.map { it.second }.filter { it.isNotEmpty() }
-    val meta = listOf(if (g) "Juego" else if (p.k.startsWith("t")) "Serie" else "Película", if (xs.isNotEmpty()) (if (xs.size > 1) "${xs.first()} – ${xs.last()}" else xs[0]) else m.year)
+    val meta = listOf(if (m.isBook) io.github.pablocousep.reelog.data.cap(m.type.ifEmpty { "libro" }) else if (g) "Juego" else if (p.k.startsWith("t")) "Serie" else "Película", if (xs.isNotEmpty()) (if (xs.size > 1) "${xs.first()} – ${xs.last()}" else xs[0]) else m.year)
         .filter { it.isNotEmpty() }.joinToString(" · ")
     // Si ya lo tienes, el botón lo dice (y abre la ficha) en vez de moverlo a pendientes
     val mine = p.k in Store.watched || (if (g) Store.gameState(p.k) in setOf("playing", "dropped") else Store.eps[p.k]?.isNotEmpty() == true)
@@ -507,12 +512,13 @@ fun shareInvite() {
 /* ---------------- Perfiles: el tuyo (al tocar tu foto) se ve igual que lo ven tus amigos ---------------- */
 
 /** Películas, series y juegos de un perfil (con la forma de friend_libraries) */
-private fun pfCounts(d: JSONObject): Triple<Int, Int, Int> {
+private data class PfN(val mv: Int, val sr: Int, val gm: Int, val bk: Int)
+private fun pfCounts(d: JSONObject): PfN {
     val w = d.optJSONArray("watched").strings().filter { Store.item(it) != null }
     val sr = w.filter { it.startsWith("t") }.toMutableSet(); d.optJSONObject("eps")?.keys()?.forEach { if (it.startsWith("t")) sr.add(it) }
-    val gm = w.filter { it.startsWith("g") }.toMutableSet()
-    d.optJSONObject("games")?.let { gs -> gs.keys().forEach { k -> val st = gs.optJSONObject(k)?.str("st"); if (st == "playing" || st == "dropped") gm.add(k) } }
-    return Triple(w.count { it.startsWith("m") }, sr.size, gm.size)
+    val gm = w.filter { it.startsWith("g") }.toMutableSet(); val bk = w.filter { isBk(it) }.toMutableSet()
+    d.optJSONObject("games")?.let { gs -> gs.keys().forEach { k -> val st = gs.optJSONObject(k)?.str("st"); if (st == "playing" || st == "dropped") (if (isBk(k)) bk else gm).add(k) } }
+    return PfN(w.count { it.startsWith("m") }, sr.size, gm.size, bk.size)
 }
 
 /** Horas delante de la pantalla: duración de las películas vistas y de los episodios (si falta, una media) */
@@ -718,13 +724,15 @@ private fun ProfileBody(id: String, me: Boolean, f: JSONObject?, p: JSONObject) 
     val c = pfCounts(d); val hr = pfHours(d)
     Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            PfCard(Ic.clap, Color(0xFFFF453A), nf(c.first), if (c.first == 1) "película" else "películas")
-            PfCard(Ic.tv, Color(0xFF0A84FF), nf(c.second), if (c.second == 1) "serie" else "series")
+            PfCard(Ic.clap, Color(0xFFFF453A), nf(c.mv), if (c.mv == 1) "película" else "películas")
+            PfCard(Ic.tv, Color(0xFF0A84FF), nf(c.sr), if (c.sr == 1) "serie" else "series")
         }
         Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            PfCard(Ic.pad, Color(0xFF30D158), nf(c.third), if (c.third == 1) "juego" else "juegos")
-            PfCard(Ic.clock, Color(0xFFFFD60A), "${nf(hr)} h", "delante de la pantalla")
+            PfCard(Ic.pad, Color(0xFF30D158), nf(c.gm), if (c.gm == 1) "juego" else "juegos")
+            if (c.bk > 0) PfCard(Ic.book, Color(0xFFFF9F0A), nf(c.bk), if (c.bk == 1) "libro" else "libros")
+            else PfCard(Ic.clock, Color(0xFFFFD60A), "${nf(hr)} h", "delante de la pantalla")
         }
+        if (c.bk > 0) Row { PfCard(Ic.clock, Color(0xFFFFD60A), "${nf(hr)} h", "delante de la pantalla") }
     }
     // Pestañas con iconos, a todo el ancho
     Box(Modifier.bleed(18.dp).padding(top = 18.dp)) {
@@ -773,7 +781,7 @@ private fun ProfileTab(me: Boolean, d: JSONObject, pt: String) {
         val playing = gs?.keys()?.asSequence()?.filter { gs.optJSONObject(it)?.str("st") == "playing" && item(it) != null }?.toList().orEmpty()
         val watching = d.optJSONObject("eps")?.keys()?.asSequence()?.filter { item(it) != null }?.toList().orEmpty()
         val ks = (playing + w + watching).distinct().take(90)
-        if (ks.isEmpty()) { SoHelp(if (me) "Lo que veas y juegues aparecerá aquí." else "Aún no ha visto nada."); return }
+        if (ks.isEmpty()) { SoHelp(if (me) "Lo que veas, juegues o leas aparecerá aquí." else "Aún no ha visto nada."); return }
         Column(Modifier.bleed(18.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             ks.chunked(3).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {

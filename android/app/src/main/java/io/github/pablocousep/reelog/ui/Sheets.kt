@@ -63,6 +63,8 @@ fun SheetBody(s: Sheet) {
             Sheet.Settings -> SettingsSheet()
             Sheet.Filters -> FiltersSheet()
             Sheet.GFilters -> GFiltersSheet()
+            Sheet.BFilters -> BFiltersSheet()
+            is Sheet.Pg -> PgSheet(s.k)
             Sheet.Data -> DataSheet()
             Sheet.Account -> AccountSheet()
             Sheet.NewPassword -> NewPasswordSheet()
@@ -136,7 +138,8 @@ private fun SettingsSheet() {
         Row0(Ic.data, "Exportar / importar datos", tile = Color(0xFF30A46C)) { Ui.sheet = Sheet.Data }
     }
     Group(Modifier.padding(bottom = 14.dp), inSheet = true) {
-        if (Ui.sec == Sec.GAMES) Row0(Ic.pad, "Mis plataformas", tile = Color(0xFF30D158), sub = Store.myGPlat.size.let { if (it > 0) "$it plataforma${if (it > 1) "s" else ""}" else "Consolas, Steam, Epic…" }) { Ui.sheet = Sheet.GPlats }
+        if (Ui.sec == Sec.BOOKS) Unit
+        else if (Ui.sec == Sec.GAMES) Row0(Ic.pad, "Mis plataformas", tile = Color(0xFF30D158), sub = Store.myGPlat.size.let { if (it > 0) "$it plataforma${if (it > 1) "s" else ""}" else "Consolas, Steam, Epic…" }) { Ui.sheet = Sheet.GPlats }
         else Row0(Ic.play, "Mis plataformas", tile = Color(0xFFE50914), sub = Store.myProv.size.let { if (it > 0) "$it plataforma${if (it > 1) "s" else ""}" else "Elige las que pagas" }) { Ui.sheet = Sheet.MyProv }
         Row0(Ic.layout, "Personalizar Inicio", tile = Color(0xFF5E5CE6)) { Ui.sheet = Sheet.HomeEdit }
         Row0(Ic.shield, "Escudo anti-spoilers", tile = Color(0xFF32ADE6), trail = { Toggle(Store.spoil) }) { Store.spoil = !Store.spoil; Store.save() }
@@ -446,7 +449,7 @@ private fun WhenSheet(s: Sheet.When) {
     if (!pick) {
         val okAir = s.airMany || (!s.airDate.isNullOrEmpty() && s.airDate <= today)
         Group(Modifier, inSheet = true) {
-            Row0(Ic.clock, if (s.game) "Terminado hoy" else "Visto hoy", count = Dates.hhmm(), chev = false) { Ui.answerWhen(WhenChoice("now")) }
+            Row0(Ic.clock, s.done.ifEmpty { if (s.game) "Terminado hoy" else "Visto hoy" }, count = Dates.hhmm(), chev = false) { Ui.answerWhen(WhenChoice("now")) }
             if (!s.game) Row0(Ic.cal, "Visto en fecha de estreno", count = if (s.airMany) "cada episodio" else if (s.airDate.isNullOrEmpty()) "sin fecha" else if (s.airDate > today) "aún no" else Dates.short(s.airDate),
                 chev = false, disabled = !okAir) { Ui.answerWhen(WhenChoice("air")) }
             Row0(Ic.calEdit, "Seleccionar fecha") { pick = true }

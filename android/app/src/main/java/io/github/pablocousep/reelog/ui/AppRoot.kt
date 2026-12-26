@@ -56,6 +56,8 @@ import kotlinx.coroutines.delay
 
 private val TABS_CINE = listOf(Triple("home", "Inicio", Ic.home), Triple("progress", "Series", Ic.tv), Triple("movies", "Películas", Ic.clap), Triple("activity", "Actividad", Ic.people), Triple("library", "Biblioteca", Ic.lib))
 private val TABS_GAMES = listOf(Triple("home", "Inicio", Ic.home), Triple("games", "Juegos", Ic.pad), Triple("activity", "Actividad", Ic.people), Triple("library", "Biblioteca", Ic.lib))
+private val TABS_BOOKS = listOf(Triple("home", "Inicio", Ic.home), Triple("books", "Libros", Ic.book), Triple("activity", "Actividad", Ic.people), Triple("library", "Biblioteca", Ic.lib))
+private fun tabsOf(s: String) = when (s) { io.github.pablocousep.reelog.data.Sec.GAMES -> TABS_GAMES; io.github.pablocousep.reelog.data.Sec.BOOKS -> TABS_BOOKS; else -> TABS_CINE }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,7 +88,7 @@ fun AppRoot(onExit: () -> Unit) {
     // Al cambiar de sección (Cine y series / Videojuegos) no se desliza: solo aparece
     val lastTab = remember { arrayOf(Ui.tab, "${Ui.sec}") }
     val sw = remember(Ui.tab, Ui.sec) {
-        val tabs = if (Ui.sec == io.github.pablocousep.reelog.data.Sec.GAMES) TABS_GAMES else TABS_CINE
+        val tabs = tabsOf(Ui.sec)
         val a = tabs.indexOfFirst { it.first == lastTab[0] }; val b = tabs.indexOfFirst { it.first == Ui.tab }
         val d = if (lastTab[1] == "${Ui.sec}" && a >= 0 && b >= 0) Integer.signum(b - a) else 0
         lastTab[0] = Ui.tab; lastTab[1] = "${Ui.sec}"
@@ -112,8 +114,9 @@ fun AppRoot(onExit: () -> Unit) {
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = prog.value; translationX = dir * size.width * .35f * (1f - prog.value) }
                 .drawWithContent { shot.record { this@drawWithContent.drawContent() }; drawLayer(shot) }) {
             when (Ui.tab) {
-                "home" -> if (Ui.sec == io.github.pablocousep.reelog.data.Sec.GAMES) GamesHome() else HomeScreen()
+                "home" -> when (Ui.sec) { io.github.pablocousep.reelog.data.Sec.GAMES -> GamesHome(); io.github.pablocousep.reelog.data.Sec.BOOKS -> BooksHome(); else -> HomeScreen() }
                 "games" -> GamesScreen()
+                "books" -> BooksScreen()
                 "progress" -> SeriesScreen()
                 "movies" -> MoviesScreen()
                 "activity" -> ActivityScreen()
@@ -127,7 +130,7 @@ fun AppRoot(onExit: () -> Unit) {
         Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             NowBar()
             // Barra de cristal con burbuja que se desliza a la pestaña activa (.nav y .nav .ind de la web)
-            val TABS = if (Ui.sec == io.github.pablocousep.reelog.data.Sec.GAMES) TABS_GAMES else TABS_CINE
+            val TABS = tabsOf(Ui.sec)
             val idx = TABS.indexOfFirst { it.first == Ui.tab }.coerceAtLeast(0)
             Row(Modifier.padding(horizontal = 14.dp).widthIn(max = 530.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             BoxWithConstraints(Modifier.weight(1f)
@@ -201,11 +204,11 @@ fun AppRoot(onExit: () -> Unit) {
 
 private val NAV = RoundedCornerShape(36.dp)
 
-/** Las tres secciones: id, nombre e icono (SECS de la web) */
+/** Las secciones: id, nombre e icono (SECS de la web) */
 val SECS = listOf(Triple(io.github.pablocousep.reelog.data.Sec.CINE, "Cine y series", Ic.clap), Triple(io.github.pablocousep.reelog.data.Sec.ANIME, "Anime", Ic.torii),
-    Triple(io.github.pablocousep.reelog.data.Sec.GAMES, "Videojuegos", Ic.pad))
+    Triple(io.github.pablocousep.reelog.data.Sec.GAMES, "Videojuegos", Ic.pad), Triple(io.github.pablocousep.reelog.data.Sec.BOOKS, "Libros", Ic.book))
 
-/** Burbuja junto a la barra (.secbub de la web): enseña las otras dos secciones y abre su menú */
+/** Burbuja junto a la barra (.secbub de la web): enseña las otras secciones (con cuatro, más pequeñas) y abre su menú */
 @Composable
 private fun SecBubble() {
     val others = SECS.filter { it.first != Ui.sec }
@@ -219,9 +222,10 @@ private fun SecBubble() {
         Box(Modifier.fillMaxSize().shadow(30.dp, NAV, ambientColor = Color.Black, spotColor = Color.Black)
             .glass(NAV, tint = Color(0x6B1E1E22), blur = 20.dp, sat = 1.4f, bright = .82f, hi = .22f)
             .background(Brush.verticalGradient(0f to Color(0x21FFFFFF), .34f to Color(0x08FFFFFF), .62f to Color.Transparent)), contentAlignment = Alignment.Center) {
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+            val three = others.size > 2
+            Row(horizontalArrangement = Arrangement.spacedBy(if (three) 3.dp else 5.dp), verticalAlignment = Alignment.CenterVertically) {
                 others.forEach { (id, _, ic) ->
-                    Icon(ic, null, tint = SEC_COLOR[id]!!, modifier = Modifier.size(23.dp).graphicsLayer {
+                    Icon(ic, null, tint = SEC_COLOR[id]!!, modifier = Modifier.size(if (three) 18.dp else 23.dp).graphicsLayer {
                         val v = t.value; alpha = v.coerceIn(0f, 1f); rotationZ = -120f * (1f - v); scaleX = .3f + .7f * v; scaleY = scaleX
                     })
                 }
@@ -230,7 +234,7 @@ private fun SecBubble() {
     }
 }
 
-/** Menú de secciones (.secmenu de la web): sale encima de la burbuja con las otras dos; tocar fuera lo cierra */
+/** Menú de secciones (.secmenu de la web): sale encima de la burbuja con las otras; tocar fuera lo cierra */
 @Composable
 private fun BoxScope.SecMenu() {
     if (Ui.secMenu) Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { Ui.secMenu = false } })

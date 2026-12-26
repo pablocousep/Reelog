@@ -114,10 +114,10 @@ private fun Hist(v: List<Int>, labels: List<String>) {
 fun StatsSheet() {
     Bus.rev.intValue
     H3("Estadísticas")
-    val w = Store.watched.filter { !it.startsWith("g") }.mapNotNull { Store.item(it) }   // los juegos tendrán sus propias estadísticas
+    val w = Store.watched.filter { !it.startsWith("g") && !io.github.pablocousep.reelog.data.Books.isKey(it) }.mapNotNull { Store.item(it) }   // los juegos tendrán sus propias estadísticas
     val mv = w.filter { !it.isSerie }; val sr = w.count { it.isSerie }
     val epN = Store.eps.keys.sumOf { Store.watchedCount(it) }
-    val rs = Store.ratings.filter { !it.key.startsWith("g") }.values.filter { it > 0 }
+    val rs = Store.ratings.filter { !it.key.startsWith("g") && !io.github.pablocousep.reelog.data.Books.isKey(it.key) }.values.filter { it > 0 }
     val avg = if (rs.isEmpty()) Double.NaN else rs.average()
     val hours = (mv.sumOf { movieMin(it) } + Store.eps.keys.sumOf { Store.watchedCount(it) * epMin(it) }) / 60.0
     val g = HashMap<String, Int>(); w.forEach { m -> m.genres.forEach { g[it] = (g[it] ?: 0) + 1 } }
@@ -218,7 +218,7 @@ fun yearData(y: String): YearData {
 
 fun yearsWithData(): List<String> {
     val ys = sortedSetOf<String>()
-    Store.diary.filter { !it.k.startsWith("g") }.forEach { Dates.stampDay(it.d)?.let { d -> ys.add(d.take(4)) } }
+    Store.diary.filter { !it.k.startsWith("g") && !io.github.pablocousep.reelog.data.Books.isKey(it.k) }.forEach { Dates.stampDay(it.d)?.let { d -> ys.add(d.take(4)) } }
     Store.eps.values.forEach { o -> o.values.forEach { v -> Dates.stampDay(v)?.let { d -> ys.add(d.take(4)) } } }
     ys.add(Calendar.getInstance().get(Calendar.YEAR).toString())
     return ys.toList().reversed()

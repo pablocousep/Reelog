@@ -40,6 +40,9 @@ sealed class Sheet {
     data object Settings : Sheet()
     data object Filters : Sheet()
     data object GFilters : Sheet()
+    data object BFilters : Sheet()
+    /** ¿Por qué página (capítulo, volumen) vas? */
+    data class Pg(val k: String) : Sheet()
     data object Data : Sheet()
     data object Account : Sheet()
     data object NewPassword : Sheet()
@@ -47,7 +50,7 @@ sealed class Sheet {
     data object GPlats : Sheet()
     data object HomeEdit : Sheet()
     data object EpiPicker : Sheet()
-    data class When(val title: String, val sub: String, val airDate: String?, val airMany: Boolean, val game: Boolean = false) : Sheet()
+    data class When(val title: String, val sub: String, val airDate: String?, val airMany: Boolean, val game: Boolean = false, val done: String = "") : Sheet()
     data class Rate(val k: String) : Sheet()
     data class Pick(val k: String) : Sheet()
     data class NewList(val add: String?) : Sheet()
@@ -77,6 +80,13 @@ fun stampOf(c: WhenChoice, airDate: String?): String = when {
 data class Snack(val text: String, val action: String, val run: () -> Unit)
 
 /** Estado de la interfaz: pestaña, ficha abierta, hojas, avisos */
+/** Pestañas de cada sección */
+fun tabIds(s: String) = when (s) {
+    io.github.pablocousep.reelog.data.Sec.GAMES -> listOf("home", "games", "activity", "library")
+    io.github.pablocousep.reelog.data.Sec.BOOKS -> listOf("home", "books", "activity", "library")
+    else -> listOf("home", "progress", "movies", "activity", "library")
+}
+
 object Ui {
     var tab by mutableStateOf("home")
     /** Sección activa (cine | games): se recuerda en este dispositivo */
@@ -87,11 +97,10 @@ object Ui {
     fun pickSec(s: String) {
         secMenu = false
         if (s == sec) return
-        val games = io.github.pablocousep.reelog.data.Sec.GAMES
         sec = s; io.github.pablocousep.reelog.data.Kv.write("reelog_sec", s)
         io.github.pablocousep.reelog.data.Tmdb.useSec(s)
-        // Entre Cine y Anime las pestañas son las mismas; con Videojuegos, a Inicio si la pestaña no existe allí
-        if ((s == games && tab in listOf("progress", "movies")) || (s != games && tab == "games")) tab = "home"
+        // Entre Cine y Anime las pestañas son las mismas; con Videojuegos o Libros, a Inicio si la pestaña no existe allí
+        if (tab !in tabIds(s)) tab = "home"
         libList = null; detail.clear(); pf.clear(); stopTrailer()
     }
     val detail = mutableStateListOf<String>()       // pila de fichas abiertas
@@ -117,6 +126,13 @@ object Ui {
     var wlFilter by mutableStateOf("all")
     /** Filtros del Inicio de Juegos (botón de filtrar, como en Cine y series). Se guardan en este dispositivo */
     var gf by mutableStateOf(GFilters.load())
+    /** Filtros del Inicio de Libros: tipo y género */
+    var bf by mutableStateOf(io.github.pablocousep.reelog.data.BFilters.load())
+    fun saveBf(v: io.github.pablocousep.reelog.data.BFilters) {
+        val g = if (io.github.pablocousep.reelog.data.BFilters.genOk(v.g, v.t)) v.g else ""
+        bf = v.copy(g = g); io.github.pablocousep.reelog.data.Books.resetBrowse()
+        io.github.pablocousep.reelog.data.Kv.write("reelog_bf", org.json.JSONObject().put("t", bf.t).put("g", bf.g).toString())
+    }
     fun saveGf(v: GFilters) {
         gf = v
         io.github.pablocousep.reelog.data.Kv.write("reelog_gf", org.json.JSONObject().put("p", v.p).put("g", v.g).put("min", v.min).toString())
@@ -157,6 +173,7 @@ object Ui {
         val n = Store.nextEp(m)
         curSeason = n?.s ?: m.seasons?.firstOrNull()?.n ?: 1; curEp = n?.e ?: 1
         if (m.isGame) { scope.launch { io.github.pablocousep.reelog.data.Games.ensureFull(m) }; return }
+        if (m.isBook) { scope.launch { io.github.pablocousep.reelog.data.Books.ensureFull(m) }; return }
         scope.launch {
             val was = m.full
             Tmdb.ensureFull(m)
@@ -167,10 +184,10 @@ object Ui {
     fun closeDetail() { hideSnack(); if (detail.isNotEmpty()) detail.removeAt(detail.size - 1) }
 
     /** Pregunta cuándo se vio. null si se cancela */
-    suspend fun askWhen(title: String, sub: String, airDate: String? = null, airMany: Boolean = false, game: Boolean = false): WhenChoice? {
+    suspend fun askWhen(title: String, sub: String, airDate: String? = null, airMany: Boolean = false, game: Boolean = false, done: String = ""): WhenChoice? {
         whenRes?.complete(null)
         val d = CompletableDeferred<WhenChoice?>(); whenRes = d
-        sheet = Sheet.When(title, sub, airDate, airMany, game)
+        sheet = Sheet.When(title, sub, airDate, airMany, game, done)
         return d.await()
     }
     fun answerWhen(c: WhenChoice?) { val d = whenRes; whenRes = null; if (sheet is Sheet.When) sheet = null; d?.complete(c) }
@@ -199,7 +216,7 @@ object Act {
     private val scope get() = Cloud.scope
 
     fun quickAdd(k: String) {
-        if (k.startsWith("g") && Store.gameState(k).let { it.isNotEmpty() && it != "pending" }) { Ui.open(k); return }   // ya está en tu biblioteca: a su ficha
+        if ((k.startsWith("g") || io.github.pablocousep.reelog.data.Books.isKey(k)) && Store.gameState(k).let { it.isNotEmpty() && it != "pending" }) { Ui.open(k); return }   // ya está en tu biblioteca: a su ficha
         val (_, msg) = Store.addPending(k); Store.save(); Haptic.ok(); Ui.show(msg)
     }
 
@@ -239,11 +256,22 @@ object Act {
         val m = Store.item(k) ?: return@launch
         if (st == "done" && Store.gameEnd(m)) return@launch   // un juego sin final no se termina
         if (st == "done" && Store.gameState(k) != "done") {
-            val c = Ui.askWhen("¿Cuándo lo terminaste?", m.title, null, false, game = true) ?: return@launch
+            val c = (if (m.isBook) Ui.askWhen("¿Cuándo lo terminaste de leer?", m.title, null, false, game = true, done = "Leído hoy")
+                else Ui.askWhen("¿Cuándo lo terminaste?", m.title, null, false, game = true)) ?: return@launch
             Ui.show(Store.setGameState(k, "done", stampOf(c, null))); Store.save(); Haptic.ok(); return@launch
         }
         Ui.show(Store.setGameState(k, st)); Store.save(); Haptic.ok()
     }
+
+    /** Libros: apunta por dónde vas; al llegar al final, ¿cuándo lo terminaste? */
+    fun bookPg(k: String, n: Int) {
+        val m = Store.item(k) ?: return
+        val end = io.github.pablocousep.reelog.data.Books.setPg(k, n); Haptic.tick()
+        if (end) gameState(k, "done") else Ui.show(io.github.pablocousep.reelog.data.Books.progTxt(m))
+    }
+    fun bookAdd(k: String, d: Int) { val m = Store.item(k) ?: return; bookPg(k, io.github.pablocousep.reelog.data.Books.pg(k) + d * io.github.pablocousep.reelog.data.Books.step(m)) }
+    /** Desde la lista: un capítulo o volumen más; en un libro se escribe la página */
+    fun bookStep(k: String) { val m = Store.item(k) ?: return; if (io.github.pablocousep.reelog.data.Books.unit(m) == "p") Ui.sheet = Sheet.Pg(k) else bookAdd(k, 1) }
 
     /** ✓ del siguiente episodio (Continuar viendo, Mis series) */
     fun markNext(k: String) = scope.launch {
