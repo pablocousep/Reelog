@@ -115,22 +115,21 @@ $$;
 -- De las imágenes que llevan unos datos, las que tenemos (de TMDB, en los tamaños que haya)
 create or replace function public.pics_of(paths text[]) returns setof text
 language sql stable security invoker set search_path = '' as $$
-  select p.src from public.pics p where p.path = any(paths) and p.at > now() - interval '165 days' limit 3000;
+  select p.src from public.pics p where p.path = any(paths) limit 3000;
 $$;
 
--- Limpieza. TMDB no deja guardar sus datos más de seis meses: fuera lo que lleva casi ese tiempo sin comprobarse. Las listas de
--- descubrir llevan la fecha del día dentro, así que a las dos semanas ya no las pide nadie. Y las respuestas guardadas no pasan de
--- 200 MB: si no caben, se van las más antiguas. Devuelve las imágenes que hay que borrar y si caben más (800 MB)
-create or replace function public.media_clean() returns table (room boolean, old text[])
+-- Espacio. Nada caduca por antigüedad: títulos, fichas, búsquedas e imágenes se quedan para siempre. Solo se borran las listas de
+-- descubrir de hace más de dos semanas (llevan la fecha del día en la consulta y nadie las vuelve a pedir; sus títulos siguen en el
+-- catálogo) y, si las respuestas guardadas pasan de 200 MB, las que llevan más tiempo sin usarse: con la base llena (500 MB en el
+-- plan gratis) dejaría de funcionar todo, también las cuentas. Devuelve si caben más imágenes (800 MB)
+drop function if exists public.media_clean();
+create function public.media_clean() returns boolean
 language plpgsql security invoker set search_path = '' as $$
 begin
-  delete from public.media m where m.key like 'q:%' and (m.fetched_at < now() - interval '170 days'
-    or (m.key like 'q:api:%/discover/%' and m.fetched_at < now() - interval '14 days'));
+  delete from public.media m where m.key like 'q:api:%/discover/%' and m.fetched_at < now() - interval '14 days';
   delete from public.media m using (select x.key, sum(pg_column_size(x.data)) over (order by x.fetched_at desc, x.key) as total
     from public.media x where x.key like 'q:%') s where s.key = m.key and s.total > 200 * 1024 * 1024::bigint;
-  delete from public.catalog c where c.key ~ '^[mt]' and c.fetched_at < now() - interval '170 days';
-  return query select coalesce((select sum(p.size) from public.pics p), 0) < 800 * 1024 * 1024::bigint,
-    coalesce((select array_agg(x.src) from (select p.src from public.pics p where p.at < now() - interval '168 days' limit 500) x), '{}'::text[]);
+  return coalesce((select sum(p.size) from public.pics p), 0) < 800 * 1024 * 1024::bigint;
 end;
 $$;
 

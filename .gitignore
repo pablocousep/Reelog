@@ -9,6 +9,8 @@ android/.kotlin/
 .DS_Store
 # Claves privadas: nunca en el repositorio (copia en el escritorio, en reelog-claves/)
 secrets/
+reelog-claves/
+*.bundle
 *.keystore
 *.jks
 android/keystore.properties

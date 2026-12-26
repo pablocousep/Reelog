@@ -2,7 +2,7 @@
 // Por aquí pasa todo lo que enseñan la web y la app de otros servicios. La primera vez se pide fuera, se enseña y se guarda en
 // public.media (y de ahí, al catálogo: ver supabase/catalogo.sql). Desde entonces sale lo nuestro, pero antes de contestar se compara
 // con lo del proveedor: si ha cambiado algo (notas, episodios, fechas…) va lo nuevo y se actualiza lo guardado. Si el proveedor falla
-// o tarda más de WAIT, va lo nuestro y se actualiza después de contestar.
+// o tarda más de WAIT, va lo nuestro y se actualiza después de contestar. Lo guardado no caduca, tenga el tiempo que tenga.
 //
 // GET ?sec=tmdb&type=all|movie|tv&q=…&p=…  buscar: catálogo propio + TMDB, en una sola lista → { results, total_pages }
 // GET ?sec=games|books&q=…                 buscar: catálogo propio + las funciones games y books → […fichas cortas…]
@@ -34,7 +34,6 @@ const json = (d: unknown, status = 200, maxAge = 0) =>
   });
 const MIN = 60 * 1000, DAY = 24 * 60 * MIN;
 const WAIT = 2500;        // lo que se espera al proveedor cuando ya tenemos copia
-const MAX = 170 * DAY;    // TMDB no deja usar copias de más de seis meses
 /** Trabajo para después de contestar: quien busca no lo espera */
 function later(p: Promise<unknown>) {
   const q = p.catch((e) => console.error("después", e));
@@ -70,7 +69,6 @@ async function remember<T>(key: string, source: string, ask: () => Promise<T>, {
     const { data } = await db.from("media").select("data,fetched_at").eq("key", key).maybeSingle();
     if (data) have = { data: data.data as T, age: Date.now() - new Date(data.fetched_at).getTime() };
   } catch { /* sin copia */ }
-  if (have && have.age > MAX) have = null;
   if (have && have.age < every) return have.data;
   const old = have && !empty(have.data) ? have : null;
   const fresh = ask().then((d) => {
@@ -221,13 +219,11 @@ async function copy(src: string) {
   const { error } = await db.from("pics").upsert({ src, path: pathOf(src), size: b.byteLength, at: new Date().toISOString() });
   if (error) throw error;
 }
-/** Borra lo que TMDB ya no deja guardar. Devuelve si caben más imágenes */
+/** Comprueba el espacio (ver media_clean). Devuelve si caben más imágenes; las guardadas no se borran nunca */
 async function clean(): Promise<boolean> {
   const { data, error } = await db.rpc("media_clean");
   if (error) throw error;
-  const st = (data ?? [])[0] as { room: boolean; old: string[] } | undefined;
-  if (st?.old?.length) { const r = await store().remove(st.old); if (!r.error) await db.from("pics").delete().in("src", st.old); }
-  return !!st?.room;
+  return data === true;
 }
 /** Imágenes que se acaban de enseñar: contesta cuáles ya eran nuestras y copia las demás */
 async function shown(l: unknown): Promise<Response> {
