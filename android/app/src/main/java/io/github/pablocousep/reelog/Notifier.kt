@@ -59,7 +59,7 @@ object Notifier {
         if (wOld != widget) try { Widgets.refresh(c) } catch (e: Throwable) { error(c, e) }
     }
 
-    /** Programa (o cancela) la comprobación periódica según el interruptor de Ajustes. */
+    /** Programa (o cancela) la comprobación periódica según si están activadas (se eligen en la introducción). */
     fun schedule(c: Context) {
         val js = c.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler? ?: return
         if (!enabled(c)) { js.cancel(JOB_ID); return }
@@ -75,7 +75,7 @@ object Notifier {
         }
     }
 
-    /** Guarda el último error (se ve en Ajustes) en vez de cerrar la app. */
+    /** Guarda el último error en vez de cerrar la app. */
     fun error(c: Context, e: Throwable) {
         try { prefs(c).edit().putString("err", e.javaClass.simpleName + ": " + e.message).apply() } catch (_: Throwable) { }
     }

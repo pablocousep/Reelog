@@ -383,11 +383,11 @@ private fun StepListo() {
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(700); nst = Native.notifState() } }
     // Al aparecer el activable de notificaciones se pide el permiso (una sola vez) y queda activado
     LaunchedEffect(Unit) { if (!Store.notifAsked) { Store.notifAsked = true; Store.save(); kotlinx.coroutines.delay(600); Native.setNotif(true); nst = Native.notifState() } }
-    ObHead(Ic.spark, K_RATED, "Últimos detalles", "Puedes cambiarlos cuando quieras en Ajustes.")
-    Group(Modifier.padding(bottom = 20.dp), inSheet = true) {
-        Row0(Ic.shield, "Escudo anti-spoilers", sub = "Difumina los títulos de episodios que no has visto", tile = Color(0xFF32ADE6), trail = { Toggle(Store.spoil) }) { Store.spoil = !Store.spoil; Store.save() }
-        Row0(Ic.spark, "Valorar cada episodio", sub = "Reacción rápida y MVP al marcarlo", tile = Color(0xFFFF9F0A), trail = { Toggle(Store.epPoll) }) { Store.epPoll = !Store.epPoll; Store.save() }
-        Row0(Ic.bell, "Notificaciones", sub = "Nuevos episodios y estrenos de lo que sigues", tile = Color(0xFFFF375F), trail = { Toggle(nst.first) }) {
+    ObHead(Ic.spark, K_RATED, "Últimos detalles", "Puedes volver aquí cuando quieras desde Ajustes.")
+    Group(Modifier.padding(bottom = 20.dp)) {
+        Row0(Ic.shield, "Escudo anti-spoilers", sub = "Difumina los títulos de episodios que no has visto", trail = { Toggle(Store.spoil) }) { Store.spoil = !Store.spoil; Store.save() }
+        Row0(Ic.spark, "Valorar cada episodio", sub = "Reacción rápida y MVP al marcarlo", trail = { Toggle(Store.epPoll) }) { Store.epPoll = !Store.epPoll; Store.save() }
+        Row0(Ic.bell, "Notificaciones", sub = "Nuevos episodios y estrenos de lo que sigues", trail = { Toggle(nst.first) }) {
             Store.notifAsked = true; Store.save(); Native.setNotif(!nst.first); nst = Native.notifState()
         }
     }

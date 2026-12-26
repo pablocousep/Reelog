@@ -275,14 +275,14 @@ fun Group(modifier: Modifier = Modifier.padding(start = 16.dp, end = 16.dp, bott
 
 @Composable
 fun Row0(icon: ImageVector?, name: String, sub: String? = null, count: String? = null, chev: Boolean = true, danger: Boolean = false, disabled: Boolean = false,
-         lead: (@Composable () -> Unit)? = null, trail: (@Composable () -> Unit)? = null, tile: Color = Color(0xFF3A3A3D), onClick: (() -> Unit)? = null) {
+         lead: (@Composable () -> Unit)? = null, trail: (@Composable () -> Unit)? = null, onClick: (() -> Unit)? = null) {
     io.github.pablocousep.reelog.data.Bus.rev.intValue
     if (LocalSheetRows.current) {
         // .sheet .lib-row: alto 52, padding 0 14px, baldosa de 30 (radio 9) con icono de 17, nombre 15/500, subtítulo 12.5 gris
         Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).alpha(if (disabled) .38f else 1f).then(if (onClick != null && !disabled) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = if (danger) Arrangement.Center else Arrangement.Start) {
             if (lead != null) lead()
-            else if (icon != null) Box(Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(if (danger) Color(0x29FF6961) else tile), contentAlignment = Alignment.Center) {
+            else if (icon != null) Box(Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(if (danger) Color(0x29FF6961) else Color(0xFF3A3A3D)), contentAlignment = Alignment.Center) {
                 Icon(icon, null, tint = if (danger) Color(0xFFFF6961) else Color.White, modifier = Modifier.size(17.dp))
             }
             Column((if (danger) Modifier else Modifier.weight(1f)).padding(start = 12.dp, top = 10.dp, bottom = 10.dp)) {
@@ -296,15 +296,15 @@ fun Row0(icon: ImageVector?, name: String, sub: String? = null, count: String? =
         return
     }
     // .lib-row: alto mínimo 58, padding 0 18px, icono de 24 sin fondo, nombre 17.5px, cuenta 16.5px gris, flecha 18 #8e8e93
-    Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).alpha(if (disabled) .38f else 1f).then(if (onClick != null && !disabled) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 18.dp, vertical = 6.dp),
+    Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).alpha(if (disabled) .38f else 1f).then(if (onClick != null && !disabled) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 18.dp, vertical = if (sub.isNullOrEmpty()) 6.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically) {
         if (lead != null) lead()
         else if (icon != null) Box(Modifier.width(26.dp), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = if (danger) C.accent else Color.White, modifier = Modifier.size(24.dp))
+            Icon(icon, null, tint = if (danger) Color(0xFFFF6961) else Color.White, modifier = Modifier.size(24.dp))
         }
         Column(Modifier.weight(1f).padding(start = 16.dp)) {
-            Text(name, color = if (danger) C.accent else Color.White, fontSize = 17.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (!sub.isNullOrEmpty()) Text(sub, color = C.faint, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
+            Text(name, color = if (danger) Color(0xFFFF6961) else Color.White, fontSize = 17.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!sub.isNullOrEmpty()) Text(sub, color = Color(0xFF8E8E93), fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
         }
         if (count != null) Text(count, color = C.dim, fontSize = 16.5.sp, modifier = Modifier.padding(start = 8.dp))
         if (trail != null) trail()

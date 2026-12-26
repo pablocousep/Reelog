@@ -1,9 +1,8 @@
 package io.github.pablocousep.reelog.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.text.SpanStyle
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,13 +24,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.pablocousep.reelog.BuildConfig
@@ -43,7 +47,8 @@ object Native {
     var notifState: () -> Triple<Boolean, Boolean, String> = { Triple(false, false, "") }   // activadas, permitidas, error
     var setNotif: (Boolean) -> Unit = {}
     var testNotif: () -> Unit = {}
-    var openSystemSettings: () -> Unit = {}
+    var crashLog: () -> String = { "" }   // el último cierre por un fallo, hasta que se copia
+    var clearCrash: () -> Unit = {}
     var openUrl: (String) -> Unit = {}
     var exportFile: (String) -> Unit = {}
     var importFile: () -> Unit = {}
@@ -122,7 +127,9 @@ private fun SettingsSheet() {
     Bus.rev.intValue
     H3("Ajustes")
     val u = Cloud.user
-    Row(Modifier.padding(bottom = 16.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.sheetRow).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Como Biblioteca: tarjetas de cristal e iconos blancos, sin baldosas de colores
+    val card = RoundedCornerShape(28.dp); val gap = Modifier.padding(bottom = 16.dp)
+    Row(gap.fillMaxWidth().clip(card).background(Color(0x0EFFFFFF)).border(1.dp, Color(0x1AFFFFFF), card).topLight(.09f, card).padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.border(2.dp, Color(0xFF2C2C2F), CircleShape).padding(2.dp)) { Avatar(56.dp) { Native.pickPhoto() } }
         Column(Modifier.padding(start = 14.dp)) {
             Text(u?.name?.ifEmpty { null } ?: "Tu perfil", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -134,37 +141,24 @@ private fun SettingsSheet() {
             }
         }
     }
-    Group(Modifier.padding(bottom = 14.dp), inSheet = true) {
-        Row0(Ic.data, "Exportar / importar datos", tile = Color(0xFF30A46C)) { Ui.sheet = Sheet.Data }
-    }
-    Group(Modifier.padding(bottom = 14.dp), inSheet = true) {
+    Group(gap) {
         if (Ui.sec == Sec.BOOKS) Unit
-        else if (Ui.sec == Sec.GAMES) Row0(Ic.pad, "Mis plataformas", tile = Color(0xFF30D158), sub = Store.myGPlat.size.let { if (it > 0) "$it plataforma${if (it > 1) "s" else ""}" else "Consolas, Steam, Epic…" }) { Ui.sheet = Sheet.GPlats }
-        else Row0(Ic.play, "Mis plataformas", tile = Color(0xFFE50914), sub = Store.myProv.size.let { if (it > 0) "$it plataforma${if (it > 1) "s" else ""}" else "Elige las que pagas" }) { Ui.sheet = Sheet.MyProv }
-        Row0(Ic.layout, "Personalizar Inicio", tile = Color(0xFF5E5CE6)) { Ui.sheet = Sheet.HomeEdit }
-        Row0(Ic.shield, "Escudo anti-spoilers", tile = Color(0xFF32ADE6), trail = { Toggle(Store.spoil) }) { Store.spoil = !Store.spoil; Store.save() }
-        Row0(Ic.spark, "Valorar cada episodio al verlo", tile = Color(0xFFFF9F0A), trail = { Toggle(Store.epPoll) }) { Store.epPoll = !Store.epPoll; Store.save() }
+        else if (Ui.sec == Sec.GAMES) Row0(Ic.pad, "Mis plataformas", sub = Store.myGPlat.size.let { if (it > 0) "$it plataforma${if (it > 1) "s" else ""}" else "Consolas, Steam, Epic…" }) { Ui.sheet = Sheet.GPlats }
+        else Row0(Ic.play, "Mis plataformas", sub = Store.myProv.size.let { if (it > 0) "$it plataforma${if (it > 1) "s" else ""}" else "Elige las que pagas" }) { Ui.sheet = Sheet.MyProv }
+        Row0(Ic.layout, "Personalizar Inicio") { Ui.sheet = Sheet.HomeEdit }
     }
-    // .nnote: 12.5px gris, con sangría
-    Text(if (Store.spoil) "Escudo activado: los títulos de episodios que no has visto aparecen difuminados y las novedades no dicen cómo se llaman." else "Escudo desactivado: verás títulos y sinopsis de todos los episodios.",
-        color = Color(0xFF8E8E93), fontSize = 12.5.sp, lineHeight = 18.sp, modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 16.dp))
-    Group(Modifier.padding(bottom = 14.dp), inSheet = true) {
-        Row0(Ic.spark, "Ver la introducción", tile = Color(0xFFBF5AF2)) { Ui.sheet = null; Cloud0.launch { kotlinx.coroutines.delay(300); Onb.open(0) } }
+    Group(gap) {
+        Row0(Ic.shield, "Escudo anti-spoilers", sub = "Difumina lo que aún no has visto", trail = { Toggle(Store.spoil) }) { Store.spoil = !Store.spoil; Store.save() }
+        Row0(Ic.star, "Valorar episodios", sub = "Te pregunta qué tal al verlos", trail = { Toggle(Store.epPoll) }) { Store.epPoll = !Store.epPoll; Store.save() }
     }
-    var nst by remember { mutableStateOf(Native.notifState()) }
-    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(700); nst = Native.notifState() } }
-    val (on, ok, err) = nst
-    Group(Modifier.padding(bottom = 8.dp), inSheet = true) {
-        Row0(Ic.bell, "Notificaciones", tile = Color(0xFFFF375F), trail = { Toggle(on) }) { Native.setNotif(!on); Ui.show(if (!on) "Notificaciones activadas" else "Notificaciones desactivadas") }
+    Group(gap) {
+        Row0(Ic.spark, "Ver la introducción") { Ui.sheet = null; Cloud0.launch { kotlinx.coroutines.delay(300); Onb.open(0) } }
     }
-    Text(when {
-        err.isNotEmpty() -> "Algo falló con las notificaciones: ${err.lines().first()}"
-        !on -> "Desactivadas. Actívalas para que el móvil te avise de lo que sigues aunque no abras la app."
-        ok -> "Te avisaremos de episodios nuevos, temporadas anunciadas y estrenos de lo que sigues. Se comprueba cada pocas horas, aunque la app esté cerrada."
-        else -> "Android tiene bloqueadas las notificaciones de Reelog. Toca aquí para permitirlas."
-    }, color = if (err.isNotEmpty() || (on && !ok)) Color(0xFFFF9F0A) else C.faint, fontSize = 12.5.sp, lineHeight = 17.sp,
-        modifier = Modifier.padding(bottom = 14.dp).clickable { if (on && !ok) Native.openSystemSettings() })
-    if (u != null) Group(Modifier.padding(bottom = 14.dp), inSheet = true) { LogoutRow(); DeleteAccountRow() }
+    var crash by remember { mutableStateOf(Native.crashLog()) }
+    if (crash.isNotEmpty()) Group(gap) {
+        Row0(Ic.info, "La app se cerró por un fallo", sub = "Toca para copiar el detalle", chev = false) { Native.copy(crash); Native.clearCrash(); crash = ""; Ui.show("Detalle copiado") }
+    }
+    if (u != null) Group(gap) { LogoutRow(); DeleteAccountRow() }
     val upd = Native.updater
     Text("Tus listas se guardan ${if (u != null) "en tu cuenta y en este dispositivo" else "solo en este dispositivo"}. Datos de películas y series: TMDB. Este producto utiliza la API de TMDB pero no está avalado ni certificado por TMDB. Notas de IMDb obtenidas a través de OMDb; disponibilidad en plataformas de JustWatch.",
         color = C.faint, fontSize = 11.5.sp, lineHeight = 16.sp)
@@ -382,25 +376,16 @@ private fun MyProvSheet() {
 private fun GPlatsSheet() {
     val sel = remember { mutableStateListOf<String>().apply { addAll(Store.myGPlat) } }
     H3("Mis plataformas")
-    P("Marca tus consolas y dónde juegas en PC y en el móvil. En cada juego verás si lo puedes jugar con lo que tienes, y en Inicio podrás quedarte solo con eso.")
-    Column(Modifier.heightIn(max = 470.dp).verticalScroll(rememberScrollState())) {
+    P("Marca dónde juegas. En cada juego verás si lo puedes jugar con lo que tienes, y en Inicio podrás quedarte solo con eso.")
+    // Botones de cristal de dos en dos y en blanco lo elegido, como Pendiente y Terminado en las fichas
+    val max = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * .58f).dp
+    Column(Modifier.heightIn(max = max).verticalScroll(rememberScrollState())) {
         GPlat.ALL.groupBy { it.group }.forEach { (g, l) ->
             Text(g.uppercase(), color = C.faint, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = .7.sp, modifier = Modifier.padding(top = 10.dp, bottom = 9.dp))
-            l.chunked(3).forEach { row ->
-                Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    row.forEach { p ->
-                        val on = p.id in sel
-                        Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (on) Color(0x2230D158) else C.sheetRow).border(1.5.dp, if (on) C.green else Color.Transparent, RoundedCornerShape(14.dp))
-                            .clickable { if (on) sel.remove(p.id) else sel.add(p.id) }.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(Color(p.color)), contentAlignment = Alignment.Center) {
-                                val lg = GLogo.of(p.id)
-                                Icon(lg ?: if (g == "Consolas") Ic.pad else if (g == "PC") Ic.tv else Ic.phone, null, tint = Color.White,
-                                    modifier = if (lg != null) Modifier.size(width = 34.dp, height = 22.dp) else Modifier.size(23.dp))
-                            }
-                            Text(p.name, color = Color.White, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
-                        }
-                    }
-                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            l.chunked(2).forEach { row ->
+                Row(Modifier.padding(bottom = 9.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    row.forEach { p -> GPlatBtn(Modifier.weight(1f), p, p.id in sel) { if (p.id in sel) sel.remove(p.id) else sel.add(p.id) } }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
@@ -408,6 +393,18 @@ private fun GPlatsSheet() {
     Btn("Guardar", Modifier.fillMaxWidth().padding(top = 14.dp)) {
         Store.myGPlat = GPlat.ALL.map { it.id }.filter { it in sel }.toMutableList(); Store.save(); Ui.sheet = null
         Ui.show(if (Store.myGPlat.isNotEmpty()) "Plataformas guardadas" else "Sin plataformas")
+    }
+}
+
+@Composable
+private fun GPlatBtn(mod: Modifier, p: GPlat.P, on: Boolean, onClick: () -> Unit) {
+    val sh = RoundedCornerShape(20.dp)
+    val bg by animateColorAsState(if (on) Color.White else Color(0x14FFFFFF), tween(300), label = "gpb")
+    val fg by animateColorAsState(if (on) Color.Black else Color.White, tween(300), label = "gpf")
+    Row(mod.height(56.dp).press({ Haptic.tick(); onClick() }, .95f).clip(sh).background(bg).border(1.dp, if (on) Color.White else Color(0x24FFFFFF), sh).topLight(if (on) 0f else .16f, sh)
+        .semantics { selected = on }.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(GLogo.of(p.id) ?: if (p.group == "Consolas") Ic.pad else if (p.group == "PC") Ic.tv else Ic.phone, null, tint = fg, modifier = Modifier.size(width = 28.dp, height = 21.dp))
+        Text(p.name, color = fg, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, lineHeight = 16.sp, maxLines = 2, modifier = Modifier.padding(start = 11.dp))
     }
 }
 

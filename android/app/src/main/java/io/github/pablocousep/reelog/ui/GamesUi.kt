@@ -104,15 +104,15 @@ private fun GamesTop() {
     Bus.rev.intValue
     if (Store.myGPlat.isEmpty()) {
         if (Store.gpSkip) return
-        val sh = RoundedCornerShape(18.dp)
-        Row(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp).fillMaxWidth().clip(sh).background(Color(0x1F30D158)).border(1.dp, Color(0x4030D158), sh).padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
+        val sh = RoundedCornerShape(28.dp)
+        Row(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp).fillMaxWidth().clip(sh).background(Color(0x0EFFFFFF)).border(1.dp, Color(0x1AFFFFFF), sh).topLight(.09f, sh).padding(start = 18.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(C.green), contentAlignment = Alignment.Center) { Icon(Ic.pad, null, tint = Color.Black, modifier = Modifier.size(22.dp)) }
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Icon(Ic.pad, null, tint = Color.White, modifier = Modifier.size(26.dp))
+            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                 Text("¿Dónde juegas?", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
                 Text("Elige tus consolas y tiendas y verás qué puedes jugar.", color = C.dim, fontSize = 12.5.sp, lineHeight = 16.sp)
             }
-            Text("Elegir", color = Color.Black, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.press({ Ui.sheet = Sheet.GPlats }, .92f).clip(RoundedCornerShape(11.dp)).background(Color.White).padding(horizontal = 13.dp, vertical = 8.dp))
+            Text("Elegir", color = Color.Black, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.press({ Ui.sheet = Sheet.GPlats }, .92f).clip(CircleShape).background(Color.White).padding(horizontal = 15.dp, vertical = 9.dp))
             Icon(Ic.x, "Ahora no", tint = C.faint, modifier = Modifier.padding(start = 4.dp).size(30.dp).press({ Store.gpSkip = true; Store.save() }).padding(7.dp))
         }
     }

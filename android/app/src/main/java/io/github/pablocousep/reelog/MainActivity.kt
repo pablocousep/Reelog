@@ -123,7 +123,8 @@ class MainActivity : ComponentActivity() {
         withContext(Dispatchers.IO) { Notifier.syncFromStore(applicationContext) }
         // La primera vez pide permiso y activa las notificaciones
         if (!Store.notifAsked && Store.onboarded) { Store.notifAsked = true; Store.save(); delay(2500); setNotif(true) }
-        if (Notifier.prefs(this).getString("crash", "").orEmpty().isNotEmpty()) Ui.show("La app se cerró por un fallo. Tienes el detalle en Ajustes")
+        // Un cierre por un fallo se avisa una vez; el detalle queda en Ajustes hasta que se copia
+        Notifier.prefs(this).let { p -> p.getString("crash", "").orEmpty().let { c -> if (c.isNotEmpty()) { p.edit().remove("crash").putString("crashLog", c).apply(); Ui.show("La app se cerró por un fallo. Tienes el detalle en Ajustes") } } }
     }
     private fun launchLater(ms: Long, b: suspend () -> Unit) = lifecycleScope.launch { delay(ms); try { b() } catch (e: Exception) { } }
 
@@ -133,11 +134,8 @@ class MainActivity : ComponentActivity() {
         Native.testNotif = {
             if (needsPermission()) notifPerm.launch(Notifier.PERM) else Thread { Notifier.test(applicationContext) }.start()
         }
-        Native.openSystemSettings = {
-            val i = if (Build.VERSION.SDK_INT >= 26) Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-            else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
-            try { startActivity(i) } catch (_: Exception) { }
-        }
+        Native.crashLog = { Notifier.prefs(this).getString("crashLog", "").orEmpty() }
+        Native.clearCrash = { Notifier.prefs(this).edit().remove("crashLog").apply() }
         Native.openUrl = { u -> try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))) } catch (e: Exception) { Notifier.error(this, e) } }
         Native.exportFile = { saveDoc.launch("reelog-${Dates.today()}.json") }
         Native.importFile = { openDoc.launch(arrayOf("application/json", "text/plain", "*/*")) }

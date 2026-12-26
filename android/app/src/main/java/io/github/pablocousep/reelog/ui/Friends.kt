@@ -176,17 +176,9 @@ fun FriendsBody() {
             .padding(start = 20.dp, end = 20.dp, top = 26.dp, bottom = 18.dp)) { SetupForm(false) }
         return
     }
-    // Fila de caras, como las historias: la primera invita
+    // Fila de caras, como las historias (para invitar está el botón de arriba)
     val fs = Social.friends   // variable local: así la fila se rehace cuando cambia la lista
-    LazyRow(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-        item(key = "+") {
-            Column(Modifier.width(80.dp).press({ shareInvite() }, .95f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(68.dp).clip(CircleShape).background(Color(0x14FFFFFF)).border(1.dp, Color(0x24FFFFFF), CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(Ic.userPlus, null, tint = Color.White, modifier = Modifier.size(28.dp))
-                }
-                Text("Invitar", color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(top = 7.dp))
-            }
-        }
+    if (fs.isNotEmpty()) LazyRow(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
         items(fs, key = { it.str("user_id") }) { f ->
             Column(Modifier.width(80.dp).press({ Ui.openProfile(f.str("user_id")) }, .95f), horizontalAlignment = Alignment.CenterHorizontally) {
                 SFace(f, 68.dp)
@@ -753,7 +745,7 @@ private fun ProfileBody(id: String, me: Boolean, f: JSONObject?, p: JSONObject) 
         val dir = if (PFT.indexOfFirst { it.first == targetState } > PFT.indexOfFirst { it.first == initialState }) 1 else -1
         (slideInHorizontally(tween(340, easing = CubicBezierEasing(.22f, 1f, .36f, 1f))) { it / 4 * dir } + fadeIn(tween(220))) togetherWith
             (slideOutHorizontally(tween(220)) { -it / 4 * dir } + fadeOut(tween(160))) using SizeTransform(clip = false)
-    }, label = "pfbody") { t -> Column(Modifier.fillMaxWidth().padding(top = if (t == "grid") 2.dp else 12.dp)) { ProfileTab(me, d, t) } }
+    }, label = "pfbody") { t -> Column(Modifier.fillMaxWidth().padding(top = 12.dp)) { ProfileTab(me, d, t) } }
     }
     if (editing) Box(Modifier.matchParentSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } })
     }
@@ -774,7 +766,7 @@ private fun ProfileTab(me: Boolean, d: JSONObject, pt: String) {
     fun item(k: String): Title? = Store.item(k)
     val ratings = d.optJSONObject("ratings")
     if (pt == "grid") {
-        // Lo que ha visto y juega, lo último primero, en una cuadrícula de carátulas (como las fotos de Instagram)
+        // Lo que ha visto y juega, lo último primero, en un mosaico de carátulas de tamaños distintos
         val wa = d.optJSONObject("watchedAt")
         val w = d.optJSONArray("watched").strings().filter { item(it) != null }.sortedByDescending { wa?.str(it).orEmpty() }
         val gs = d.optJSONObject("games")
@@ -782,21 +774,7 @@ private fun ProfileTab(me: Boolean, d: JSONObject, pt: String) {
         val watching = d.optJSONObject("eps")?.keys()?.asSequence()?.filter { item(it) != null }?.toList().orEmpty()
         val ks = (playing + w + watching).distinct().take(90)
         if (ks.isEmpty()) { SoHelp(if (me) "Lo que veas, juegues o leas aparecerá aquí." else "Aún no ha visto nada."); return }
-        Column(Modifier.bleed(18.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            ks.chunked(3).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    row.forEach { k ->
-                        val m = item(k)!!; val r = ratings?.optInt(k, 0) ?: 0
-                        Box(Modifier.weight(1f).aspectRatio(2f / 3f).background(Color(0xFF1C1C1E)).press({ Store.cache.putIfAbsent(k, m); Ui.open(k) }, .97f)) {
-                            Placeholder(m); Img(m.poster, Modifier.fillMaxSize())
-                            if (r > 0) Text("★ $r", color = C.star, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)
-                                .clip(RoundedCornerShape(8.dp)).background(Color(0x99000000)).padding(horizontal = 6.dp, vertical = 1.dp))
-                        }
-                    }
-                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
-        }
+        Box(Modifier.bleed(6.dp)) { Mosaic(ks.map { item(it)!! to (ratings?.optInt(it, 0) ?: 0) }) { m -> Store.cache.putIfAbsent(m.key, m); Ui.open(m.key) } }
         return
     }
     if (pt == "fav") {
