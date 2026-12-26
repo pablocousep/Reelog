@@ -115,6 +115,7 @@ object Explore {
                 fresh = l.filter { it.poster != null && seen.add(it.key) }
             } while (fresh.isEmpty() && page < total && ++tries < 5)
             items = items + fresh
+            if (items.isEmpty()) total = page   // cinco páginas sin nada de esta sección: se da por terminado (y se dice), no se queda en blanco
         } catch (e: Exception) {
             if (tk == token && page == 0) error = "Sin conexión."
         } finally { if (tk == token) loading = false }

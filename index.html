@@ -2025,6 +2025,8 @@ async function loadRemote(){
 const item=k=>CACHE[k]||S.items[k];
 const genresES=()=>Object.values(S.items).forEach(m=>{if(m&&Array.isArray(m.genres))m.genres=m.genres.map(gES);});genresES();
 const KEEP=["key","tmdb","mt","imdb","title","year","date","type","rating","genres","anime","overview","runtime","rtMin","epRun","poster","backdrop","seasons","epTotal","lastAired","nextAir","platforms","dev","stores","endless","author","pages","chapters","volumes","status"];
+/* La petición en marcha (_p) no se guarda: al reabrir quedaba como un objeto vacío y la ficha se creía cargando para siempre */
+const hideP=m=>Object.defineProperty(m,"_p",{value:null,enumerable:false,writable:true,configurable:true});
 function slim(m){const o={};KEEP.forEach(f=>{if(m[f]!==undefined)o[f]=m[f];});return o;}
 function remember(k){const m=item(k);if(m)S.items[k]=slim(m);}
 /* Lo que guardaste antes de existir la sección Anime no sabe si es anime: se pregunta a TMDB una vez, y solo por lo que es de animación */
@@ -2050,7 +2052,7 @@ function ensureFull(m){
  if(isG(m.key))return gFull(m);
  if(isB(m.key))return bFull(m);
  if(m._full)return Promise.resolve(m);
- if(m._p)return m._p;
+ if(m._p&&m._p.then)return m._p;
  if(!m.tmdb){ // demo
   if(m.type==="serie"){const n=parseInt(m.runtime)||1;
    m.seasons=Array.from({length:n},(_,i)=>({n:i+1,count:8}));m.epTotal=n*8;
@@ -2058,7 +2060,7 @@ function ensureFull(m){
   m._full=true;return Promise.resolve(m);
  }
  if(MODE!=="live")return Promise.resolve(m);
- m._p=api(`/${m.mt}/${m.tmdb}`,{append_to_response:"credits,videos,similar,external_ids,watch/providers",include_video_language:"es,en"}).then(d=>{
+ hideP(m);m._p=api(`/${m.mt}/${m.tmdb}`,{append_to_response:"credits,videos,similar,external_ids,watch/providers",include_video_language:"es,en"}).then(d=>{
   m.prov=((d["watch/providers"]||{}).results||{})[REGION]||null;setPV(m.key,m.prov);
   m.imdb=(d.external_ids&&d.external_ids.imdb_id)||d.imdb_id||m.imdb||null;
   if(d.genres&&d.genres.length)m.genres=d.genres.map(g=>gES(g.name));
@@ -2736,6 +2738,7 @@ async function loadExplore(reset){
   const wrap=document.createElement("div");wrap.style.display="contents";wrap.innerHTML=cards(fresh);
   grid.appendChild(wrap);animateIn(wrap);EX.count+=fresh.length;EX.empties=0;
  }else EX.empties++;
+ if(EX.count===0&&EX.empties>=5)EX.total=EX.page;   // cinco páginas sin nada de esta sección: se da por terminado (y se dice), no se queda en blanco
  if(EX.count===0&&EX.page>=EX.total){const o=SEC==="anime"?"cine":"anime",ol=o==="anime"?"Anime":"Cine y series";
   body.innerHTML=EX.other&&q.trim()?empty(o==="anime"?I.torii:I.clap,`Lo que buscas está en ${ol}.`)+`<button class="pillbtn" data-sec="${o}">Ver en ${ol}</button>`:empty(I.search,"Sin resultados.<br>Prueba otro título o cambia los filtros.");}
  else if(EX.page>=EX.total&&EX.page>1)more.innerHTML=`<div class="empty" style="padding:20px"><p>Has llegado al final.</p></div>`;
@@ -3574,9 +3577,9 @@ async function gSearch(s){
 }
 /* Ficha completa: capturas, tráiler, estudio, duración y similares */
 function gFull(m){
- if(m._full)return Promise.resolve(m);if(m._p)return m._p;
+ if(m._full)return Promise.resolve(m);if(m._p&&m._p.then)return m._p;
  if(!CACHE[m.key])CACHE[m.key]=m;
- m._p=gget({op:"game",id:m.key.slice(1)}).then(o=>{gAbsorb(o);GM.err="";m._p=null;if(S.items[m.key]){S.items[m.key]=slim(m);save();}return m;})
+ hideP(m);m._p=gget({op:"game",id:m.key.slice(1)}).then(o=>{gAbsorb(o);GM.err="";m._p=null;if(S.items[m.key]){S.items[m.key]=slim(m);save();}return m;})
   .catch(e=>{m._p=null;GM.err=gErr(e);return m;});
  return m._p;
 }
@@ -3860,9 +3863,9 @@ function bBrowse(){
   .finally(()=>{if(tk!==BK.brTok)return;BK.brBusy=false;if(cur==="home"&&SEC==="books"&&!BK.q.trim())fillBHome(true);});
 }
 function bFull(m){
- if(m._full)return Promise.resolve(m);if(m._p)return m._p;
+ if(m._full)return Promise.resolve(m);if(m._p&&m._p.then)return m._p;
  if(!CACHE[m.key])CACHE[m.key]=m;
- m._p=bget({op:"item",id:m.key}).then(o=>{bAbsorb(o);BK.err="";m._p=null;if(S.items[m.key]){S.items[m.key]=slim(m);save();}return m;})
+ hideP(m);m._p=bget({op:"item",id:m.key}).then(o=>{bAbsorb(o);BK.err="";m._p=null;if(S.items[m.key]){S.items[m.key]=slim(m);save();}return m;})
   .catch(()=>{m._p=null;BK.err="red";return m;});
  return m._p;
 }
