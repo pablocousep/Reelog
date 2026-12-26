@@ -1885,7 +1885,7 @@ function normalize(){
 }
 normalize();
 delete S.demo;if(!S.apiKey)S.apiKey=DEFAULT_KEY;
-function save(){try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}if(NATIVE){clearTimeout(natTimer);natTimer=setTimeout(syncNative,1200);}if(typeof cloudMark==="function")cloudMark();}
+function save(){if(leaving)return;try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}if(NATIVE){clearTimeout(natTimer);natTimer=setTimeout(syncNative,1200);}if(typeof cloudMark==="function")cloudMark();}
 
 /* ---- Fechas ---- */
 function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
@@ -4747,10 +4747,13 @@ const legalAccept=pre=>`${pre} la <a href="${legal("privacidad.html")}" target="
 const legalLinks=()=>`<a href="${legal("privacidad.html")}" target="_blank" rel="noopener">Política de privacidad</a> · <a href="${legal("condiciones.html")}" target="_blank" rel="noopener">Condiciones de uso</a>`;
 const SBKEY="reelog_sync",SYNC_FIELDS=["watchlist","watched","watchedAt","favorites","lists","ratings","activity","items","eps","epv","prefs","home","photo","diary","games"];
 var SY={};try{SY=JSON.parse(localStorage.getItem(SBKEY))||{};}catch(e){SY={};}
+/* Sin biblioteca en este navegador no hay versión común de la que fiarse: se empieza por lo que haya en la nube */
+try{if(localStorage.getItem(SKEY)==null){delete SY.rev;delete SY.base;}}catch(e){}
+var leaving=false;   // cerrando sesión en este navegador
 var syncT=0,syncBusy=false,syncQuiet=false,syncErr="",syncAgain=false;
 const sbOn=()=>!!(SB_URL&&SB_KEY);
 const logged=()=>!!(SY.ses&&SY.ses.access_token&&SY.ses.user);
-function saveSY(){try{localStorage.setItem(SBKEY,JSON.stringify(SY));}catch(e){const b=SY.base;delete SY.base;try{localStorage.setItem(SBKEY,JSON.stringify(SY));}catch(e2){}SY.base=b;}}
+function saveSY(){if(leaving)return;try{localStorage.setItem(SBKEY,JSON.stringify(SY));}catch(e){const b=SY.base;delete SY.base;try{localStorage.setItem(SBKEY,JSON.stringify(SY));}catch(e2){}SY.base=b;}}
 function sbError(d,st){const e=new Error((d&&(d.msg||d.error_description||d.message||d.error))||("HTTP "+st));e.status=st;e.code=d&&(d.error_code||d.code);return e;}
 async function sbRaw(path,o){
  o=o||{};const h={apikey:SB_KEY,"Content-Type":"application/json",...(o.headers||{})};
@@ -4807,6 +4810,12 @@ function merge3(b,l,r,key){
  if(isObj(l)&&isObj(r)){const bb=isObj(b)?b:{},o={};new Set([...Object.keys(l),...Object.keys(r)]).forEach(k=>{const v=merge3(bb[k],l[k],r[k],k);if(v!==undefined)o[k]=v;});return o;}
  return l;
 }
+/* Cuántas cosas hay guardadas en una biblioteca (0 = vacía) */
+const docSize=d=>["watched","watchlist","favorites","lists","ratings","eps","games","diary","activity"].reduce((n,f)=>{const v=d&&d[f];return n+(Array.isArray(v)?v.length:isObj(v)?Object.keys(v).length:0);},0);
+/* Una biblioteca llena que aparece vacía de golpe es un fallo, no un borrado: se recupera del otro lado */
+const docLost=(a,b)=>{const x=docSize(a),y=docSize(b);return (!x&&y>=5)||(!y&&x>=5);};
+/* Punto de partida de la fusión cuando no hay versión común: el lado vacío no aporta nada (ni sus ajustes de fábrica) */
+const docBase=(l,r)=>!docSize(l)?l:!docSize(r)?r:{};
 const snapshot=()=>{const d={};SYNC_FIELDS.forEach(f=>{if(S[f]!==undefined)d[f]=S[f];});return JSON.parse(JSON.stringify(d));};
 function applyDoc(d){
  const before=JSON.stringify(snapshot());
@@ -4828,32 +4837,35 @@ async function pushDoc(data,rev){
  return Array.isArray(r)&&r.length?rev+1:null;
 }
 async function cloudSync(){
- if(!sbOn()||!logged())return false;
+ if(leaving||!sbOn()||!logged())return false;
  if(syncBusy){syncAgain=true;return false;}
- syncBusy=true;clearTimeout(syncT);paintSyncRow();
+ syncBusy=true;clearTimeout(syncT);paintSyncRow();let known=false;
  try{
   for(let n=0;n<4;n++){
    const uid=SY.ses.user.id,rows=await sb(`/rest/v1/libraries?user_id=eq.${uid}&select=data,rev`),row=rows&&rows[0];
-   const local=snapshot();let doc,rev;
+   const local=snapshot(),lost=!!row&&docLost(local,row.data);let doc,rev;
+   if(row&&SY.rev==null)known=true;   // primera vez en este dispositivo con una cuenta que ya existía
    if(!row){doc=local;rev=await pushDoc(doc,null).catch(e=>{if(e.status===409)return null;throw e;});}
-   else if(row.rev===SY.rev&&SY.base){   // nadie más ha tocado la nube
+   else if(row.rev===SY.rev&&SY.base&&!lost){   // nadie más ha tocado la nube
     if(sameJ(local,SY.base)){SY.dirty=false;break;}
     doc=local;rev=await pushDoc(doc,row.rev);
    }else{
-    doc=merge3(SY.base||{},local,row.data||{});applyDoc(doc);doc=snapshot();setTimeout(animeScan,800);
+    doc=merge3(lost||!SY.base?docBase(local,row.data||{}):SY.base,local,row.data||{});applyDoc(doc);doc=snapshot();setTimeout(animeScan,800);
     rev=sameJ(doc,row.data)?row.rev:await pushDoc(doc,row.rev);
    }
    if(rev!=null){SY.rev=rev;SY.base=doc;SY.dirty=false;break;}
   }
-  SY.last=Date.now();syncErr="";saveSY();return true;
+  SY.last=Date.now();syncErr="";saveSY();if(known)obKnown();return true;
  }catch(e){syncErr=syncExplain(e);SY.dirty=true;saveSY();return false;}
  finally{syncBusy=false;paintSyncRow();if($("csheet").classList.contains("open"))paintSyncStatus();if(syncAgain){syncAgain=false;cloudMark();}}
 }
 /* Lo llama save(): sube los cambios unos segundos después */
-function cloudMark(){if(syncQuiet||!sbOn()||!logged())return;SY.dirty=true;clearTimeout(syncT);syncT=setTimeout(cloudSync,900);}
+function cloudMark(){if(leaving||syncQuiet||!sbOn()||!logged())return;SY.dirty=true;clearTimeout(syncT);syncT=setTimeout(cloudSync,900);}
 document.addEventListener("visibilitychange",()=>{if(document.hidden){if(SY.dirty&&logged())cloudSync();}else if(logged()&&Date.now()-(SY.last||0)>60e3)cloudSync();});
 window.addEventListener("online",()=>{if(logged())cloudSync();});
 setInterval(()=>{if(logged()&&!document.hidden)cloudSync();},20e3);
+/* Sesión cerrada en otra pestaña: esta también sale, sin guardar nada */
+window.addEventListener("storage",e=>{if((e.key===SBKEY||e.key===null)&&e.newValue===null&&logged()){leaving=true;location.reload();}});
 
 /* ---- Cuenta ---- */
 async function cloudAuth(mode,px){
@@ -4871,11 +4883,10 @@ async function cloudAuth(mode,px){
 /* Tras entrar (correo o Google): primera vez en este dispositivo, se fusiona con lo que ya hay en la nube */
 async function afterLogin(){
  SY.rev=null;SY.base=null;saveSY();
- const u=SY.ses.user;if(!S.photo&&u.avatar){S.photo=u.avatar;save();document.querySelectorAll(".topbar .avatar").forEach(paintAvatar);}
- const ok=await cloudSync();paintSyncRow();
+ const u=SY.ses.user,ok=await cloudSync();paintSyncRow();
+ if(!S.photo&&u.avatar){S.photo=u.avatar;save();document.querySelectorAll(".topbar .avatar").forEach(paintAvatar);}   // después de sincronizar: la foto de la cuenta manda
  toast(ok?`¡Hola${u.name?", "+u.name.split(" ")[0]:""}! Tus datos están sincronizados`:"Sesión iniciada");
- if(typeof obAfterLogin==="function")obAfterLogin();
- soCheckName();
+ obAfterLogin();
  return ok;
 }
 
@@ -4964,9 +4975,12 @@ async function cloudLogout(btn){
   toast("Se borrarán los datos de este dispositivo; seguirán en tu cuenta");return;}
  logoutArm=0;if(lbl&&lbl.dataset.t)lbl.textContent="Guardando en tu cuenta…";
  /* Antes de borrar nada, todo lo pendiente tiene que estar en la nube */
- const ok=await cloudSync();
+ let ok=await cloudSync();
+ for(let i=0;i<4&&(!ok||SY.dirty)&&!syncErr;i++){await new Promise(r=>setTimeout(r,500));ok=await cloudSync();}   // ya había otra en marcha o acaba de cambiar algo
  if(!ok||SY.dirty){if(lbl&&lbl.dataset.t)lbl.textContent=lbl.dataset.t;toast("No se pudo guardar en tu cuenta. Conéctate a internet y vuelve a intentarlo");return;}
- try{await sbRaw("/auth/v1/logout",{method:"POST"});}catch(e){}
+ /* Desde aquí este navegador no guarda ni sube nada más: si no, la copia ya vaciada acababa en la cuenta */
+ leaving=true;clearTimeout(syncT);
+ try{await sbRaw("/auth/v1/logout?scope=local",{method:"POST"});}catch(e){}   // solo este dispositivo
  /* Borra la biblioteca de este dispositivo y vuelve a la pantalla de iniciar sesión */
  try{const keep=["reelog_imdb","reelog_omdb_day"];
   for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith("reelog_")&&!keep.includes(k))localStorage.removeItem(k);}
@@ -5085,8 +5099,8 @@ async function soCheckName(){
  try{await socLoad(true);}catch(e){}
  if(!SOC.t||SOC.err||SOC.me)return;
  SO_ASK=true;
- if($("onb")&&$("onb").classList.contains("open")){obPaint();return;}   // en la bienvenida se elige en el paso de la cuenta
- soAskSheet();
+ if(obIsOpen()){obPaint();return;}   // en la bienvenida se elige en el paso de la cuenta
+ setTimeout(soAskSheet,$("onb").classList.contains("open")?450:0);
 }
 function soAskSheet(){
  if(!SO_ASK||SOC.me)return;
@@ -5491,7 +5505,7 @@ paintSyncRow();
    has visto → ajustes finales. Se puede volver a ver desde Ajustes.
    ========================================================================= */
 const OBKEY="reelog_ob";
-var OB={step:0,email:false,picks:new Set()};
+var OB={step:0,email:false,wait:false,picks:new Set()};
 const OB_STEPS=["hola","cuenta","importar","visto","listo"];
 let BOOTING=true;   // cargando el catálogo al arrancar
 function obFresh(){return !S.watched.length&&!S.watchlist.length&&!Object.keys(S.eps).length&&!S.lists.length&&!Object.keys(S.ratings).length;}
@@ -5538,7 +5552,9 @@ function obPaint(){
    <button class="btn obmain" data-obnext>Empezar</button>
    <p class="oblegal">${legalLinks()}</p>`;
  }else if(st==="cuenta"){
-  if(logged()&&SO_ASK&&!SOC.me){
+  if(OB.wait){
+   body=`<div class="obhead"><div class="obicon k-soon">${I.cloud}</div><h2>Entrando en tu cuenta…</h2><p>Un momento, estamos buscando tu biblioteca.</p></div><div class="spin"></div>`;
+  }else if(logged()&&SO_ASK&&!SOC.me){
    body=`<div class="socsetup in obso">${setupHTML(false,2)}</div><button class="linkbtn" data-obskipso>Ahora no</button>`;
   }else if(logged()){const u=SY.ses.user;
    body=`<div class="obhead"><div class="obicon k-watched">${I.check}</div><h2>¡Hola${u.name?", "+esc(u.name.split(" ")[0]):""}!</h2>
@@ -5602,7 +5618,16 @@ function obPaint(){
  animateIn(card.querySelector(".obbody"));
 }
 /* Tras entrar con Google o correo durante la introducción */
-function obAfterLogin(){if($("onb").classList.contains("open")&&OB_STEPS[OB.step]==="cuenta")obPaint();}
+const obIsOpen=()=>{const c=$("onb").classList;return c.contains("open")&&!c.contains("closing");};
+async function obAfterLogin(){
+ if(!obIsOpen()||OB.step>1){obWait(false);soCheckName();return;}
+ OB.step=1;OB.email=false;obWait(true);
+ await Promise.race([soCheckName(),new Promise(r=>setTimeout(r,5000))]);   // si falta el nombre de usuario, se pide aquí mismo
+ obWait(false);
+}
+function obWait(on){const was=OB.wait;OB.wait=on;if((on||was)&&obIsOpen()&&OB_STEPS[OB.step]==="cuenta")obPaint();}
+/* La cuenta ya existía: en este dispositivo se entra directo, sin repetir la bienvenida */
+function obKnown(){if(obIsOpen()&&OB.step<=1){OB.wait=false;obClose();}}
 function obSavePicks(){
  OB.picks.forEach(k=>{if(!has(S.watched,k)){remember(k);S.watched.push(k);const i=S.watchlist.indexOf(k);if(i>=0)S.watchlist.splice(i,1);logAct(k,"watched");}});
  OB.picks.clear();save();
@@ -6102,13 +6127,14 @@ window.scrollTo(0,0);
  /* La bienvenida se abre ya, antes de cargar el catálogo: así no se ve antes Inicio cargando por detrás */
  const obAt=(()=>{try{const v=localStorage.getItem(OBKEY);return v==null?null:+v;}catch(e){return null;}})();
  if(!S.onboarded&&!obFresh()){S.onboarded=true;save();}           // quien ya usaba la app no ve la introducción
- if(!logged())obOpen(0,true);                      // cuenta obligatoria: sin sesión se empieza por la bienvenida
+ OB.wait=/access_token=/.test(OAUTH_HASH)&&!/type=recovery/.test(OAUTH_HASH);
+ if(!logged())obOpen(OAUTH_HASH?1:0,true);         // cuenta obligatoria: sin sesión se empieza por la bienvenida (al volver de Google, por la cuenta)
  else if(!S.onboarded)obOpen(obAt!=null?obAt:0,true);
  renderHome(true);try{await loadRemote();}catch(e){goOff(e);}
  BOOTING=false;obBgRefresh();setTimeout(animeScan,2500);
  if(MODE==="live")await preloadAll([DATA.trending[0]&&DATA.trending[0].backdrop,...DATA.trending.map(m=>m.poster),...DATA.movies.map(m=>m.poster),...DATA.series.map(m=>m.poster)],3000);
  renderHome();animateIn($("view-home"));paintNewsBadge();window.scrollTo(0,0);
- if(OAUTH_HASH)finishOAuth(OAUTH_HASH);else if(logged())cloudSync();
+ if(OAUTH_HASH)finishOAuth(OAUTH_HASH).then(ok=>{if(!ok)obWait(false);});else if(logged())cloudSync();
  if(logged())setTimeout(()=>socLoad().then(()=>{paintNewsBadge();handleInvite();}),2000);   // amigos: solicitudes, recomendaciones e invitaciones
  else if(PEND_INV&&sbOn())setTimeout(()=>{show("activity");toast("Entra en tu cuenta para añadir a @"+PEND_INV);},1200);
  setTimeout(()=>pvRefresh(),2500);

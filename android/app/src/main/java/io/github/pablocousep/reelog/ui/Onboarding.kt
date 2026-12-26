@@ -59,10 +59,13 @@ object Onb {
 
     /** Al arrancar (antes del primer fotograma, para que no se vea Inicio por detrás) */
     fun boot() {
+        Cloud.onKnown = { known() }
         if (!Store.onboarded && !fresh()) { Store.onboarded = true; Store.save() }
         if (!Cloud.logged()) open(0)   // cuenta obligatoria: sin sesión no se puede usar Reelog (empieza por la bienvenida)
         else if (!Store.onboarded) open(Kv.read(KEY)?.toIntOrNull() ?: 0)
     }
+    /** La cuenta ya existía: en este dispositivo se entra directo, sin repetir la bienvenida */
+    private fun known() { if (!closing && step != null && step!! <= 1) close() }
     fun open(s: Int) { closing = false; go(s) }
     fun go(s: Int) { step = s.coerceIn(0, STEPS.size - 1); mode = null; Kv.write(KEY, step.toString()) }
     fun next() {
@@ -107,7 +110,7 @@ fun Onboarding() {
                 .statusBarsPadding().navigationBarsPadding().padding(start = 22.dp, end = 22.dp, top = 20.dp, bottom = if (bar) 110.dp else 26.dp)) {
                 ObDots(st, Modifier.padding(top = if (name == "visto") 6.dp else 0.dp, bottom = 22.dp))
                 // Cada paso entra subiendo (.obbody.enter)
-                key(st, Onb.mode, Cloud.user?.id) {
+                key(st, Onb.mode, Cloud.user?.id, Cloud.entering) {
                     val a = remember { Animatable(0f) }
                     LaunchedEffect(Unit) { a.animateTo(1f, tween(550, easing = CubicBezierEasing(.22f, 1f, .36f, 1f))) }
                     Column(Modifier.graphicsLayer { alpha = a.value; translationY = (1 - a.value) * 18.dp.toPx() }) {
@@ -248,6 +251,11 @@ private fun ObFeat(icon: ImageVector, k: Color, b: String, t: String) {
 @Composable
 private fun StepCuenta() {
     val u = Cloud.user
+    if (Cloud.entering) {
+        ObHead(Ic.cloud, K_SOON, "Entrando en tu cuenta…", "Un momento, estamos buscando tu biblioteca.")
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Spin() }
+        return
+    }
     // Recién entrado y sin nombre de usuario: se elige aquí mismo
     if (u != null && io.github.pablocousep.reelog.data.Social.askName && io.github.pablocousep.reelog.data.Social.me == null) {
         SetupForm(false) { Onb.next() }

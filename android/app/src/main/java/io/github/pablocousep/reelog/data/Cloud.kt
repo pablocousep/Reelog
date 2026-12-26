@@ -10,7 +10,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -32,13 +34,20 @@ object Cloud {
     var err by mutableStateOf(""); private set
     var busy by mutableStateOf(false); private set
     var lastSync by mutableStateOf(0L); private set
+    /** Sesión recién abierta: se está mirando qué hay en la cuenta */
+    var entering by mutableStateOf(false); private set
+    /** Primera sincronización en este dispositivo con una cuenta que ya existía */
+    var onKnown: (() -> Unit)? = null
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var pending: Job? = null
     private var again = false
     private var quiet = false
     private val lock = Mutex()
 
-    fun init() { sy = Kv.obj(FILE); readUser(); lastSync = sy.optLong("last") }
+    fun init() {
+        sy = Kv.obj(FILE); readUser(); lastSync = sy.optLong("last")
+        if (!Store.hasLocalFile()) { sy.remove("rev"); sy.remove("base") }   // sin biblioteca aquí no hay versión común de la que fiarse
+    }
     private fun saveSY() { Kv.write(FILE, sy.toString()) }
     private fun readUser() {
         val u = sy.optJSONObject("ses")?.optJSONObject("user")
@@ -143,6 +152,14 @@ object Cloud {
         return l
     }
 
+    /** Cuántas cosas hay guardadas en una biblioteca (0 = vacía) */
+    fun docSize(d: JSONObject?): Int = if (d == null) 0 else listOf("watched", "watchlist", "favorites", "lists", "ratings", "eps", "games", "diary", "activity")
+        .sumOf { f -> when (val v = d.opt(f)) { is JSONArray -> v.length(); is JSONObject -> v.length(); else -> 0 } }
+    /** Una biblioteca llena que aparece vacía de golpe es un fallo, no un borrado: se recupera del otro lado */
+    fun docLost(a: JSONObject?, b: JSONObject?): Boolean { val x = docSize(a); val y = docSize(b); return (x == 0 && y >= 5) || (y == 0 && x >= 5) }
+    /** Punto de partida de la fusión cuando no hay versión común: el lado vacío no aporta nada (ni sus ajustes de fábrica) */
+    private fun docBase(l: JSONObject, r: JSONObject): JSONObject = if (docSize(l) == 0) l else if (docSize(r) == 0) r else JSONObject()
+
     /** Guarda en la nube solo si la versión no ha cambiado (rev): si otro dispositivo se adelantó, se vuelve a fusionar */
     private suspend fun push(data: JSONObject, rev: Int?): Int? {
         val uid = user!!.id; val now = isoUtc()
@@ -157,7 +174,7 @@ object Cloud {
     suspend fun sync(): Boolean {
         if (!logged()) return false
         if (!lock.tryLock()) { again = true; return false }
-        busy = true
+        busy = true; var known = false
         try {
             for (attempt in 0 until 4) {
                 val uid = user!!.id
@@ -166,16 +183,18 @@ object Cloud {
                 val local = Store.snapshot()
                 val base = sy.optJSONObject("base")
                 val myRev = if (sy.has("rev") && !sy.isNull("rev")) sy.optInt("rev") else null
+                val lost = row != null && docLost(local, row.optJSONObject("data"))
+                if (row != null && myRev == null) known = true
                 var doc: JSONObject; val rev: Int?
                 if (row == null) {
                     doc = local
                     rev = try { push(doc, null) } catch (e: HttpError) { if (e.status == 409) null else throw e }
-                } else if (row.optInt("rev") == myRev && base != null) {   // nadie más ha tocado la nube
+                } else if (row.optInt("rev") == myRev && base != null && !lost) {   // nadie más ha tocado la nube
                     if (jeq(local, base)) { sy.put("dirty", false); break }
                     doc = local; rev = push(doc, row.optInt("rev"))
                 } else {
                     val remote = row.optJSONObject("data") ?: JSONObject()
-                    doc = merge3(base ?: JSONObject(), local, remote) as JSONObject
+                    doc = merge3(if (lost || base == null) docBase(local, remote) else base, local, remote) as JSONObject
                     quiet = true; Store.applyDoc(doc); quiet = false
                     scope.launch { kotlinx.coroutines.delay(800); Tmdb.animeScan() }   // lo que llega de otro dispositivo, a su sección
                     doc = Store.snapshot()
@@ -184,6 +203,7 @@ object Cloud {
                 if (rev != null) { sy.put("rev", rev); sy.put("base", doc); sy.put("dirty", false); break }
             }
             sy.put("last", System.currentTimeMillis()); lastSync = System.currentTimeMillis(); err = ""; saveSY()
+            if (known) onKnown?.invoke()
             return true
         } catch (e: Exception) {
             err = explain(e); sy.put("dirty", true); saveSY(); return false
@@ -216,11 +236,13 @@ object Cloud {
     /** Tras entrar: primera vez en este dispositivo, se fusiona con lo que ya hay en la nube */
     suspend fun afterLogin(): Boolean {
         sy.remove("rev"); sy.remove("base"); saveSY()
-        val u = user
-        if (Store.photo == null && u != null && u.avatar.isNotEmpty()) { Store.photo = u.avatar; Store.save() }
-        val ok = sync()
-        try { Social.checkName() } catch (e: Exception) { }
-        return ok
+        entering = true
+        try {
+            val ok = sync(); val u = user
+            if (Store.photo == null && u != null && u.avatar.isNotEmpty()) { Store.photo = u.avatar; Store.save() }   // después de sincronizar: la foto de la cuenta manda
+            try { withTimeoutOrNull(5000) { Social.checkName() } } catch (e: Exception) { }
+            return ok
+        } finally { entering = false }
     }
 
     /** Google desde la app: el ID token de Credential Manager se cambia por una sesión de Supabase */
@@ -260,11 +282,16 @@ object Cloud {
 
     /** Cierra sesión: antes de borrar nada, todo lo pendiente tiene que estar en la nube */
     suspend fun logout(): String? {
-        val ok = sync()
+        var ok = sync()
+        for (i in 0 until 4) { if ((ok && !dirty) || err.isNotEmpty()) break; delay(500); ok = sync() }   // ya había otra en marcha o acaba de cambiar algo
         if (!ok || dirty) return "No se pudo guardar en tu cuenta. Conéctate a internet y vuelve a intentarlo"
-        try { raw("/auth/v1/logout", "POST") } catch (e: Exception) { }
-        sy = JSONObject(); saveSY(); readUser(); Social.clear()
-        Store.load(JSONObject()); Store.persist(); Bus.bump()   // como la web: vuelve a la introducción, en «Guarda tu biblioteca»
+        // Con la sincronización parada: una a medias podría devolver la biblioteca a este dispositivo o subirla ya vacía
+        lock.withLock {
+            pending?.cancel()
+            try { raw("/auth/v1/logout?scope=local", "POST") } catch (e: Exception) { }   // solo este dispositivo
+            sy = JSONObject(); saveSY(); readUser(); Social.clear()
+            Store.load(JSONObject()); Store.persist(); Bus.bump()   // como la web: vuelve a la introducción, en «Guarda tu biblioteca»
+        }
         return null
     }
 
