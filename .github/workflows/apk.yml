@@ -45,24 +45,25 @@ jobs:
 
       - name: Preparar el archivo
         run: |
-          cp android/app/build/outputs/apk/github/release/app-github-release.apk reelog.apk
-          cp android/app/build/outputs/bundle/playRelease/app-play-release.aab reelog.aab
+          cp android/app/build/outputs/apk/github/release/app-github-release.apk LogEmAll.apk
+          cp android/app/build/outputs/bundle/playRelease/app-play-release.aab LogEmAll.aab
+          cp LogEmAll.apk reelog.apk   # las versiones anteriores al cambio de nombre se actualizan pidiendo «reelog.apk»; quitar cuando no quede ninguna
           printf '{"versionCode":%s,"versionName":"1.0"}\n' "$VC" > version.json
 
       - uses: actions/upload-artifact@v4
         with:
-          name: reelog-apk
+          name: logemall-apk
           path: |
-            reelog.apk
-            reelog.aab
+            LogEmAll.apk
+            LogEmAll.aab
 
       - name: Publicar en Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           # Una sola release «LogEmAll 1.0»: cada compilación sustituye a la anterior
-          # La app instalada se actualiza sola desde aquí: mira version.json y descarga reelog.apk (el repositorio es público)
+          # La app instalada se actualiza sola desde aquí: mira version.json y descarga LogEmAll.apk (el repositorio es público)
           gh release delete v1.0 --cleanup-tag -y || true
-          gh release create v1.0 reelog.apk reelog.aab version.json --latest \
+          gh release create v1.0 LogEmAll.apk LogEmAll.aab reelog.apk version.json --latest \
             --title "LogEmAll 1.0" \
-            --notes "reelog.apk: para instalar en el móvil (hay que permitir «instalar apps desconocidas»). reelog.aab: para subir a Google Play."
+            --notes "LogEmAll.apk: para instalar en el móvil (hay que permitir «instalar apps desconocidas»). LogEmAll.aab: para subir a Google Play. reelog.apk es el mismo archivo con el nombre antiguo, para que se actualicen las apps ya instaladas."

@@ -10,7 +10,7 @@ LogEmAll (se llamaba Reelog hasta diciembre de 2026) es una app para llevar la c
 - **Web:** https://reelog.netlify.app, publicada en Netlify desde la carpeta `dist` (ver `netlify.toml`).
 - **Base de datos y cuentas:** Supabase, proyecto `dyxuvlfmzaoeezchatlv` (https://dyxuvlfmzaoeezchatlv.supabase.co). Inicio de sesión con correo y con Google.
 - **Google Cloud:** proyecto nuevo «Reelog» (cliente OAuth para el inicio de sesión con Google). El proyecto antiguo «Cinevault» (`cinevault-514418`) ya no se usa.
-- **Correo de contacto público:** pablocousep@gmail.com.
+- **Correo de contacto público:** logemall@proton.me (los correos automáticos siguen saliendo por Brevo desde el Gmail).
 - **Archivos del repo que necesitas:**
   - `supabase/correos.md`: plantillas de correo en español.
   - `supabase/schema.sql`: la base de datos (ya aplicada, no hace falta volver a ejecutarla).

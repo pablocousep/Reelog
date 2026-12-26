@@ -35,6 +35,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.*
@@ -195,6 +196,7 @@ fun AppRoot(onExit: () -> Unit) {
     if (s != null) {
         val st = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(onDismissRequest = { Ui.closeSheet() }, sheetState = st, containerColor = C.sheet, scrimColor = Color(0x99000000),
+            properties = ModalBottomSheetProperties(isAppearanceLightStatusBars = false, isAppearanceLightNavigationBars = false),   // la app es oscura aunque el móvil esté en claro
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), dragHandle = { Box(Modifier.padding(top = 10.dp, bottom = 8.dp).size(36.dp, 5.dp).clip(CircleShape).background(Color(0xFF48484A))) }) {
             NoGlass { AnimatedContent(s, transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) }, label = "sheet") { SheetBody(it) } }
         }

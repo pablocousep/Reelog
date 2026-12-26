@@ -70,7 +70,7 @@ class Updater(private val act: Activity) {
         if (apk.exists() && isValid(apk, code)) { set(cur.copy(state = "ready")); return }
         set(cur.copy(state = "downloading", progress = 0))
         val tmp = File(apk.path + ".part")
-        download(BuildConfig.UPDATE_BASE + "latest/download/reelog.apk", tmp)
+        download(BuildConfig.UPDATE_BASE + "latest/download/LogEmAll.apk", tmp)
         if (!isValid(tmp, code)) { tmp.delete(); throw Exception("El archivo descargado no es la versión esperada") }
         if (!tmp.renameTo(apk)) throw Exception("No se pudo guardar la actualización")
         set(cur.copy(state = "ready"))
@@ -101,7 +101,7 @@ class Updater(private val act: Activity) {
                 if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
                 val id = pi.createSession(p)
                 val s = pi.openSession(id)
-                FileInputStream(apk).use { inp -> s.openWrite("reelog.apk", 0, apk.length()).use { out -> inp.copyTo(out, 64 * 1024); s.fsync(out) } }
+                FileInputStream(apk).use { inp -> s.openWrite("LogEmAll.apk", 0, apk.length()).use { out -> inp.copyTo(out, 64 * 1024); s.fsync(out) } }
                 val i = Intent(act, UpdateStatus::class.java)
                 val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
                 s.commit(PendingIntent.getBroadcast(act, 41, i, flags).intentSender)

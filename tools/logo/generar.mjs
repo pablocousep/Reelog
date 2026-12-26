@@ -43,7 +43,7 @@ const borde=r=>{const P=[[205,503],[300,492],[332,392],[446,374]],o=[];for(let i
 const f=n=>+n.toFixed(1),pie=r=>"M"+borde(r).map(v=>v.map(f).join(",")).join("L")+"L498,374C522,374 541,388 541,412C541,462 500,503 440,503Z";
 const rr=(x,y,w,h,r)=>`M${f(x+r)},${f(y)}h${f(w-2*r)}a${r},${r} 0 0 1 ${r},${r}v${f(h-2*r)}a${r},${r} 0 0 1 ${-r},${r}h${f(2*r-w)}a${r},${r} 0 0 1 ${-r},${-r}v${f(2*r-h)}a${r},${r} 0 0 1 ${r},${-r}z`;
 const L1=(r,g=0)=>BODY.replace(/z$/,"Z")+rr(233-g/2,284-g/2,24+g,46+g,11+g/2)+rr(284-g/2,284-g/2,24+g,46+g,11+g/2)+pie(r);
-const chispas=[[396,152,-68],[427,179,-32],[435,220,8]].map(([x,y,a])=>`<group android:translateX="${x}" android:translateY="${y}" android:rotation="${a}"><path android:fillColor="#FFFFFF" android:pathData="${rr(-20,-9.5,40,19,7)}" /></group>`).join("\n        ");
+const chispas=[[396,152,-68],[427,179,-32],[435,220,8]].map(([x,y,a])=>`<group android:translateX="${x}" android:translateY="${y}" android:rotation="${a}"><path android:fillColor="#FFFFFF" android:pathData="${rr(-21,-11,42,22,8)}" /></group>`).join("\n        ");
 const vec=(com,w,h,vw,vh,s,x,y,in_)=>`<?xml version="1.0" encoding="utf-8"?>
 <!-- ${com} (sale de tools/logo/generar.mjs) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
@@ -54,7 +54,8 @@ const vec=(com,w,h,vw,vh,s,x,y,in_)=>`<?xml version="1.0" encoding="utf-8"?>
 </vector>
 `;
 const ruta=d=>`<path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="${d}" />`;
-writeFileSync(join(RES,"drawable/ic_launcher_monochrome.xml"),vec("Icono temático de Material You: la L de LogEmAll en un color",108,108,432,432,.5119,39.4,62.5,ruta(L1(10))+"\n        "+chispas));
+// Icono temático: 45 dp de alto, como los de Google, con ojos y pliegue algo más abiertos para que se lean
+writeFileSync(join(RES,"drawable/ic_launcher_monochrome.xml"),vec("Icono temático de Material You: la L de LogEmAll en un color",108,108,432,432,.44,65.5,84,ruta(L1(13,5))+"\n        "+chispas));
 // Notificaciones y widgets: solo la L, con ojos y pliegue algo más grandes para que se vean en 24 dp
 writeFileSync(join(RES,"drawable/ic_stat_logo.xml"),vec("La L de LogEmAll en un color, para la barra de estado y los widgets",24,24,24,24,.0535,-6.457,-4.05,ruta(L1(15,8))));
 // Rótulo: 200 × 80 dp es lo que pide la pantalla de arranque de Android 12

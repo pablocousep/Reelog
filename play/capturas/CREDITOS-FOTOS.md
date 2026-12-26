@@ -1,14 +1,12 @@
-# Fotos de perfil de los usuarios de prueba
+# Fotos de perfil de los usuarios de ejemplo
 
-Las caras que aparecen como «amigos» en las capturas de `play/capturas/social` y en los usuarios de prueba de Supabase
-(`prueba_lucia`, `prueba_marcos`, `prueba_irene`, `prueba_dani`, `prueba_sara`) son fotos gratuitas de Unsplash,
-con la [Licencia de Unsplash](https://unsplash.com/license) (uso libre, también comercial, sin atribución obligatoria).
-Las personas fotografiadas no tienen relación con Reelog. Recortadas a 112×112 px.
+Las personas que aparecen en las capturas y en el vídeo no usan LogEmAll ni tienen relación con la app: los nombres y los datos son inventados y las caras son fotos gratuitas de [StockSnap](https://stocksnap.io), publicadas con licencia [CC0](https://stocksnap.io/license) (uso libre, también comercial, sin atribución obligatoria). Están recortadas y reducidas.
 
-| Usuario | Foto | Autor |
+| Usuario | Foto en StockSnap | Autor |
 |---|---|---|
-| Lucía | https://unsplash.com/photos/mEZ3PoFGs_k | Michael Dam (@michaeldam) |
-| Marcos | https://unsplash.com/photos/DItYlc26zVI | Christian Buehner (@christianbuehner) |
-| Irene | https://unsplash.com/photos/Ll9YOG20UFI | Nolan Manning (@nolanrmanning) |
-| Dani | https://unsplash.com/photos/H982yXJ7vOk | sergey mikheev (@exegii) |
-| Sara | https://unsplash.com/photos/u68jZr7ky0I | Connor Wilkins (@wilks_and_cookies) |
+| Noa Varela | 7RKWHUXLMQ | Christian Mackie |
+| Lucía Ferreiro | W6GFOSFAXA | Matt Moloney |
+| Marcos Rivas | RK2MKDNDJQ | Matt Moloney |
+| Irene Castro | ZEXCRGH1GV | Joseph L. Etchingham |
+| Dani Otero | 6QXAIH13O6 | Kristin Hardwick |
+| Sara | GYS5RYVTKI | Kristin Hardwick |
