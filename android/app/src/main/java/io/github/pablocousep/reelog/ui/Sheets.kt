@@ -737,6 +737,7 @@ private fun PersonSheet(id: Int) {
     var tab by remember(id) { mutableStateOf("cast") }
     var more by remember(id) { mutableStateOf(false) }
     LaunchedEffect(id) {
+        io.github.pablocousep.reelog.data.Tmdb.connected()
         if (io.github.pablocousep.reelog.data.Tmdb.mode != "live") { err = "Sin conexión con el catálogo."; return@LaunchedEffect }
         try {
             val p = io.github.pablocousep.reelog.data.Tmdb.person(id)

@@ -82,10 +82,11 @@ fun GamesHome() {
         }
         Games.hero?.takeIf { f(listOf(it)).isNotEmpty() }?.let { h -> item(key = "ghero") { Hero(h) } }   // el juego del momento, como el destacado de Cine y series
         val playing = Store.gamesIn("playing"); val pend = Store.gamesIn("pending").reversed()
+        if (Games.popular.isEmpty() && (Games.loading || Games.err.isEmpty())) item(key = "load") { Loader(playing.isEmpty() && pend.isEmpty()) }
         if (playing.isNotEmpty()) { item { SectionTitle("Jugando ahora") { Ui.tab = "games" } }; item { Rail(playing, Ui::open, Act::quickAdd) } }
         if (pend.isNotEmpty()) { item { SectionTitle("Pendientes de jugar") { Ui.libList = "watchlist"; Ui.tab = "library" } }; item { Rail(pend, Ui::open, Act::quickAdd) } }
         if (Games.popular.isEmpty()) {
-            item { if (Games.loading) Spin() else if (Games.err.isNotEmpty()) GamesErr() }
+            if (!Games.loading && Games.err.isNotEmpty()) item { GamesErr() }
             return@TabPage
         }
         val today = Dates.today()

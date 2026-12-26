@@ -27,6 +27,8 @@ export const LOGOS={
  crema:{bg:CREMA,g:s=>enc(cristal("c",oscura(TINTA,CREMA))+ojos(W)+CH(CORAL),s)},
  negro:{bg:NEGRO,g:s=>enc(cristal("n",clara(NEGRO,"#8E93A6"))+ojos(NEGRO)+CH(CORAL),s)},
 };
+// La L blanca sin ojos ni chispas ni halo (en sus coordenadas): la animación de carga los dibuja aparte para poder moverlos
+export const MASCOTA=cristal("n",clara(NEGRO,"#8E93A6")).replace(/<g filter="url\(#n3\)"[\s\S]*?<\/g>/,"").replace(/<filter id="n3"[\s\S]*?<\/filter>/,"");
 // Rótulo propio, dibujado a trazo (sin tipografías de terceros)
 export const rotulo=(c1,c2,h=60)=>{const p=(d,c)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="35" stroke-linecap="round" stroke-linejoin="round"/>`;let x=18,o="";
  o+=p(`M${x} -162V-18H${x+78}`,c1);x+=78+34;                      // L

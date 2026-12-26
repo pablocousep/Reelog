@@ -2,7 +2,7 @@
 // Uso: node tools/logo/generar.mjs   (necesita playwright con Chromium, y Python con Pillow para los WebP;
 //      si playwright no está en el proyecto, PLAYWRIGHT=/ruta/a/node_modules/)
 import {createRequire} from "module"; import {writeFileSync,mkdirSync,rmSync,mkdtempSync} from "fs"; import {execFileSync} from "child_process"; import {tmpdir} from "os"; import {join,dirname} from "path"; import {fileURLToPath} from "url";
-import {LOGOS,BODY,FOOT,CORAL,rotulo} from "./logo.mjs";
+import {LOGOS,BODY,FOOT,CORAL,MASCOTA,rotulo} from "./logo.mjs";
 const {chromium}=createRequire(process.env.PLAYWRIGHT||import.meta.url)("playwright");
 const R=join(dirname(fileURLToPath(import.meta.url)),"../.."),RES=join(R,"android/app/src/main/res"),T=mkdtempSync(join(tmpdir(),"logo-"));
 const S=(vb,inner,s=512)=>`<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="${vb}">${inner}</svg>`;
@@ -10,10 +10,12 @@ const {crema,negro}=LOGOS;
 const redondo=l=>`<defs><clipPath id="m"><rect width="512" height="512" rx="116"/></clipPath></defs><g clip-path="url(#m)"><rect width="512" height="512" fill="${l.bg}"/>${l.g()}</g>`;
 const lleno=(l,s)=>`<rect width="512" height="512" fill="${l.bg}"/>${l.g(s)}`;
 const suelto="40 40 432 432";   // la L sin fondo, recortada
+const cuerpo="104 65 470 470";  // la L de la animación de carga
 
 /* ---- Vectores de la web ---- */
 writeFileSync(join(R,"icon.svg"),S("0 0 512 512",redondo(crema)));
 writeFileSync(join(R,"logo.svg"),S(suelto,negro.g(),432));
+writeFileSync(join(R,"mascota.svg"),S(cuerpo,MASCOTA,470));
 writeFileSync(join(R,"rotulo.svg"),rotulo("#fff",CORAL,60));
 
 /* ---- Imágenes ---- */
@@ -32,6 +34,7 @@ for(const [d,k] of [["mdpi",1],["hdpi",1.5],["xhdpi",2],["xxhdpi",3],["xxxhdpi",
  const t=join(T,`${n}-${d}.png`);await foto(S("-128 -128 768 768",l.g()),108*k,t);webp.push(t,join(dir,n+"_foreground.webp"));   // 108 dp, lo visible son 72
 }
 const t=join(T,"logo.png");await foto(S(suelto,negro.g()),640,t);mkdirSync(join(RES,"drawable-nodpi"),{recursive:true});webp.push(t,join(RES,"drawable-nodpi/logo.webp"));
+const mt=join(T,"mascota.png");await foto(S(cuerpo,MASCOTA),470,mt);webp.push(mt,join(RES,"drawable-nodpi/mascota.webp"));
 await b.close();
 execFileSync("python3",["-c","import sys;from PIL import Image\na=sys.argv[1:]\nfor i in range(0,len(a),2):Image.open(a[i]).save(a[i+1],lossless=True,quality=100,method=6)",...webp]);
 rmSync(T,{recursive:true});

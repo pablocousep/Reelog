@@ -328,6 +328,34 @@
   .snack button{border:0;border-radius:15px;background:#fff;color:#000;font-weight:700;font-size:13px;padding:9px 13px;cursor:pointer;white-space:nowrap;transition:transform .2s var(--spring)}
   .snack button:active{transform:scale(.92)}
   @keyframes rot{to{transform:rotate(360deg)}}
+  /* Carga con la mascota: cada 1,2 s le cae una cosa de una sección, la mira, le salen las chispas y se la guarda.
+     Empieza y acaba en la postura del logo. Los mismos tiempos están en la app (Loader.kt) */
+  .lmas{--T:1.2s;margin:6px 16px 8px;aspect-ratio:16/10;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:fadein .3s both}
+  .lmas.solo{aspect-ratio:auto;min-height:62vh;min-height:62dvh}
+  .lmas svg.lm{width:190px;height:190px;overflow:visible;display:block}
+  .lmas.solo svg.lm{width:230px;height:230px}
+  .lm g,.lm rect,.lm circle{transform-origin:0 0}
+  .lm .lm-b{transform-origin:300px 503px;animation:lmb var(--T) linear infinite}
+  .lm .lm-l{animation:lml var(--T) linear infinite}
+  .lm .lm-p{transform-origin:270px 307px;animation:lmp var(--T) linear infinite}
+  .lm .lm-d{animation:lmd var(--T) linear infinite}
+  .lm .lm-i{opacity:0;animation:lmi calc(var(--T)*4) linear calc(var(--T)*var(--n)) infinite}
+  .lm .lm-g{opacity:0;animation:lmg calc(var(--T)*4) linear calc(var(--T)*var(--n)) infinite}
+  .lmas p{margin:2px 0 0;font-size:13.5px;color:var(--text-dim);text-align:center;opacity:0;animation:fadein .5s 7s both}
+  @keyframes lmb{0%{transform:none;animation-timing-function:ease-in-out}20%{transform:scale(.985,1.025);animation-timing-function:ease-in}34%{transform:none;animation-timing-function:ease-out}
+   40%{transform:scale(1.06,.9);animation-timing-function:ease-in-out}50%{transform:scale(.97,1.04);animation-timing-function:ease-in-out}58%{transform:none;animation-timing-function:ease-in-out}
+   68%{transform:rotate(5deg);animation-timing-function:ease-in-out}80%{transform:rotate(-1.5deg) scale(1.07,1.03);animation-timing-function:ease-in-out}90%{transform:scale(.985,1.01);animation-timing-function:ease-in-out}100%{transform:none}}
+  @keyframes lml{0%{transform:none;animation-timing-function:ease-out}10%{transform:translate(18px,-32px);animation-timing-function:ease-in}34%{transform:translate(18px,0);animation-timing-function:linear}
+   58%{transform:translate(18px,0);animation-timing-function:ease-in-out}74%{transform:translate(6px,8px);animation-timing-function:ease-in-out}100%{transform:none}}
+  @keyframes lmp{0%,34%{transform:none}38%{transform:scaleY(.45)}46%,70%{transform:none}76%,84%{transform:scaleY(.14)}92%,100%{transform:none}}
+  @keyframes lmd{0%{transform:none;opacity:1;animation-timing-function:ease-in}10%,33%{transform:translateX(-26px) scale(.2,.6);opacity:0;animation-timing-function:cubic-bezier(.2,.9,.3,1)}
+   43%{transform:translateX(13px) scale(1.25,1.05);opacity:1;animation-timing-function:ease-in-out}54%,100%{transform:none;opacity:1}}
+  @keyframes lmi{0%{transform:translate(520px,20px) rotate(38deg) scale(.7);opacity:0;animation-timing-function:cubic-bezier(.45,0,.9,.6)}2%{opacity:1}
+   8.5%{transform:translate(456px,318px) rotate(0) scale(1);opacity:1;animation-timing-function:ease-out}11.5%{transform:translate(454px,290px) rotate(-7deg) scale(1);animation-timing-function:ease-in}
+   14.5%,16%{transform:translate(452px,318px) rotate(0) scale(1);opacity:1;animation-timing-function:cubic-bezier(.5,-.2,.8,.5)}
+   20%{transform:translate(290px,350px) rotate(-70deg) scale(.22);opacity:1}20.6%,100%{transform:translate(290px,350px) rotate(-70deg) scale(.1);opacity:0}}
+  @keyframes lmg{0%,8%{opacity:0}10.5%{opacity:.34}20%{opacity:.2}25%,100%{opacity:0}}
+  @media (prefers-reduced-motion:reduce){.lm *{animation:none!important}.lmas p{display:none}}
   /* Actualización del APK de GitHub: aviso flotante encima de la barra de navegación */
   .updbar{position:fixed;left:50%;bottom:calc(98px + env(safe-area-inset-bottom,0px));z-index:84;width:min(440px,calc(100vw - 28px));transform:translateX(-50%) translateY(24px) scale(.96);opacity:0;pointer-events:none;
     display:flex;align-items:center;gap:12px;padding:10px 10px 10px 12px;border-radius:24px;background:rgba(36,36,40,.82);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);
@@ -554,6 +582,8 @@
     .ct{font-size:14px}
     .hero{aspect-ratio:auto;height:clamp(280px,48vh,540px)}
     .hero .hb{padding:26px 30px}
+    .lmas{aspect-ratio:auto;height:clamp(280px,48vh,540px)}
+    .lmas svg.lm,.lmas.solo svg.lm{width:270px;height:270px}
     .hero h3{font-size:36px}
     .hero .hm{font-size:14px}
     .topbar .sb{max-width:620px;margin-right:auto}
@@ -1918,8 +1948,11 @@ function inDays(s){const n=Math.round((new Date(s+"T12:00:00")-new Date(TODAY+"T
 /* ---- Datos ---- */
 const CACHE={};DEMO.forEach(m=>CACHE[m.key]=m);
 Object.values(S.items).forEach(m=>{if(m&&m.key&&!CACHE[m.key])CACHE[m.key]=m;});
-let MODE="off",LASTERR=null;   // "live" | "off" (sin conexión) | "demo" (solo si se elige a mano)
-function goOff(e){LASTERR=e||null;MODE="off";DATAS.cine={trending:[],movies:[],series:[],upcoming:[]};DATAS.anime={trending:[],movies:[],series:[],upcoming:[]};useData();}
+let MODE="load",LASTERR=null;   // "load" (conectando) | "live" | "off" (sin conexión) | "demo" (solo si se elige a mano)
+const onMode=[];   // lo que espera a que acabe de conectar
+const connected=()=>MODE==="load"?new Promise(r=>onMode.push(r)):Promise.resolve();
+function setMode(m){MODE=m;onMode.splice(0).forEach(f=>f());}
+function goOff(e){LASTERR=e||null;setMode("off");DATAS.cine={trending:[],movies:[],series:[],upcoming:[]};DATAS.anime={trending:[],movies:[],series:[],upcoming:[]};useData();}
 let DATA={trending:[],movies:[],series:[],upcoming:[]};
 /* Cine y Anime tienen sus propias listas (tendencias, populares, estrenos): DATA es la de la sección abierta */
 const DATAS={cine:DATA,anime:{trending:[],movies:[],series:[],upcoming:[]}};
@@ -1934,7 +1967,7 @@ const GEN={movie:{},tv:{},mlist:[],tlist:[]};
 const SEAS={};
 
 function useDemo(){
- MODE="demo";
+ setMode("demo");
  const up=[DEMO[10],DEMO[0],DEMO[8]];up.forEach((m,i)=>m.date=plusDays([6,13,27][i]));
  DATAS.cine={trending:[5,2,8,0,10,9].map(i=>DEMO[i]),movies:DEMO.filter(m=>m.type==="película"),series:DEMO.filter(m=>m.type==="serie"),upcoming:up};useData();
 }
@@ -1964,6 +1997,11 @@ function mapT(r,forced){
  CACHE[key]=it;return it;
 }
 const mapAll=(d,f)=>(d.results||[]).map(r=>mapT(r,f)).filter(Boolean);
+/* Si falla en el acto, puede que aún se esté cogiendo la red: un segundo intento antes de darla por perdida */
+async function connect(){
+ const t=Date.now();
+ try{await loadRemote();}catch(e){if(Date.now()-t>3000)throw e;await new Promise(r=>setTimeout(r,1200));await loadRemote();}
+}
 async function loadRemote(){
  const [gm,gt]=await Promise.all([api("/genre/movie/list"),api("/genre/tv/list")]);
  GEN.movie={};GEN.tv={};gt.genres.forEach(g=>g.name=gES(g.name));gm.genres.forEach(g=>GEN.movie[g.id]=g.name);gt.genres.forEach(g=>GEN.tv[g.id]=g.name);
@@ -1982,7 +2020,7 @@ async function loadRemote(){
  const hi=air.findIndex(m=>m.backdrop);if(hi>0)air.unshift(air.splice(hi,1)[0]);
  DATAS.anime={trending:air,movies:onlyA(mapAll(am,"movie")),series:onlyA(mapAll(as,"tv")),upcoming:onlyA(mapAll(au,"movie"))};
  useData();
- MODE="live";
+ setMode("live");
 }
 const item=k=>CACHE[k]||S.items[k];
 const genresES=()=>Object.values(S.items).forEach(m=>{if(m&&Array.isArray(m.genres))m.genres=m.genres.map(gES);});genresES();
@@ -2436,16 +2474,26 @@ function offHTML(){
  return `<div class="empty"><div class="ico">${I.info}</div><p><b style="color:#fff;font-size:16px">Sin conexión</b><br><br>${esc(explain(LASTERR))}</p>
   <div style="display:flex;gap:9px;margin-top:20px"><button class="btn ghost" data-settings>Ajustes</button><button class="btn" data-retry>Reintentar</button></div></div>`;
 }
+/* La mascota mientras llega el catálogo: caza una cosa de cada sección, empezando por la que está abierta */
+function loaderHTML(solo){
+ const i=Math.max(0,SECS.findIndex(x=>x[0]===SEC)),l=SECS.map((x,n)=>SECS[(i+n)%SECS.length]),C={cine:"#ff453a",anime:"#bf5af2",games:"#30d158",books:"#ff9f0a"};
+ const each=f=>l.map(([id,,ic],n)=>f(id,ic(),n)).join("");
+ return `<div class="lmas${solo?" solo":""}" role="status" aria-label="Cargando"><svg class="lm" viewBox="84 0 500 540" aria-hidden="true"><defs>${each(id=>`<radialGradient id="lg-${id}"><stop stop-color="${C[id]}"/><stop offset="1" stop-color="${C[id]}" stop-opacity="0"/></radialGradient>`)}</defs>
+  ${each((id,ic,n)=>`<circle class="lm-g" style="--n:${n}" cx="345" cy="340" r="290" fill="url(#lg-${id})"/>`)}
+  <g class="lm-b"><image href="mascota.svg" x="104" y="65" width="470" height="470"/><g class="lm-l"><g class="lm-p" fill="#0b0b0d"><rect x="233" y="284" width="24" height="46" rx="11"/><rect x="284" y="284" width="24" height="46" rx="11"/></g></g></g>
+  ${[[396,152,-68],[427,179,-32],[435,220,8]].map(([x,y,a])=>`<g transform="translate(${x} ${y}) rotate(${a})"><rect class="lm-d" x="-20" y="-9.5" width="40" height="19" rx="7" fill="#ff5147"/></g>`).join("")}
+  ${each((id,ic,n)=>`<g class="lm-i" style="--n:${n};color:${C[id]}">${ic.replace("<svg ",'<svg x="-54" y="-54" width="108" height="108" ')}</g>`)}</svg><p>Está tardando un poco más de lo normal…</p></div>`;
+}
 async function reconnect(){
- if(cur==="home")renderHome(true);
- try{await loadRemote();LASTERR=null;toast("Conectado");}catch(e){goOff(e);}
+ MODE="load";if(cur==="home")renderHome();
+ try{await connect();LASTERR=null;toast("Conectado");}catch(e){goOff(e);}
  show(cur,true);
 }
 /* Inicio: destacado y carruseles; al buscar o filtrar se muestran solo los resultados */
 const exploring=()=>!!(q.trim()||genre||fcount());
 let homeMode="rails";
 function paintClear(){const x=document.querySelector("#view-home .sbx");if(x)x.classList.toggle("on",exploring());}
-function renderHome(loading){
+function renderHome(){
  if(SEC==="games")return renderGHome();
  if(SEC==="books")return renderBHome();
  $("view-home").innerHTML=`${topbar(`<div class="sb">${I.search}<input id="si" type="search" placeholder="Buscar…" value="${esc(q)}" autocomplete="off"><button class="sbx" data-clearsearch aria-label="Borrar búsqueda">${I.x}</button></div>`,
@@ -2453,28 +2501,29 @@ function renderHome(loading){
  <div id="homeMain"></div>`;
  $("si").addEventListener("input",e=>{q=e.target.value;paintClear();clearTimeout(exTimer);
   exTimer=setTimeout(()=>{if((exploring()?"explore":"rails")!==homeMode)fillHome();else loadExplore(true);},MODE==="live"?380:120);});
- fillHome(loading);
+ fillHome();
 }
-function fillHome(loading){
+function fillHome(){
  const main=$("homeMain");if(!main)return;
  const prev=homeMode;homeMode=exploring()?"explore":"rails";paintClear();
  const ex=`<div class="chips" id="chips"></div><div class="subhead" id="exHead"></div><div id="exBody"></div><div id="exMore"></div>`;
  if(homeMode==="explore"){main.innerHTML=ex;renderChips();loadExplore(true);if(prev!=="explore")window.scrollTo(0,0);return;}
- if(loading){main.innerHTML=`<div class="hero sk"></div><div class="section"><h2>Tendencias</h2><div class="rail">${skel(5)}</div></div><div class="section"><h2>Películas populares</h2><div class="rail">${skel(5)}</div></div>`;return;}
+ const ld=MODE==="load",cont=contHTML(),wl=wlRail(),solo=!cont&&!wl;
  const h=DATA.trending[0],on=new Set(S.home.filter(b=>b.on).map(b=>b.id));
  const B={
-  hero:()=>h?`<div class="hero" data-open="${h.key}" data-imdb="${h.key}" style="background:${grad(h.key)}">${img(h.backdrop)}<div class="scrim"></div>
+  hero:()=>ld?loaderHTML(solo):h?`<div class="hero" data-open="${h.key}" data-imdb="${h.key}" style="background:${grad(h.key)}">${img(h.backdrop)}<div class="scrim"></div>
    <div class="hb"><div class="tag">Destacado de la semana</div><h3>${esc(h.title)}</h3>
    <div class="hm">${heroMeta(h)}</div></div></div>`:"",
-  cont:()=>`<div class="section" id="homeCont">${contHTML()}</div>`,
-  wl:()=>`<div class="section" id="homeWl">${wlRail()}</div>`,
-  rec:()=>MODE==="off"?"":`<div class="section" id="homeRec">${recHTML()}</div>`,
-  trend:()=>MODE==="off"?"":`<div class="section"><h2 data-preset="trend">${SEC==="anime"?"En emisión":"Tendencias"} ${I.chev}</h2><div class="rail">${cards(DATA.trending.slice(1))}</div></div>`,
-  movies:()=>MODE==="off"?"":`<div class="section"><h2 data-preset="movie">${SEC==="anime"?"Películas de anime":"Películas populares"} ${I.chev}</h2><div class="rail">${cards(DATA.movies)}</div></div>`,
-  series:()=>MODE==="off"?"":`<div class="section"><h2 data-preset="tv">Series que arrasan ${I.chev}</h2><div class="rail">${cards(DATA.series)}</div></div>`
+  cont:()=>`<div class="section" id="homeCont">${cont}</div>`,
+  wl:()=>`<div class="section" id="homeWl">${wl}</div>`,
+  rec:()=>MODE!=="live"&&MODE!=="demo"?"":`<div class="section" id="homeRec">${recHTML()}</div>`,
+  trend:()=>MODE!=="live"&&MODE!=="demo"?"":`<div class="section"><h2 data-preset="trend">${SEC==="anime"?"En emisión":"Tendencias"} ${I.chev}</h2><div class="rail">${cards(DATA.trending.slice(1))}</div></div>`,
+  movies:()=>MODE!=="live"&&MODE!=="demo"?"":`<div class="section"><h2 data-preset="movie">${SEC==="anime"?"Películas de anime":"Películas populares"} ${I.chev}</h2><div class="rail">${cards(DATA.movies)}</div></div>`,
+  series:()=>MODE!=="live"&&MODE!=="demo"?"":`<div class="section"><h2 data-preset="tv">Series que arrasan ${I.chev}</h2><div class="rail">${cards(DATA.series)}</div></div>`
  };
  main.innerHTML=S.home.filter(b=>on.has(b.id)&&B[b.id]).map(b=>B[b.id]()).join("")+
-  (MODE==="off"?offHTML():`<div class="section" id="exploreSec"><h2>Explorar</h2></div>${ex}`);
+  (ld?(on.has("hero")?"":loaderHTML(solo)):MODE==="off"?offHTML():`<div class="section" id="exploreSec"><h2>Explorar</h2></div>${ex}`);
+ if(ld)return;
  if(MODE!=="off"){renderChips();loadExplore(true);}
  if(on.has("rec"))loadRecs();
  if(prev!=="rails")window.scrollTo(0,0);
@@ -3038,8 +3087,8 @@ function openDetail(k,from){
  ov.scrollTop=0;ov.classList.add("open");ov.classList.remove("enter");void ov.offsetWidth;ov.classList.add("enter");
  animOpen(from,k,wasOpen);
  if((isG(k)||isB(k))&&!m._full)(isG(k)?gFull:bFull)(m).then(()=>{if(openKey===k){if(m._full)gBackdrop(m);else fillDetail(m);}});   // juego o libro: imagen grande y ficha completa
- (m._full?Promise.resolve():ensureFull(m)).then(()=>wantImdb(k,true));
- if(!m._full)ensureFull(m).then(()=>{if(openKey===k&&m._full){const n2=nextEp(m);curSeason=n2?n2.s:(m.seasons&&m.seasons.length?m.seasons[0].n:1);curEp=n2?n2.e:1;fillDetail(m);}});
+ (m._full?Promise.resolve():connected().then(()=>ensureFull(m))).then(()=>wantImdb(k,true));
+ if(!m._full)connected().then(()=>ensureFull(m)).then(()=>{if(openKey===k&&m._full){const n2=nextEp(m);curSeason=n2?n2.s:(m.seasons&&m.seasons.length?m.seasons[0].n:1);curEp=n2?n2.e:1;fillDetail(m);}});
 }
 const EASE="cubic-bezier(.22,1,.36,1)",RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
 const canAnim=()=>!RM&&!!document.body.animate;
@@ -3613,8 +3662,8 @@ function fillGHome(quiet){
     :miniEmpty(I.search,`Nada de «${esc(s)}» ${gfNote()}.`);}
   setBody(main,h,quiet);return;
  }
- h=gHeroHTML()+`<div id="gMine">${gMineHTML()}</div>`;
- if(!GM.popular.length){setBody(main,h+(GM.err&&!GM.loading?gErrHTML():`<div class="spin"></div>`),quiet);return;}
+ const mine=gMineHTML();h=gHeroHTML()+`<div id="gMine">${mine}</div>`;
+ if(!GM.popular.length){setBody(main,GM.err&&!GM.loading?h+gErrHTML():loaderHTML(!mine)+h,quiet);return;}
  const pop=gF(GM.popular),up=gF(GM.upcoming.filter(m=>m.date&&m.date>=TODAY)),top=gF(GM.top);
  if(pop.length)h+=`<div class="section"><h2>Populares ahora</h2><div class="rail">${cards(pop)}</div></div>`;
  if(up.length)h+=`<div class="section"><h2 data-gcal>Próximos lanzamientos ${I.chev}</h2><div class="rail">${cards(up)}</div></div>`;
@@ -3913,8 +3962,8 @@ function fillBHome(quiet){
    :BK.brBusy||!BK.brEnd?`<div class="spin"></div>`:BK.err?bErrHTML():miniEmpty(I.sliders,"Nada con estos filtros."));
   setBody(main,h+bCredit(),quiet);return;
  }
- h=bHeroHTML()+`<div id="bMine">${bMineHTML()}</div>`;
- if(!BK.home){setBody(main,h+(BK.err&&!BK.loading?bErrHTML():`<div class="spin"></div>`),quiet);return;}
+ const mine=bMineHTML();h=bHeroHTML()+`<div id="bMine">${mine}</div>`;
+ if(!BK.home){setBody(main,BK.err&&!BK.loading?h+bErrHTML():loaderHTML(!mine)+h,quiet);return;}
  BK.home.forEach(x=>{h+=`<div class="section"><h2${BRAIL[x.id]?` data-brail="${x.id}"`:""}>${esc(x.t)}${BRAIL[x.id]?" "+I.chev:""}</h2><div class="rail">${cards(x.l)}</div></div>`;});
  setBody(main,h+bCredit(),quiet);
 }
@@ -6158,7 +6207,7 @@ window.scrollTo(0,0);
  OB.wait=/access_token=/.test(OAUTH_HASH)&&!/type=recovery/.test(OAUTH_HASH);
  if(!logged())obOpen(OAUTH_HASH?1:0,true);         // cuenta obligatoria: sin sesión se empieza por la bienvenida (al volver de Google, por la cuenta)
  else if(!S.onboarded)obOpen(obAt!=null?obAt:0,true);
- renderHome(true);try{await loadRemote();}catch(e){goOff(e);}
+ renderHome();try{await connect();}catch(e){goOff(e);}
  BOOTING=false;obBgRefresh();setTimeout(animeScan,2500);
  if(MODE==="live")await preloadAll([DATA.trending[0]&&DATA.trending[0].backdrop,...DATA.trending.map(m=>m.poster),...DATA.movies.map(m=>m.poster),...DATA.series.map(m=>m.poster)],3000);
  renderHome();animateIn($("view-home"));paintNewsBadge();window.scrollTo(0,0);

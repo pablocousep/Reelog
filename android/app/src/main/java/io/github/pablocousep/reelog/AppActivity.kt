@@ -111,7 +111,7 @@ class AppActivity : ComponentActivity() {
         }
         ready = true
         deliver()
-        try { Tmdb.loadRemote() } catch (e: Exception) { Tmdb.goOff(e) }
+        Tmdb.connect()
         if (Cloud.logged()) Cloud.sync()
         launchLater(2500) { Platforms.refresh() }
         launchLater(3000) { Tmdb.animeScan() }   // lo guardado antes de la sección Anime, a su sitio

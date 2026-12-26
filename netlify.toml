@@ -1,6 +1,6 @@
 # Netlify publica solo la web (no la carpeta android/ ni la clave de firma)
 [build]
-  command = "rm -rf dist && mkdir dist && cp index.html manifest.webmanifest sw.js icon-192.png icon-512.png icon-maskable.png icon.svg logo.svg rotulo.svg apple-touch-icon.png privacidad.html condiciones.html dist/ && cp google*.html dist/ 2>/dev/null || true"
+  command = "rm -rf dist && mkdir dist && cp index.html manifest.webmanifest sw.js icon-192.png icon-512.png icon-maskable.png icon.svg logo.svg mascota.svg rotulo.svg apple-touch-icon.png privacidad.html condiciones.html dist/ && cp google*.html dist/ 2>/dev/null || true"
   publish = "dist"
 
 [[redirects]]

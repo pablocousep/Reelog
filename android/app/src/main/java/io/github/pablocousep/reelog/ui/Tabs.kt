@@ -32,7 +32,7 @@ import io.github.pablocousep.reelog.data.*
 fun SeriesScreen() {
     Bus.rev.intValue
     val l = Store.followedIn(Ui.sec)
-    LaunchedEffect(Unit) { l.filter { !it.full && it.tmdb != 0 }.take(25).forEach { Tmdb.ensureFull(it) } }
+    LaunchedEffect(Tmdb.mode) { l.filter { !it.full && it.tmdb != 0 }.take(25).forEach { Tmdb.ensureFull(it) } }
     LaunchedEffect(Ui.progTab, Tmdb.mode) { if (Ui.progTab == "b" && Tmdb.mode == "live" && Tmdb.tvUpcoming == null) Tmdb.loadTvUpcoming() }
     TabPage {
         item { PageTitle("Series") }
@@ -63,7 +63,7 @@ fun MoviesScreen() {
     val today = Dates.today()
     val p = Store.watchlist.mapNotNull { Store.item(it) }.filter { it.type == "película" && Sec.of(it.key) == Ui.sec }
     val recent = Store.watched.mapNotNull { Store.item(it) }.filter { it.type == "película" && Sec.of(it.key) == Ui.sec }.sortedByDescending { Store.watchedAt[it.key].orEmpty() }.take(15)
-    LaunchedEffect(Unit) { (p + recent).filter { !it.full && it.tmdb != 0 }.take(25).forEach { Tmdb.ensureFull(it) } }
+    LaunchedEffect(Tmdb.mode) { (p + recent).filter { !it.full && it.tmdb != 0 }.take(25).forEach { Tmdb.ensureFull(it) } }
     TabPage {
         item { PageTitle("Películas") }
         item { Segmented(listOf("a" to "Mis películas", "b" to "Calendario"), Ui.movTab, { Ui.movTab = it }) }

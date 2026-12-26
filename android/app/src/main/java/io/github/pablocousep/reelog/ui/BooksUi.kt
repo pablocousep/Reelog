@@ -94,6 +94,7 @@ fun BooksHome() {
         }
         if (bf.count == 0) Books.hero.firstOrNull()?.let { h -> item(key = "bhero") { Hero(h, "TENDENCIA DE LA SEMANA") } }
         val rd = f(Store.booksIn("playing")); val pend = f(Store.booksIn("pending")).reversed()
+        if (bf.count == 0 && Books.home == null && (Books.loading || Books.err.isEmpty())) item(key = "load") { Loader(rd.isEmpty() && pend.isEmpty()) }
         if (rd.isNotEmpty()) { item { SectionTitle("Leyendo ahora") { Ui.tab = "books" } }; item { Rail(rd, Ui::open, Act::quickAdd) } }
         if (pend.isNotEmpty()) { item { SectionTitle("Quiero leer") { Ui.libList = "watchlist"; Ui.tab = "library" } }; item { Rail(pend, Ui::open, Act::quickAdd) } }
         if (bf.count > 0) {
@@ -110,7 +111,7 @@ fun BooksHome() {
             return@TabPage
         }
         val home = Books.home
-        if (home == null) { item { if (Books.err.isNotEmpty() && !Books.loading) BooksErr() else Spin() }; return@TabPage }
+        if (home == null) { if (Books.err.isNotEmpty() && !Books.loading) item { BooksErr() }; return@TabPage }
         home.forEach { r ->
             val go = Books.RAIL[r.id]
             item { if (go != null) SectionTitle(r.t) { Ui.saveBf(BFilters(go.first, go.second)) } else SectionTitle(r.t) }

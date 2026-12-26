@@ -3,11 +3,15 @@ package io.github.pablocousep.reelog.data
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -25,7 +29,7 @@ object Tmdb {
     const val REGION = "ES"
     private const val BDSIZE = "w780"
 
-    var mode by mutableStateOf("off")          // "live" | "off"
+    var mode by mutableStateOf("load")         // "load" (conectando) | "live" | "off" (sin conexión)
     var lastErr: Throwable? = null
     var trending by mutableStateOf<List<Title>>(emptyList())
     var movies by mutableStateOf<List<Title>>(emptyList())
@@ -119,6 +123,21 @@ object Tmdb {
         return PersonInfo(id, d.str("name"), d.strOrNull("profile_path")?.let { IMG + "w185" + it }, d.str("known_for_department"),
             d.strOrNull("birthday"), d.strOrNull("deathday"), d.strOrNull("place_of_birth"), bio, cast.map { it.key }, dir.map { it.key })
     }
+
+    /** Se conecta con el catálogo. Mientras tanto no está «sin conexión», sino «conectando» */
+    suspend fun connect(): Boolean {
+        if (mode != "live") mode = "load"
+        val t = System.currentTimeMillis()
+        for (n in 0..1) try { loadRemote(); return true } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            // Si ha fallado en el acto, puede que el móvil aún esté cogiendo la red: un segundo intento antes de darla por perdida
+            if (n == 1 || System.currentTimeMillis() - t > 3000) { goOff(e); return false }
+            delay(1200)
+        }
+        return false
+    }
+
+    /** Espera a que acabe el primer intento de conexión (no usar en segundo plano: ahí nadie conecta) */
+    suspend fun connected() { snapshotFlow { mode }.first { it != "load" } }
 
     suspend fun loadRemote() = coroutineScope {
         val (gm, gt) = listOf(async { api("/genre/movie/list") }, async { api("/genre/tv/list") }).awaitAll()

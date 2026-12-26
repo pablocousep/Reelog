@@ -33,6 +33,8 @@ import io.github.pablocousep.reelog.data.Store
 import io.github.pablocousep.reelog.data.Tmdb
 import io.github.pablocousep.reelog.data.cap
 import kotlinx.coroutines.delay
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import kotlinx.coroutines.launch
 
 @Composable
@@ -105,14 +107,16 @@ fun HomeScreen() {
                 IconBtn(Ic.gear, { Ui.sheet = Sheet.Settings })
             })
     }) {
-        if (!exploring) homeBlocks(live)
-        if (!live) item { Offline { scope.launch { reconnect() } } }
-        else exploreItems()
+        val loading = Tmdb.mode == "load"
+        if (!exploring) homeBlocks(live, loading)
+        if (live) exploreItems()
+        else if (!loading) item { Offline { scope.launch { reconnect() } } }
+        else if (exploring) item(key = "load") { Loader(true) }
     }
 }
 
 suspend fun reconnect() {
-    try { Tmdb.loadRemote(); Ui.show("Conectado") } catch (e: Exception) { Tmdb.goOff(e) }
+    if (Tmdb.connect()) Ui.show("Conectado")
 }
 
 @Composable
@@ -128,19 +132,19 @@ fun Offline(onRetry: () -> Unit) {
     }
 }
 
-private fun LazyListScope.homeBlocks(live: Boolean) {
+private fun LazyListScope.homeBlocks(live: Boolean, loading: Boolean) {
     val on = Store.home.filter { it.on }.map { it.id }
+    val cont = if ("cont" in on) Store.followedIn(Ui.sec).filter { it.seasons != null && Store.nextEp(it) != null && Store.watchedCount(it.key) > 0 }.take(3) else emptyList()
+    val wl = if ("wl" in on) Store.watchlist.filter { io.github.pablocousep.reelog.data.Sec.of(it) == Ui.sec }.mapNotNull { Store.item(it) }.reversed() else emptyList()
+    val solo = cont.isEmpty() && wl.isEmpty()
     on.forEach { id ->
         when (id) {
-            "hero" -> Tmdb.trending.firstOrNull()?.let { h -> item(key = "hero") { Hero(h) } }
-            "cont" -> {
-                val l = Store.followedIn(Ui.sec).filter { it.seasons != null && Store.nextEp(it) != null && Store.watchedCount(it.key) > 0 }.take(3)
-                if (l.isNotEmpty()) item(key = "cont") {
-                    Column { SectionTitle("Continuar viendo") { Ui.tab = "progress" }; l.forEach { SeriesRow(it, Ui::open, Act::markNext) } }
-                }
+            // Mientras carga, la mascota ocupa el sitio del destacado: al llegar, lo de debajo no se mueve
+            "hero" -> { val h = Tmdb.trending.firstOrNull(); if (loading || h != null) item(key = "hero") { Crossfade(if (loading) null else h, animationSpec = tween(350), label = "destacado") { x -> if (x == null) Loader(solo) else Hero(x) } } }
+            "cont" -> if (cont.isNotEmpty()) item(key = "cont") {
+                Column { SectionTitle("Continuar viendo") { Ui.tab = "progress" }; cont.forEach { SeriesRow(it, Ui::open, Act::markNext) } }
             }
             "wl" -> {
-                val wl = Store.watchlist.filter { io.github.pablocousep.reelog.data.Sec.of(it) == Ui.sec }.mapNotNull { Store.item(it) }.reversed()
                 if (wl.isNotEmpty()) item(key = "wl") { Column { SectionTitle("Pendiente de ver") { Ui.tab = "library"; Ui.libList = "watchlist" }; Rail(wl, Ui::open, Act::quickAdd) } }
             }
             "rec" -> if (live) {
@@ -152,6 +156,7 @@ private fun LazyListScope.homeBlocks(live: Boolean) {
             "series" -> if (live && Tmdb.series.isNotEmpty()) item(key = "series") { Column { SectionTitle("Series que arrasan") { Explore.f = io.github.pablocousep.reelog.data.Filters(type = "tv") }; Rail(Tmdb.series, Ui::open, Act::quickAdd) } }
         }
     }
+    if (loading && "hero" !in on) item(key = "load") { Loader(solo) }
     if (live) item(key = "exh") { SectionTitle("Explorar") }
 }
 

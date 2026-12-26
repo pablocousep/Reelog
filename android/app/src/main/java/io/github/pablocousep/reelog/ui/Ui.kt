@@ -177,6 +177,7 @@ object Ui {
         if (m.isBook) { scope.launch { io.github.pablocousep.reelog.data.Books.ensureFull(m) }; return }
         scope.launch {
             val was = m.full
+            if (!was) Tmdb.connected()
             Tmdb.ensureFull(m)
             if (!was && m.full && openKey == k) { val n2 = Store.nextEp(m); curSeason = n2?.s ?: m.seasons?.firstOrNull()?.n ?: 1; curEp = n2?.e ?: 1 }
             io.github.pablocousep.reelog.data.Imdb.want(k)
